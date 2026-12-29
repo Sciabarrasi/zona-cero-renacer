@@ -18,6 +18,8 @@ dotnet build ZonaCero.sln
 dotnet test ZonaCero.sln
 ```
 
+Herramientas del juego, tras `--` (no tocan las partidas): `--smoke` juega, guarda, carga y prueba ratón y teclado; `--shots=<carpeta>` saca capturas a 1280×800; `--stress` mide el rendimiento con 200 edificios y 150 colonos.
+
 ## Convenciones
 
 - `src/ZonaCero.Sim` no referencia a Godot, no lee archivos de datos y no usa `System.Random` ni la hora.

@@ -11,6 +11,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZonaCero.Sim.Tests", "tests\ZonaCero.Sim.Tests\ZonaCero.Sim.Tests.csproj", "{5B9C8A80-41AB-4DA9-9059-37FCCF1DAA6F}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "game", "game", "{AE49D761-A782-2099-29A5-159B937B43CB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZonaCero.Game", "game\ZonaCero.Game.csproj", "{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -45,6 +49,18 @@ Global
 		{5B9C8A80-41AB-4DA9-9059-37FCCF1DAA6F}.Release|x64.Build.0 = Release|Any CPU
 		{5B9C8A80-41AB-4DA9-9059-37FCCF1DAA6F}.Release|x86.ActiveCfg = Release|Any CPU
 		{5B9C8A80-41AB-4DA9-9059-37FCCF1DAA6F}.Release|x86.Build.0 = Release|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Debug|x64.Build.0 = Debug|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Debug|x86.Build.0 = Debug|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Release|Any CPU.ActiveCfg = Debug|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Release|Any CPU.Build.0 = Debug|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Release|x64.ActiveCfg = Debug|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Release|x64.Build.0 = Debug|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Release|x86.ActiveCfg = Debug|Any CPU
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1}.Release|x86.Build.0 = Debug|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -52,5 +68,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{8AE3CFF7-0B1E-40A5-A432-843DBEA2DD6A} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{5B9C8A80-41AB-4DA9-9059-37FCCF1DAA6F} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{023CDB4D-B8F0-4C4D-BC58-E2CA358D3AC1} = {AE49D761-A782-2099-29A5-159B937B43CB}
 	EndGlobalSection
 EndGlobal

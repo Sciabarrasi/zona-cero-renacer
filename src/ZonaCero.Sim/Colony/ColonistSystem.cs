@@ -14,6 +14,7 @@ public sealed class ColonistSystem
     private static readonly JobType[] AssignableJobs = [JobType.Build, JobType.Operate, JobType.Clean];
 
     private readonly Pathfinder _pathfinder = new();
+    private readonly HashSet<int> _reservedCells = [];
 
     public void Step(GameState state, double dt, List<SimEvent> events)
     {
@@ -144,7 +145,7 @@ public sealed class ColonistSystem
         && state.Economy.Fill(ResourceType.Waste) < state.Config.Balance.Waste.ColonistsStopAtFill
         && state.Config.Balance.Radiation.LevelOf(RadiationSystem.DoseInside(state, cell)) < RadiationLevel.Lethal;
 
-    private static int FindTarget(GameState state, Colonist c, JobType job)
+    private int FindTarget(GameState state, Colonist c, JobType job)
     {
         int best = -1;
         var bestScore = double.MaxValue;
@@ -169,8 +170,11 @@ public sealed class ColonistSystem
                         Consider(b.Id, b.CenterX, b.CenterY, Abundance(state, b) * UrgencyWeight);
                 break;
             case JobType.Clean:
+                _reservedCells.Clear();
+                foreach (var other in state.Colonists)
+                    if (other != c && other.Job == JobType.Clean) _reservedCells.Add(other.Target);
                 for (var cell = 0; cell < state.Grid.Count; cell++)
-                    if (state.Grid.Marked[cell] && CanBeCleaned(state, cell) && Assigned(state, c, job, cell) == 0)
+                    if (state.Grid.Marked[cell] && !_reservedCells.Contains(cell) && CanBeCleaned(state, cell))
                         Consider(cell, state.Grid.X(cell), state.Grid.Y(cell), 0);
                 break;
         }

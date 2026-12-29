@@ -99,6 +99,8 @@ public sealed record ToolsConfig
     public required double MeasureCooldownSeconds { get; init; }
     public required double ManualCleanPower { get; init; }
     public required double ManualCleanIntervalSeconds { get; init; }
+    /// <summary>Below this the colonists are not bothered: it is only a bit of settled dust.</summary>
+    public required double MinGroundToMark { get; init; }
     public required double SourceRemovalFactor { get; init; }
     public required double DemolishRefund { get; init; }
 }
@@ -154,8 +156,9 @@ public sealed record ArrivalsConfig
     public required int GroupSize { get; init; }
     public required double WarningSeconds { get; init; }
     public required double CooldownSeconds { get; init; }
-    public required double MinWater { get; init; }
-    public required double MinFood { get; init; }
+    /// <summary>Reserve needed for everyone, newcomers included, before a group comes.</summary>
+    public required double WaterPerPerson { get; init; }
+    public required double FoodPerPerson { get; init; }
 }
 
 public sealed record StartConfig
@@ -194,7 +197,10 @@ public sealed record BuildingDef
     /// <summary>Highest radiation level of the terrain where it can be built.</summary>
     public required RadiationLevel MaxLevel { get; init; }
     public bool Corridor { get; init; }
+    /// <summary>Placed by dragging a line instead of one by one.</summary>
     public bool DragPlace { get; init; }
+    /// <summary>With DragPlace: fills the whole rectangle instead of a line.</summary>
+    public bool DragArea { get; init; }
     public bool NeedsConnection { get; init; } = true;
     /// <summary>Covers the ground: no dust settles on it or leaves it, and nothing grows.</summary>
     public bool Seals { get; init; } = true;

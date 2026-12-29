@@ -155,4 +155,21 @@ public class ColonistTests
         sim.Run(80);
         Assert.False(c.Tired);
     }
+
+    [Fact]
+    public void Groups_wait_until_there_is_a_reserve_for_everyone()
+    {
+        var sim = TestGame.Clean();
+        sim.Finished("housing", 2, 1);
+        sim.State.Economy.SetStock(ResourceType.Food, 40);
+        var needed = ArrivalSystem.Reserve(sim.State, ResourceType.Water);
+
+        sim.State.Economy.SetStock(ResourceType.Water, needed - 1);
+        Assert.Equal(ArrivalBlocker.Water, ArrivalSystem.Blocker(sim.State));
+        sim.State.Economy.SetStock(ResourceType.Water, needed);
+        Assert.Equal(ArrivalBlocker.None, ArrivalSystem.Blocker(sim.State));
+
+        ArrivalSystem.AddColonist(sim.State, 5, 5);
+        Assert.True(ArrivalSystem.Reserve(sim.State, ResourceType.Water) >= needed);
+    }
 }

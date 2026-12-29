@@ -158,7 +158,7 @@ public sealed class Simulation
             {
                 if (!State.Grid.Contains(x, y)) continue;
                 var cell = State.Grid.Index(x, y);
-                var value = marked && State.Grid.Measured[cell] && Decontamination.IsDirty(State, cell);
+                var value = marked && State.Grid.Measured[cell] && Decontamination.IsWorthMarking(State, cell);
                 if (State.Grid.Marked[cell] == value) continue;
                 State.Grid.Marked[cell] = value;
                 changed++;

@@ -32,11 +32,18 @@ public static class ArrivalSystem
 
     public static ArrivalBlocker Blocker(GameState state)
     {
-        var config = state.Config.Balance.Arrivals;
         if (state.Beds <= state.Colonists.Count) return ArrivalBlocker.Beds;
-        if (state.Economy.Stock(ResourceType.Water) < config.MinWater) return ArrivalBlocker.Water;
-        if (state.Economy.Stock(ResourceType.Food) < config.MinFood) return ArrivalBlocker.Food;
+        if (state.Economy.Stock(ResourceType.Water) < Reserve(state, ResourceType.Water)) return ArrivalBlocker.Water;
+        if (state.Economy.Stock(ResourceType.Food) < Reserve(state, ResourceType.Food)) return ArrivalBlocker.Food;
         return ArrivalBlocker.None;
+    }
+
+    /// <summary>Stock needed to receive the next group. It grows with the colony so that arrivals do not condemn it.</summary>
+    public static double Reserve(GameState state, ResourceType type)
+    {
+        var config = state.Config.Balance.Arrivals;
+        var people = state.Colonists.Count + Math.Min(config.GroupSize, Math.Max(0, state.Beds - state.Colonists.Count));
+        return people * (type == ResourceType.Water ? config.WaterPerPerson : config.FoodPerPerson);
     }
 
     public static Colonist AddColonist(GameState state, int x, int y)

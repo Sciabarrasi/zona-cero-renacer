@@ -115,13 +115,13 @@ Eligen solos según tres prioridades del jugador (construir, operar, limpiar; de
 
 Dosis acumulada: desde 100 mSv rinden menos (mínimo 40 %), desde 250 enferman y se retiran hasta bajar de 120, con 600 mueren.
 
-**Llegadas:** grupos de 3 cuando hay camas, 10 de agua y 8 de comida. Se anuncian 45 s antes y hay 180 s entre grupos.
+**Llegadas:** grupos de 3 cuando hay camas y una reserva de 2 de agua y 1,5 de comida por persona, contando a los que llegan. Así la exigencia crece con la colonia y una llegada no la condena. Se anuncian 45 s antes y hay 180 s entre grupos.
 
 ## 6. Sector 1: Puesto avanzado
 
 48 × 48 celdas generadas con semilla. La contaminación crece con la distancia al campamento (`4 + 0,5 × distancia`, ±45 % de ruido). Hay 5 focos con intensidad de 16 a 40, escombros con chatarra y árboles secos que reviven al limpiar.
 
-**Objetivos:** siempre hay uno corto, uno medio y uno largo. El corto hace de tutorial.
+**Objetivos:** siempre hay uno corto, uno medio y uno largo. El corto hace de tutorial y sigue después con metas de crecimiento; los tests comprueban que los tres existen al menos hasta el 60 %.
 
 Ritmo medido con el piloto automático de los tests, que decide al instante pero hace solo un clic por segundo:
 
@@ -132,7 +132,9 @@ Ritmo medido con el piloto automático de los tests, que decide al instante pero
 | Vivienda construida | 4 min |
 | Llega el primer grupo | 5 min |
 | 10 % recuperado | 6 min |
-| 35 % recuperado | 30 min |
+| 20 % recuperado | 15 min |
+| 35 a 45 % recuperado | 30 min |
+| 90 % recuperado (fin del sector) | 60 min |
 
 ## 7. Progresión prevista (fases 2 a 5)
 
@@ -199,4 +201,7 @@ Descartado GodotSteam: está orientado a GDScript y obliga a usar una extensión
 | Se puede caminar por cualquier celda, con preferencia por pasillos y suelo limpio | Nadie queda atrapado |
 | El generador inicial no gasta combustible | El combustible llega con los recursos avanzados |
 | En pausa se puede construir y marcar, pero no limpiar a mano | La limpieza es trabajo, y el trabajo lleva tiempo |
+| Marcar ignora el suelo con menos de 0,3 | Mandar a alguien por un resto de polvo solo gasta su turno |
+| Shift al marcar desmarca; Shift al construir repite el edificio | Menos clics sin añadir botones |
+| El `.exe` acepta `--smoke`, `--shots` y `--stress` tras `--` | Permite probar el ejecutable real. Usan una carpeta de partidas aparte |
 | Código e identificadores en inglés; textos y documentación en español | Convención habitual y repositorio preparado para colaborar |

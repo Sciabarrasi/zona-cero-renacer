@@ -69,7 +69,7 @@
     {
       "id": "pine", "category": "decontamination", "width": 1, "height": 1,
       "cost": { "scrap": 2, "water": 1 }, "costGrowth": 1, "buildSeconds": 3,
-      "dragPlace": true, "needsConnection": false, "seals": false,
+      "dragPlace": true, "dragArea": true, "needsConnection": false, "seals": false,
       "fixation": 0.8, "fixationRadius": 2, "maxLevel": "danger"
     },
     {

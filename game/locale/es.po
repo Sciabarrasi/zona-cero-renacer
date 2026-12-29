@@ -1,0 +1,874 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Zona Cero: Renacer\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "GAME_TITLE"
+msgstr "Zona Cero: Renacer"
+
+msgid "GAME_SUBTITLE"
+msgstr "Devuelve la vida a la Zona"
+
+msgid "MENU_NEW"
+msgstr "Nueva partida"
+
+msgid "MENU_CONTINUE"
+msgstr "Continuar"
+
+msgid "MENU_DELETE"
+msgstr "Borrar"
+
+msgid "MENU_DELETE_CONFIRM"
+msgstr "¿Borrar esta partida? No se puede deshacer."
+
+msgid "MENU_QUIT"
+msgstr "Salir del juego"
+
+msgid "MENU_SLOT"
+msgstr "Partida {0}"
+
+msgid "MENU_SLOT_EMPTY"
+msgstr "Vacía"
+
+msgid "MENU_SLOT_DAMAGED"
+msgstr "Archivo dañado, no se puede cargar"
+
+msgid "MENU_SLOT_INFO"
+msgstr "Zona recuperada: {0} %\nColonos: {1}   Tiempo: {2}\n{3}"
+
+msgid "MENU_GEIGER_VOLUME"
+msgstr "Volumen del Geiger"
+
+msgid "MENU_MASTER_VOLUME"
+msgstr "Volumen general"
+
+msgid "MENU_FULLSCREEN"
+msgstr "Pantalla completa (F11)"
+
+msgid "MENU_VERSION"
+msgstr "Prototipo {0}"
+
+msgid "YES"
+msgstr "Sí"
+
+msgid "NO"
+msgstr "No"
+
+msgid "PAUSE_TITLE"
+msgstr "Menú"
+
+msgid "PAUSE_RESUME"
+msgstr "Volver al juego"
+
+msgid "PAUSE_SAVE"
+msgstr "Guardar (F5)"
+
+msgid "PAUSE_TO_MENU"
+msgstr "Guardar y salir al menú"
+
+msgid "PAUSE_CONTROLS"
+msgstr "Controles"
+
+msgid "CONTROLS_TEXT"
+msgstr "WASD o flechas: mover la cámara\nQ y E, o botón derecho y arrastrar: girar\nRueda: acercar y alejar\nBotón central y arrastrar: desplazar\n\nG: medir   L: limpiar   M: marcar zona\nB: construir   X: demoler   H: mapa de calor\nC: colonia   Espacio: pausa   1, 2, 3: velocidad\nF5: guardar   F11: pantalla completa\nEsc o clic derecho: soltar la herramienta"
+
+msgid "SAVED"
+msgstr "Partida guardada"
+
+msgid "SAVE_FAILED"
+msgstr "No se pudo guardar: {0}"
+
+msgid "LOADED_BACKUP"
+msgstr "El archivo estaba dañado. Se cargó la copia de respaldo."
+
+msgid "GAMEOVER_TITLE"
+msgstr "La expedición ha terminado"
+
+msgid "GAMEOVER_TEXT"
+msgstr "No queda nadie en el puesto avanzado.\nLa Zona recuperó un {0} % de su terreno. Otros podrán continuar desde ahí."
+
+msgid "GAMEOVER_MENU"
+msgstr "Volver al menú"
+
+msgid "RECLAIMED"
+msgstr "Zona recuperada: {0} %"
+
+msgid "RECLAIMED_HINT"
+msgstr "Celdas con el suelo limpio.\nUna celda se pierde si el polvo la vuelve a ensuciar."
+
+msgid "POPULATION"
+msgstr "Colonos"
+
+msgid "POPULATION_HINT"
+msgstr "{0} colonos, {1} camas"
+
+msgid "ARRIVAL_IN"
+msgstr "Llega un grupo en {0} s"
+
+msgid "ARRIVAL_COOLDOWN"
+msgstr "Próximo grupo: en {0} s como mínimo"
+
+msgid "ARRIVAL_BLOCKED_Beds"
+msgstr "Para recibir colonos hacen falta camas libres."
+
+msgid "ARRIVAL_BLOCKED_Water"
+msgstr "Para recibir colonos hacen falta {0} de agua almacenada."
+
+msgid "ARRIVAL_BLOCKED_Food"
+msgstr "Para recibir colonos hacen falta {0} de comida almacenada."
+
+msgid "ARRIVAL_BLOCKED_None"
+msgstr "Condiciones listas para recibir colonos."
+
+msgid "RESOURCE_Energy"
+msgstr "Energía"
+
+msgid "RESOURCE_Water"
+msgstr "Agua"
+
+msgid "RESOURCE_Food"
+msgstr "Comida"
+
+msgid "RESOURCE_Scrap"
+msgstr "Chatarra"
+
+msgid "RESOURCE_Materials"
+msgstr "Materiales"
+
+msgid "RESOURCE_Waste"
+msgstr "Residuos"
+
+msgid "RESOURCE_AMOUNT"
+msgstr "{0} de {1}"
+
+msgid "RESOURCE_BALANCE"
+msgstr "Balance: {0} por minuto"
+
+msgid "RESOURCE_NO_FLOW"
+msgstr "Sin producción ni consumo ahora mismo."
+
+msgid "PER_MINUTE"
+msgstr "{0}/min"
+
+msgid "FLOW_colonists"
+msgstr "Colonos"
+
+msgid "FLOW_cleaning"
+msgstr "Limpieza"
+
+msgid "FLOW_leak"
+msgstr "Fuga al terreno"
+
+msgid "LEVEL_Safe"
+msgstr "Segura"
+
+msgid "LEVEL_Caution"
+msgstr "Precaución"
+
+msgid "LEVEL_Danger"
+msgstr "Peligrosa"
+
+msgid "LEVEL_Lethal"
+msgstr "Letal"
+
+msgid "LEVEL_UNKNOWN"
+msgstr "Sin medir"
+
+msgid "LEVEL_SHIFT_Safe"
+msgstr "Se puede trabajar sin límite."
+
+msgid "LEVEL_SHIFT_Caution"
+msgstr "Turnos de hasta {0} s."
+
+msgid "LEVEL_SHIFT_Danger"
+msgstr "Turnos de hasta {0} s."
+
+msgid "LEVEL_SHIFT_Lethal"
+msgstr "Los colonos no entran a trabajar."
+
+msgid "DOSE_VALUE"
+msgstr "{0} µSv/h"
+
+msgid "DOSE_FROM"
+msgstr "De dónde viene la radiación"
+
+msgid "SOURCE_Ground"
+msgstr "Suelo contaminado"
+
+msgid "SOURCE_Hotspot"
+msgstr "Foco enterrado"
+
+msgid "SOURCE_WasteStore"
+msgstr "Almacén de residuos"
+
+msgid "SOURCE_Dust"
+msgstr "Polvo en el aire"
+
+msgid "SOURCE_Shielding"
+msgstr "Blindaje cercano"
+
+msgid "SOURCE_DISTANCE"
+msgstr "{0} (a {1} celdas)"
+
+msgid "CELL_TITLE"
+msgstr "Terreno"
+
+msgid "CELL_UNMEASURED"
+msgstr "Zona sin medir. Usa el contador Geiger (G) para conocer su radiación."
+
+msgid "CELL_DEBRIS"
+msgstr "Hay escombros: al limpiar la celda se recupera chatarra."
+
+msgid "CELL_HOTSPOT"
+msgstr "Foco enterrado: {0} % restante. Limpia la celda para extraerlo."
+
+msgid "CELL_MARKED"
+msgstr "Marcada para que la limpien los colonos."
+
+msgid "CELL_VEGETATION"
+msgstr "Vegetación: {0} %"
+
+msgid "CELL_RECLAIMED"
+msgstr "Celda recuperada"
+
+msgid "CELL_DUST_HOLD"
+msgstr "Polvo retenido por plantas: {0} %"
+
+msgid "STATUS_UnderConstruction"
+msgstr "En construcción"
+
+msgid "STATUS_Disabled"
+msgstr "Apagado"
+
+msgid "STATUS_Disconnected"
+msgstr "Sin conexión: únelo al refugio con pasillos"
+
+msgid "STATUS_NoWorkers"
+msgstr "Falta personal"
+
+msgid "STATUS_NoPower"
+msgstr "Sin energía"
+
+msgid "STATUS_LowPower"
+msgstr "Energía insuficiente: rinde menos"
+
+msgid "STATUS_NoInput"
+msgstr "Faltan recursos de entrada"
+
+msgid "STATUS_StorageFull"
+msgstr "En espera: nada que hacer o almacén lleno"
+
+msgid "STATUS_Working"
+msgstr "Funcionando"
+
+msgid "BUILDING_EFFICIENCY"
+msgstr "Rendimiento: {0} %"
+
+msgid "BUILDING_WORKERS"
+msgstr "Trabajadores: {0} de {1}"
+
+msgid "BUILDING_PRODUCES"
+msgstr "Produce"
+
+msgid "BUILDING_CONSUMES"
+msgstr "Consume"
+
+msgid "BUILDING_STORES"
+msgstr "Almacena"
+
+msgid "BUILDING_BEDS"
+msgstr "Camas: {0}"
+
+msgid "BUILDING_SHIELD"
+msgstr "Blindaje interior: −{0} µSv/h"
+
+msgid "BUILDING_AREA_SHIELD"
+msgstr "Blindaje alrededor: −{0} µSv/h"
+
+msgid "BUILDING_EMITS"
+msgstr "Emite hasta {0} µSv/h cuando está lleno"
+
+msgid "BUILDING_FIXATION"
+msgstr "Retiene el polvo en {0} celdas a la redonda"
+
+msgid "BUILDING_NEEDS_WORKERS"
+msgstr "Necesita {0} trabajador"
+
+msgid "BUILDING_MAX_LEVEL"
+msgstr "Se construye en terreno hasta nivel: {0}"
+
+msgid "BUILDING_PROGRESS"
+msgstr "Obra: {0} %"
+
+msgid "BUILDING_ENABLE"
+msgstr "Encender"
+
+msgid "BUILDING_DISABLE"
+msgstr "Apagar"
+
+msgid "BUILDING_DEMOLISH"
+msgstr "Demoler (recuperas la mitad)"
+
+msgid "BUILDING_CANCEL"
+msgstr "Cancelar obra (recuperas todo)"
+
+msgid "COST"
+msgstr "Coste"
+
+msgid "COST_NEXT"
+msgstr "El siguiente costará un {0} % más."
+
+msgid "TOOL_SELECT"
+msgstr "Seleccionar"
+
+msgid "TOOL_MEASURE"
+msgstr "Medir"
+
+msgid "TOOL_CLEAN"
+msgstr "Limpiar"
+
+msgid "TOOL_MARK"
+msgstr "Marcar"
+
+msgid "TOOL_BUILD"
+msgstr "Construir"
+
+msgid "TOOL_DEMOLISH"
+msgstr "Demoler"
+
+msgid "TOOL_HEAT"
+msgstr "Radiación"
+
+msgid "TOOL_COLONY"
+msgstr "Colonia"
+
+msgid "TOOL_MEASURE_HINT"
+msgstr "Contador Geiger (G)\nMide la radiación de una zona. Sin medir no se puede limpiar ni construir."
+
+msgid "TOOL_CLEAN_HINT"
+msgstr "Limpieza manual (L)\nMantén pulsado sobre una celda. Genera residuos y recupera chatarra."
+
+msgid "TOOL_MARK_HINT"
+msgstr "Marcar zona (M)\nArrastra para que los colonos la limpien. Con Mayús, desmarca."
+
+msgid "TOOL_BUILD_HINT"
+msgstr "Construir (B)"
+
+msgid "TOOL_DEMOLISH_HINT"
+msgstr "Demoler (X)\nDevuelve la mitad del coste."
+
+msgid "TOOL_HEAT_HINT"
+msgstr "Mapa de calor (H)\nColor y trama según el nivel de radiación."
+
+msgid "TOOL_COLONY_HINT"
+msgstr "Colonia (C)\nPrioridades de trabajo y estado de cada colono."
+
+msgid "TOOL_SELECT_HINT"
+msgstr "Seleccionar (Esc)\nPulsa sobre el terreno, un edificio o un colono."
+
+msgid "MARK_TIP"
+msgstr "Arrastra para marcar"
+
+msgid "UNMARK_TIP"
+msgstr "Arrastra para desmarcar"
+
+msgid "CLEAN_TIP"
+msgstr "Mantén pulsado para limpiar"
+
+msgid "DEMOLISH_TIP"
+msgstr "Demoler: {0}"
+
+msgid "MEASURE_TIP"
+msgstr "Pulsa para medir"
+
+msgid "REASON_OutOfMap"
+msgstr "Fuera del mapa"
+
+msgid "REASON_TooSoon"
+msgstr "Espera un momento"
+
+msgid "REASON_NotMeasured"
+msgstr "Zona sin medir"
+
+msgid "REASON_AlreadyClean"
+msgstr "Ya está limpia"
+
+msgid "REASON_WasteFull"
+msgstr "No caben más residuos: construye un almacén"
+
+msgid "REASON_Occupied"
+msgstr "Ya hay algo construido"
+
+msgid "REASON_Debris"
+msgstr "Hay escombros: limpia la celda primero"
+
+msgid "REASON_Hotspot"
+msgstr "Hay un foco enterrado: extráelo primero"
+
+msgid "REASON_TooRadioactive"
+msgstr "Demasiada radiación. Máximo permitido: {0}"
+
+msgid "REASON_MissingResource"
+msgstr "Falta: {0}"
+
+msgid "REASON_NotDemolishable"
+msgstr "No se puede demoler"
+
+msgid "REASON_GameOver"
+msgstr "La partida ha terminado"
+
+msgid "PLACE_OK"
+msgstr "Se puede construir"
+
+msgid "PLACE_NOT_CONNECTED"
+msgstr "Quedará sin conexión con el refugio"
+
+msgid "PLACE_PAUSED"
+msgstr "En pausa no se puede limpiar"
+
+msgid "SPEED_PAUSE"
+msgstr "Pausa (Espacio)"
+
+msgid "SPEED_1"
+msgstr "Velocidad normal (1)"
+
+msgid "SPEED_2"
+msgstr "Velocidad x2 (2)"
+
+msgid "SPEED_4"
+msgstr "Velocidad x4 (3)"
+
+msgid "PAUSED"
+msgstr "PAUSA"
+
+msgid "WIND_HINT"
+msgstr "Viento: {0} %\nLa flecha indica hacia dónde arrastra el polvo."
+
+msgid "OBJECTIVES"
+msgstr "Objetivos"
+
+msgid "TRACK_Short"
+msgstr "Ahora"
+
+msgid "TRACK_Medium"
+msgstr "Después"
+
+msgid "TRACK_Long"
+msgstr "A largo plazo"
+
+msgid "REWARD"
+msgstr "Recompensa: {0}"
+
+msgid "OBJECTIVE_DONE"
+msgstr "Objetivo cumplido: {0}"
+
+msgid "OBJECTIVES_ALL_DONE"
+msgstr "Has completado todo lo que incluye este prototipo."
+
+msgid "OBJECTIVE_measure"
+msgstr "Mide los alrededores"
+
+msgid "OBJECTIVE_measure_HINT"
+msgstr "Elige Medir (G) y pulsa sobre el terreno oscuro que rodea el campamento."
+
+msgid "OBJECTIVE_clean_five"
+msgstr "Limpia 5 celdas a mano"
+
+msgid "OBJECTIVE_clean_five_HINT"
+msgstr "Elige Limpiar (L) y mantén pulsado sobre una celda sucia cerca del refugio."
+
+msgid "OBJECTIVE_store_waste"
+msgstr "Construye un almacén de residuos"
+
+msgid "OBJECTIVE_store_waste_HINT"
+msgstr "Limpiar genera residuos. El almacén emite radiación: colócalo algo apartado y únelo con pasillos."
+
+msgid "OBJECTIVE_secure_water"
+msgstr "Pon en marcha un extractor de agua"
+
+msgid "OBJECTIVE_secure_water_HINT"
+msgstr "Debe tocar el refugio, otro edificio conectado o un pasillo."
+
+msgid "OBJECTIVE_secure_food"
+msgstr "Pon en marcha un invernadero"
+
+msgid "OBJECTIVE_secure_food_HINT"
+msgstr "Necesita terreno seguro (menos de 2 µSv/h), agua y energía."
+
+msgid "OBJECTIVE_secure_power"
+msgstr "Construye un panel solar"
+
+msgid "OBJECTIVE_secure_power_HINT"
+msgstr "El generador inicial pronto se quedará corto."
+
+msgid "OBJECTIVE_make_materials"
+msgstr "Pon en marcha un taller"
+
+msgid "OBJECTIVE_make_materials_HINT"
+msgstr "Convierte chatarra en materiales para seguir construyendo."
+
+msgid "OBJECTIVE_build_housing"
+msgstr "Construye una vivienda"
+
+msgid "OBJECTIVE_build_housing_HINT"
+msgstr "Con camas libres, agua y comida llegarán nuevos colonos."
+
+msgid "OBJECTIVE_first_group"
+msgstr "Recibe al primer grupo de colonos"
+
+msgid "OBJECTIVE_first_group_HINT"
+msgstr "Mantén agua y comida almacenadas. El grupo avisa antes de llegar."
+
+msgid "OBJECTIVE_mark_cleaning"
+msgstr "Haz que los colonos limpien 10 celdas"
+
+msgid "OBJECTIVE_mark_cleaning_HINT"
+msgstr "Elige Marcar (M) y arrastra sobre una zona ya medida."
+
+msgid "OBJECTIVE_plant_pines"
+msgstr "Planta 10 pinos"
+
+msgid "OBJECTIVE_plant_pines_HINT"
+msgstr "Retienen el polvo que arrastra el viento y aceleran la recuperación."
+
+msgid "OBJECTIVE_compact_waste"
+msgstr "Pon en marcha un compactador"
+
+msgid "OBJECTIVE_compact_waste_HINT"
+msgstr "Reduce los residuos para no depender solo de más almacenes."
+
+msgid "OBJECTIVE_grow_colony"
+msgstr "Llega a 11 colonos"
+
+msgid "OBJECTIVE_grow_colony_HINT"
+msgstr "Más viviendas, y agua y comida para todos."
+
+msgid "OBJECTIVE_reclaim_10"
+msgstr "Recupera el 10 % de la zona"
+
+msgid "OBJECTIVE_reclaim_10_HINT"
+msgstr "Cada celda limpia cuenta."
+
+msgid "OBJECTIVE_first_hotspot"
+msgstr "Extrae un foco enterrado"
+
+msgid "OBJECTIVE_first_hotspot_HINT"
+msgstr "Búscalos con el mapa de calor (H). Irradian todo su entorno."
+
+msgid "OBJECTIVE_reclaim_25"
+msgstr "Recupera el 25 % de la zona"
+
+msgid "OBJECTIVE_reclaim_25_HINT"
+msgstr "Marca zonas amplias y vigila los residuos."
+
+msgid "OBJECTIVE_three_hotspots"
+msgstr "Extrae 3 focos"
+
+msgid "OBJECTIVE_three_hotspots_HINT"
+msgstr "Los más intensos están lejos del campamento."
+
+msgid "OBJECTIVE_reclaim_60"
+msgstr "Recupera el 60 % de la zona"
+
+msgid "OBJECTIVE_reclaim_60_HINT"
+msgstr "Los pinos protegen lo que ya has limpiado."
+
+msgid "OBJECTIVE_reclaim_sector"
+msgstr "Recupera el 90 % del sector"
+
+msgid "OBJECTIVE_reclaim_sector_HINT"
+msgstr "Devuelve la vida a todo el puesto avanzado."
+
+msgid "ALERT_NoWater"
+msgstr "¡Sin agua! Los colonos se deshidratan"
+
+msgid "ALERT_LowWater"
+msgstr "Queda poca agua"
+
+msgid "ALERT_NoFood"
+msgstr "¡Sin comida! Los colonos pasan hambre"
+
+msgid "ALERT_LowFood"
+msgstr "Queda poca comida"
+
+msgid "ALERT_LowPower"
+msgstr "Falta energía en {0} edificios"
+
+msgid "ALERT_WasteOverflow"
+msgstr "¡Residuos desbordados! Contaminan junto al almacén"
+
+msgid "ALERT_WasteHigh"
+msgstr "Los residuos están casi al límite"
+
+msgid "ALERT_Sick"
+msgstr "Colonos enfermos por radiación: {0}"
+
+msgid "ALERT_Disconnected"
+msgstr "Edificios sin conexión: {0}"
+
+msgid "ALERT_NoWorkers"
+msgstr "Edificios sin personal: {0}"
+
+msgid "EVENT_ArrivalAnnounced"
+msgstr "Un grupo de colonos llegará en {0} s"
+
+msgid "EVENT_ColonistsArrived"
+msgstr "Llegan nuevos colonos: {0}"
+
+msgid "EVENT_ColonistDied"
+msgstr "{0} ha muerto por {1}"
+
+msgid "EVENT_BuildingCompleted"
+msgstr "Obra terminada: {0}"
+
+msgid "CAUSE_radiation"
+msgstr "la radiación"
+
+msgid "CAUSE_thirst"
+msgstr "falta de agua"
+
+msgid "CAUSE_hunger"
+msgstr "falta de comida"
+
+msgid "COLONY_TITLE"
+msgstr "Colonia"
+
+msgid "COLONY_PRIORITIES"
+msgstr "Prioridades"
+
+msgid "COLONY_PRIORITIES_HINT"
+msgstr "Los colonos eligen solos su tarea, empezando por la prioridad más alta."
+
+msgid "COLONY_LIST"
+msgstr "Colonos"
+
+msgid "PRIORITY_0"
+msgstr "Nunca"
+
+msgid "PRIORITY_1"
+msgstr "Baja"
+
+msgid "PRIORITY_2"
+msgstr "Media"
+
+msgid "PRIORITY_3"
+msgstr "Alta"
+
+msgid "JOB_None"
+msgstr "Libre"
+
+msgid "JOB_Wander"
+msgstr "Libre"
+
+msgid "JOB_Build"
+msgstr "Construir"
+
+msgid "JOB_Operate"
+msgstr "Operar edificios"
+
+msgid "JOB_Clean"
+msgstr "Limpiar zonas"
+
+msgid "JOB_Rest"
+msgstr "Descansar"
+
+msgid "DOING_None"
+msgstr "Sin tarea"
+
+msgid "DOING_Wander"
+msgstr "Sin tarea"
+
+msgid "DOING_Build"
+msgstr "Construyendo"
+
+msgid "DOING_Operate"
+msgstr "Trabajando en: {0}"
+
+msgid "DOING_Clean"
+msgstr "Limpiando"
+
+msgid "DOING_Rest"
+msgstr "Descansando"
+
+msgid "DOING_GOING"
+msgstr "De camino"
+
+msgid "RESTING_Tired"
+msgstr "Durmiendo"
+
+msgid "RESTING_Sick"
+msgstr "Recuperándose de la radiación"
+
+msgid "RESTING_ShiftOver"
+msgstr "Descontaminándose tras el turno"
+
+msgid "NEED_Health"
+msgstr "Salud"
+
+msgid "NEED_Hydration"
+msgstr "Hidratación"
+
+msgid "NEED_Nutrition"
+msgstr "Alimentación"
+
+msgid "NEED_Rest"
+msgstr "Descanso"
+
+msgid "NEED_Dose"
+msgstr "Dosis acumulada"
+
+msgid "NEED_Shift"
+msgstr "Turno en radiación"
+
+msgid "DOSE_MSV"
+msgstr "{0} mSv"
+
+msgid "DOSE_STATE_OK"
+msgstr "Sin efectos"
+
+msgid "DOSE_STATE_WEAK"
+msgstr "Rinde menos"
+
+msgid "DOSE_STATE_SICK"
+msgstr "Enfermo"
+
+msgid "BUILDING_SHELTER"
+msgstr "Refugio"
+
+msgid "BUILDING_SHELTER_DESC"
+msgstr "Centro del puesto avanzado. Todo se conecta con él."
+
+msgid "BUILDING_GENERATOR"
+msgstr "Generador"
+
+msgid "BUILDING_GENERATOR_DESC"
+msgstr "Trajo la expedición. Da energía sin supervisión."
+
+msgid "BUILDING_CORRIDOR"
+msgstr "Pasillo sellado"
+
+msgid "BUILDING_CORRIDOR_DESC"
+msgstr "Une edificios y lleva energía. Quien lo recorre va más rápido y más protegido. Arrastra para trazarlo."
+
+msgid "BUILDING_WASTE_STORE"
+msgstr "Almacén de residuos"
+
+msgid "BUILDING_WASTE_STORE_DESC"
+msgstr "Guarda los residuos de la limpieza. Cuanto más lleno, más irradia."
+
+msgid "BUILDING_COMPACTOR"
+msgstr "Compactador"
+
+msgid "BUILDING_COMPACTOR_DESC"
+msgstr "Reduce el volumen de los residuos almacenados."
+
+msgid "BUILDING_WELL"
+msgstr "Extractor de agua"
+
+msgid "BUILDING_WELL_DESC"
+msgstr "Bombea y filtra agua del subsuelo."
+
+msgid "BUILDING_GREENHOUSE"
+msgstr "Invernadero"
+
+msgid "BUILDING_GREENHOUSE_DESC"
+msgstr "Cultiva alimentos en un ambiente aislado."
+
+msgid "BUILDING_SOLAR_PANEL"
+msgstr "Panel solar"
+
+msgid "BUILDING_SOLAR_PANEL_DESC"
+msgstr "Energía constante, sin personal."
+
+msgid "BUILDING_SCRAPYARD"
+msgstr "Desguace"
+
+msgid "BUILDING_SCRAPYARD_DESC"
+msgstr "Recupera chatarra de los restos de la zona."
+
+msgid "BUILDING_WORKSHOP"
+msgstr "Taller"
+
+msgid "BUILDING_WORKSHOP_DESC"
+msgstr "Convierte chatarra en materiales de construcción."
+
+msgid "BUILDING_HOUSING"
+msgstr "Vivienda"
+
+msgid "BUILDING_HOUSING_DESC"
+msgstr "Camas para nuevos colonos y un lugar protegido donde recuperarse."
+
+msgid "BUILDING_DEPOT"
+msgstr "Depósito"
+
+msgid "BUILDING_DEPOT_DESC"
+msgstr "Amplía la capacidad de todos los recursos básicos."
+
+msgid "BUILDING_PINE"
+msgstr "Pino"
+
+msgid "BUILDING_PINE_DESC"
+msgstr "Retiene el polvo y acelera la recuperación del suelo. Arrastra para plantar varios."
+
+msgid "BUILDING_BERM"
+msgstr "Berma de tierra"
+
+msgid "BUILDING_BERM_DESC"
+msgstr "Montículo que protege las celdas vecinas de la radiación."
+
+msgid "OBJECTIVE_build_depot"
+msgstr "Construye un depósito"
+
+msgid "OBJECTIVE_build_depot_HINT"
+msgstr "Con más espacio podrás guardar chatarra y materiales."
+
+msgid "OBJECTIVE_more_power"
+msgstr "Construye 3 paneles solares"
+
+msgid "OBJECTIVE_more_power_HINT"
+msgstr "Cada edificio nuevo gasta energía: adelántate."
+
+msgid "OBJECTIVE_population_15"
+msgstr "Llega a 15 colonos"
+
+msgid "OBJECTIVE_population_15_HINT"
+msgstr "Antes de crecer, comprueba el balance de agua y comida."
+
+msgid "OBJECTIVE_plant_forest"
+msgstr "Planta 30 pinos"
+
+msgid "OBJECTIVE_plant_forest_HINT"
+msgstr "Arrastra para plantar varios a la vez, sobre todo junto a zonas sucias."
+
+msgid "OBJECTIVE_population_20"
+msgstr "Llega a 20 colonos"
+
+msgid "OBJECTIVE_population_20_HINT"
+msgstr "Una colonia grande limpia mucho más deprisa."
+
+msgid "OBJECTIVE_all_hotspots"
+msgstr "Extrae los 5 focos del sector"
+
+msgid "OBJECTIVE_all_hotspots_HINT"
+msgstr "El último es el más fuerte. Usa turnos cortos y vigila las dosis."
+
+msgid "OBJECTIVE_reclaim_80"
+msgstr "Recupera el 80 % de la zona"
+
+msgid "OBJECTIVE_reclaim_80_HINT"
+msgstr "Marca los bordes que faltan. El viento aún puede ensuciar lo limpio."
+
+msgid "OBJECTIVE_second_workshop"
+msgstr "Pon en marcha un segundo taller"
+
+msgid "OBJECTIVE_second_workshop_HINT"
+msgstr "Los materiales son lo que más frena a la colonia; chatarra suele sobrar."
+
+msgid "OBJECTIVE_population_30"
+msgstr "Llega a 30 colonos"
+
+msgid "OBJECTIVE_population_30_HINT"
+msgstr "Con tantas manos, el sector entero queda a tu alcance."

@@ -12,13 +12,22 @@
     { "id": "mark_cleaning", "track": "short", "condition": "colonistCleanedCells", "target": 10, "reward": { "scrap": 20 } },
     { "id": "plant_pines", "track": "short", "condition": "buildingBuilt", "subject": "pine", "target": 10, "reward": { "materials": 10 } },
     { "id": "compact_waste", "track": "short", "condition": "buildingWorking", "subject": "compactor", "target": 1, "reward": { "scrap": 40 } },
+    { "id": "second_workshop", "track": "short", "condition": "buildingWorking", "subject": "workshop", "target": 2, "reward": { "materials": 15 } },
     { "id": "grow_colony", "track": "short", "condition": "population", "target": 11, "reward": { "materials": 30 } },
+    { "id": "build_depot", "track": "short", "condition": "buildingBuilt", "subject": "depot", "target": 1, "reward": { "scrap": 40 } },
+    { "id": "more_power", "track": "short", "condition": "buildingBuilt", "subject": "solar_panel", "target": 3, "reward": { "materials": 20 } },
+    { "id": "population_15", "track": "short", "condition": "population", "target": 15, "reward": { "materials": 40 } },
+    { "id": "plant_forest", "track": "short", "condition": "buildingBuilt", "subject": "pine", "target": 30, "reward": { "scrap": 60 } },
+    { "id": "population_20", "track": "short", "condition": "population", "target": 20, "reward": { "materials": 60 } },
+    { "id": "population_30", "track": "short", "condition": "population", "target": 30, "reward": { "materials": 100 } },
 
     { "id": "reclaim_10", "track": "medium", "condition": "reclaimedPercent", "target": 10, "reward": { "materials": 20 } },
     { "id": "first_hotspot", "track": "medium", "condition": "hotspotsRemoved", "target": 1, "reward": { "materials": 25 } },
     { "id": "reclaim_25", "track": "medium", "condition": "reclaimedPercent", "target": 25, "reward": { "materials": 40 } },
     { "id": "three_hotspots", "track": "medium", "condition": "hotspotsRemoved", "target": 3, "reward": { "materials": 50 } },
     { "id": "reclaim_60", "track": "medium", "condition": "reclaimedPercent", "target": 60, "reward": { "materials": 60 } },
+    { "id": "reclaim_80", "track": "medium", "condition": "reclaimedPercent", "target": 80, "reward": { "materials": 80 } },
+    { "id": "all_hotspots", "track": "medium", "condition": "hotspotsRemoved", "target": 5, "reward": { "materials": 80 } },
 
     { "id": "reclaim_sector", "track": "long", "condition": "reclaimedPercent", "target": 90 }
   ]

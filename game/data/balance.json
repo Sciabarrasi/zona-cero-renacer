@@ -37,6 +37,7 @@
     "measureCooldownSeconds": 1,
     "manualCleanPower": 2.5,
     "manualCleanIntervalSeconds": 0.25,
+    "minGroundToMark": 0.3,
     "sourceRemovalFactor": 0.15,
     "demolishRefund": 0.5
   },
@@ -84,8 +85,8 @@
     "groupSize": 3,
     "warningSeconds": 45,
     "cooldownSeconds": 180,
-    "minWater": 10,
-    "minFood": 8
+    "waterPerPerson": 2,
+    "foodPerPerson": 1.5
   },
   "start": {
     "colonists": 5,
