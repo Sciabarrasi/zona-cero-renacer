@@ -1,0 +1,82 @@
+{
+  "buildings": [
+    {
+      "id": "shelter", "category": "housing", "width": 3, "height": 3,
+      "buildable": false, "demolishable": false,
+      "storage": { "energy": 30, "water": 45, "food": 40, "scrap": 150, "materials": 80, "waste": 12 },
+      "beds": 5, "interiorShielding": 12, "maxLevel": "lethal"
+    },
+    {
+      "id": "generator", "category": "energy", "width": 1, "height": 1,
+      "buildable": false, "demolishable": false,
+      "produces": { "energy": 12 }, "interiorShielding": 4, "maxLevel": "lethal"
+    },
+    {
+      "id": "corridor", "category": "transport", "width": 1, "height": 1,
+      "cost": { "scrap": 1 }, "costGrowth": 1, "buildSeconds": 1,
+      "corridor": true, "dragPlace": true, "interiorShielding": 3, "maxLevel": "danger"
+    },
+    {
+      "id": "waste_store", "category": "waste", "width": 2, "height": 2,
+      "cost": { "scrap": 30, "materials": 5 }, "costGrowth": 1.12, "buildSeconds": 25,
+      "storage": { "waste": 50 }, "wasteEmission": 12, "interiorShielding": 4, "maxLevel": "danger"
+    },
+    {
+      "id": "compactor", "category": "waste", "width": 2, "height": 2,
+      "cost": { "scrap": 50, "materials": 20 }, "costGrowth": 1.15, "buildSeconds": 43,
+      "workers": 1, "consumes": { "waste": 8, "energy": 5 }, "interiorShielding": 6, "maxLevel": "caution"
+    },
+    {
+      "id": "well", "category": "water", "width": 2, "height": 2,
+      "cost": { "scrap": 25, "materials": 10 }, "costGrowth": 1.15, "buildSeconds": 29,
+      "workers": 1, "produces": { "water": 6 }, "consumes": { "energy": 4 },
+      "interiorShielding": 4, "maxLevel": "caution"
+    },
+    {
+      "id": "greenhouse", "category": "food", "width": 3, "height": 2,
+      "cost": { "scrap": 30, "materials": 15 }, "costGrowth": 1.15, "buildSeconds": 36,
+      "workers": 1, "produces": { "food": 4.5 }, "consumes": { "water": 2, "energy": 3 },
+      "interiorShielding": 4, "maxLevel": "safe"
+    },
+    {
+      "id": "solar_panel", "category": "energy", "width": 2, "height": 2,
+      "cost": { "scrap": 30, "materials": 10 }, "costGrowth": 1.14, "buildSeconds": 25,
+      "produces": { "energy": 8 }, "maxLevel": "caution"
+    },
+    {
+      "id": "scrapyard", "category": "extraction", "width": 2, "height": 2,
+      "cost": { "scrap": 40 }, "costGrowth": 1.15, "buildSeconds": 32,
+      "workers": 1, "produces": { "scrap": 7 }, "consumes": { "energy": 3 },
+      "interiorShielding": 3, "maxLevel": "caution"
+    },
+    {
+      "id": "workshop", "category": "industry", "width": 2, "height": 2,
+      "cost": { "scrap": 45 }, "costGrowth": 1.16, "buildSeconds": 40,
+      "workers": 1, "produces": { "materials": 3 }, "consumes": { "scrap": 6, "energy": 4 },
+      "interiorShielding": 4, "maxLevel": "caution"
+    },
+    {
+      "id": "housing", "category": "housing", "width": 2, "height": 2,
+      "cost": { "scrap": 40, "materials": 25 }, "costGrowth": 1.16, "buildSeconds": 43,
+      "beds": 4, "interiorShielding": 10, "maxLevel": "safe"
+    },
+    {
+      "id": "depot", "category": "industry", "width": 2, "height": 2,
+      "cost": { "scrap": 35, "materials": 10 }, "costGrowth": 1.12, "buildSeconds": 29,
+      "storage": { "energy": 30, "water": 40, "food": 40, "scrap": 150, "materials": 100 },
+      "interiorShielding": 4, "maxLevel": "caution"
+    },
+    {
+      "id": "pine", "category": "decontamination", "width": 1, "height": 1,
+      "cost": { "scrap": 2, "water": 1 }, "costGrowth": 1, "buildSeconds": 3,
+      "dragPlace": true, "needsConnection": false, "seals": false,
+      "fixation": 0.8, "fixationRadius": 2, "maxLevel": "danger"
+    },
+    {
+      "id": "berm", "category": "decontamination", "width": 1, "height": 1,
+      "cost": { "scrap": 6 }, "costGrowth": 1, "buildSeconds": 6,
+      "dragPlace": true, "needsConnection": false,
+      "areaShielding": 4, "areaShieldingRadius": 1.5, "maxLevel": "danger"
+    }
+  ]
+}

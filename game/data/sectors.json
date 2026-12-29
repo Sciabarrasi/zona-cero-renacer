@@ -1,0 +1,31 @@
+{
+  "sectors": [
+    {
+      "id": "outpost",
+      "width": 48,
+      "height": 48,
+      "startX": 19,
+      "startY": 28,
+      "safeRadius": 3.2,
+      "baseGround": 4,
+      "groundPerCell": 0.5,
+      "noiseAmplitude": 0.45,
+      "noiseScaleCells": 6,
+      "maxGround": 45,
+      "debrisChance": 0.07,
+      "treeChance": 0.13,
+      "initialMeasuredRadius": 5,
+      "startBuildings": [
+        { "id": "shelter", "dx": -1, "dy": -1 },
+        { "id": "generator", "dx": 2, "dy": 0 }
+      ],
+      "hotspots": [
+        { "dx": 10, "dy": -7, "strength": 16 },
+        { "dx": -12, "dy": 7, "strength": 20 },
+        { "dx": 14, "dy": 11, "strength": 24 },
+        { "dx": -8, "dy": -17, "strength": 28 },
+        { "dx": 21, "dy": -20, "strength": 40 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+# Zona Cero: Renacer
+
+Juego de gestión de colonias para Steam. Godot 4.8 (.NET), C# y .NET 10. Diseño, fórmulas y decisiones: [docs/DISENO.md](docs/DISENO.md).
+
+## Forma de trabajo
+
+- **Una fase por vez.** Al cerrar cada una: verificar, explicar cómo probarla y detenerse hasta que la persona a cargo confirme.
+- Decisiones menores: tomarlas y anotarlas en `docs/DISENO.md`. Preguntar solo si cambia el concepto.
+- Nada de botones sin función ni sistemas fingidos. Lo pendiente se dice.
+- Responder en español.
+
+## Comandos
+
+```powershell
+powershell -ExecutionPolicy Bypass -File verify.ps1            # compila, testea y juega en Godot sin ventana
+powershell -ExecutionPolicy Bypass -File verify.ps1 -Export    # además exporta y prueba el .exe de Windows
+dotnet build ZonaCero.sln
+dotnet test ZonaCero.sln
+```
+
+## Convenciones
+
+- `src/ZonaCero.Sim` no referencia a Godot, no lee archivos de datos y no usa `System.Random` ni la hora.
+- El estado cambia solo dentro de la simulación. `game/` lee el estado y llama a métodos de `Simulation`.
+- Números de balance: siempre en `game/data/*.json`. Textos visibles: siempre claves en `game/locale/es.po`.
+- Código, nombres y commits en inglés; documentación en español. `Nullable` activado.
+- Campo nuevo en el estado = añadirlo a `SaveData`. Si cambia el formato, subir `CurrentFormat` y añadir la conversión.
+- Edificio nuevo = entrada en `buildings.json` y textos `BUILDING_<ID>` y `BUILDING_<ID>_DESC`. Los tests avisan si falta algo.
+
+## Trampas conocidas
+
+- Godot termina con código 0 aunque falle: hay que buscar `ERROR` en su salida (lo hace `verify.ps1`).
+- En `game/`, los datos se leen con `FileAccess` de Godot (`res://` no existe en disco al exportar). `System.IO` solo para las partidas.
+- `python` y `python3` se cuelgan en este PC: usar `node` para scripts.
+- Los `.ps1` con acentos se guardan en UTF-8 con BOM.

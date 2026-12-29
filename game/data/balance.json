@@ -1,0 +1,94 @@
+{
+  "ticksPerSecond": 10,
+  "radiation": {
+    "cautionFrom": 2,
+    "dangerFrom": 10,
+    "lethalFrom": 50,
+    "reclaimedBelow": 1,
+    "lostAbove": 2,
+    "sourceFalloffCells": 2,
+    "sourceCutoff": 0.5,
+    "fieldUpdateSeconds": 0.5
+  },
+  "dust": {
+    "stepSeconds": 1,
+    "emissionPerSecond": 0.00005,
+    "depositPerSecond": 0.1,
+    "advectionCellsPerSecond": 0.8,
+    "doseFactor": 40,
+    "vegetationFixation": 0.6,
+    "captureBoost": 1,
+    "maxFixation": 0.95
+  },
+  "wind": {
+    "minSpeed": 0.2,
+    "maxSpeed": 1,
+    "minHoldSeconds": 60,
+    "maxHoldSeconds": 140,
+    "turnPerSecond": 0.1
+  },
+  "vegetation": {
+    "growthPerSecond": 0.0067,
+    "witherPerSecond": 0.03,
+    "witherAboveGround": 3
+  },
+  "tools": {
+    "measureRadius": 4,
+    "measureCooldownSeconds": 1,
+    "manualCleanPower": 2.5,
+    "manualCleanIntervalSeconds": 0.25,
+    "sourceRemovalFactor": 0.15,
+    "demolishRefund": 0.5
+  },
+  "waste": {
+    "wastePerContamination": 0.03,
+    "colonistsStopAtFill": 0.95,
+    "manualStopsAtFill": 1.25,
+    "leakPerSecond": 0.02,
+    "leakRadius": 3
+  },
+  "salvage": {
+    "scrapPerCell": 0.5,
+    "scrapPerDebris": 5
+  },
+  "colonists": {
+    "waterPerMinute": 0.7,
+    "foodPerMinute": 0.5,
+    "speedCellsPerSecond": 2.5,
+    "corridorSpeedFactor": 1.4,
+    "cleanPerSecond": 1.5,
+    "thirstSeconds": 180,
+    "hungerSeconds": 360,
+    "starvingHealthPerMinute": 25,
+    "healthRegenPerMinute": 6,
+    "awakeSeconds": 600,
+    "sleepSeconds": 60,
+    "tiredBelow": 0.15,
+    "dosePerMicrosievertSecond": 0.03,
+    "doseRecoveryPerMinute": 5,
+    "doseRecoveryBelow": 2,
+    "doseWeakFrom": 100,
+    "doseSickFrom": 250,
+    "doseHealedAt": 120,
+    "doseLethalAt": 600,
+    "sickHealthPerMinute": 4,
+    "minEfficiency": 0.4,
+    "cautionShiftSeconds": 240,
+    "dangerShiftSeconds": 60,
+    "shiftRecoverySeconds": 25,
+    "buildersPerSite": 2,
+    "decisionSeconds": 1,
+    "reviewSeconds": 5
+  },
+  "arrivals": {
+    "groupSize": 3,
+    "warningSeconds": 45,
+    "cooldownSeconds": 180,
+    "minWater": 10,
+    "minFood": 8
+  },
+  "start": {
+    "colonists": 5,
+    "resources": { "energy": 10, "water": 35, "food": 25, "scrap": 60, "materials": 40, "waste": 0 }
+  }
+}
