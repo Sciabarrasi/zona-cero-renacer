@@ -68,7 +68,7 @@ public sealed class Simulation
         {
             state.Buildings.Add(new Building
             {
-                Id = state.NextBuildingId++, Def = def, Paid = new(def.Cost), BuiltSeconds = def.BuildSeconds, X = x, Y = y,
+                Id = state.NextBuildingId++, Def = def, Paid = new(def.Cost), BuiltSeconds = def.BuildSeconds, X = x, Y = y, Width = def.Width, Height = def.Height,
             });
             for (var cy = y; cy < y + def.Height; cy++)
                 for (var cx = x; cx < x + def.Width; cx++)
@@ -173,15 +173,28 @@ public sealed class Simulation
         return changed;
     }
 
-    public Dictionary<ResourceType, double> CostOf(BuildingDef def) => Economy.CostOf(def, State.CountOf(def.Id));
+    /// <param name="size">Which of its sizes, from the one by default (0) up.</param>
+    public Dictionary<ResourceType, double> CostOf(BuildingDef def, int size = 0) => Economy.CostOf(def, State.CountOf(def.Id), size);
 
-    public CommandResult CanPlace(BuildingDef def, int x, int y)
+    /// <summary>
+    /// The cable that would be laid with a building placed there, for those that take one by themselves. Null when it
+    /// touches the base, when there is no base yet or when nothing is within reach.
+    /// </summary>
+    public Building? AutoCableTarget(BuildingDef def, int x, int y, int size = 0)
     {
+        var chosen = def.SizeAt(size);
+        return !def.AutoCable || CableSystem.Touches(State, x, y, chosen.Width, chosen.Height) ? null
+            : CableSystem.Closest(State, x, y, chosen.Width, chosen.Height);
+    }
+
+    public CommandResult CanPlace(BuildingDef def, int x, int y, int size = 0)
+    {
+        var (width, height) = (def.SizeAt(size).Width, def.SizeAt(size).Height);
         if (State.GameOver) return new(Refusal.GameOver);
         var grid = State.Grid;
         var worst = RadiationLevel.Safe;
-        for (var cy = y; cy < y + def.Height; cy++)
-            for (var cx = x; cx < x + def.Width; cx++)
+        for (var cy = y; cy < y + height; cy++)
+            for (var cx = x; cx < x + width; cx++)
             {
                 if (!grid.Contains(cx, cy)) return new(Refusal.OutOfMap);
                 var cell = grid.Index(cx, cy);
@@ -194,23 +207,104 @@ public sealed class Simulation
                 if (level > worst) worst = level;
             }
         if (worst > def.MaxLevel) return new(Refusal.TooRadioactive, Level: def.MaxLevel);
-        if (State.Economy.MissingFor(CostOf(def)) is { } missing) return new(Refusal.MissingResource, Missing: missing);
+        if (State.Economy.MissingFor(CostOf(def, size)) is { } missing) return new(Refusal.MissingResource, Missing: missing);
         return CommandResult.Success;
     }
 
-    public CommandResult Place(BuildingDef def, int x, int y)
+    public CommandResult Place(BuildingDef def, int x, int y, int size = 0)
     {
         if (!def.Buildable) throw new ArgumentException($"'{def.Id}' cannot be built by the player.", nameof(def));
-        var check = CanPlace(def, x, y);
+        var check = CanPlace(def, x, y, size);
         if (!check.Ok) return check;
-        var cost = CostOf(def);
+        var cost = CostOf(def, size);
+        var closest = AutoCableTarget(def, x, y, size);
         State.Economy.Pay(cost);
-        State.Buildings.Add(new Building { Id = State.NextBuildingId++, Def = def, X = x, Y = y, Paid = cost });
-        for (var cy = y; cy < y + def.Height; cy++)
-            for (var cx = x; cx < x + def.Width; cx++)
+        var building = new Building { Id = State.NextBuildingId++, Def = def, X = x, Y = y, Width = def.SizeAt(size).Width, Height = def.SizeAt(size).Height, Paid = cost };
+        Interior.AddStarter(building, State.Config);
+        State.Buildings.Add(building);
+        for (var cy = y; cy < y + building.Height; cy++)
+            for (var cx = x; cx < x + building.Width; cx++)
                 State.Grid.Tree[State.Grid.Index(cx, cy)] = false;
         State.OnBuildingsChanged();
+        // Without scrap for the cable the building stays there, and it can be joined later.
+        if (closest is not null) LayCable(building.Id, closest.Id);
         return CommandResult.Success;
+    }
+
+    // ---- Cables ----
+
+    public CommandResult CanLayCable(int from, int to)
+    {
+        if (State.GameOver) return new(Refusal.GameOver);
+        if (from == to || State.BuildingById(from) is not { } a || State.BuildingById(to) is not { } b || !CableSystem.CanHold(a) || !CableSystem.CanHold(b)
+            || State.Cables.Contains(Cable.Between(from, to))) return new(Refusal.NoCableThere);
+        if (CableSystem.Gap(a, b) > State.Config.Balance.Cables.MaxCells) return new(Refusal.TooFar);
+        return State.Economy.MissingFor(CableSystem.CostOf(State, CableSystem.Gap(a, b))) is { } missing ? new(Refusal.MissingResource, Missing: missing) : CommandResult.Success;
+    }
+
+    public CommandResult LayCable(int from, int to)
+    {
+        var check = CanLayCable(from, to);
+        if (!check.Ok) return check;
+        State.Economy.Pay(CableSystem.CostOf(State, CableSystem.Gap(State.BuildingById(from)!, State.BuildingById(to)!)));
+        State.Cables.Add(Cable.Between(from, to));
+        State.OnBuildingsChanged();
+        return CommandResult.Success;
+    }
+
+    public void RemoveCable(int from, int to)
+    {
+        if (State.Cables.Remove(Cable.Between(from, to))) State.OnBuildingsChanged();
+    }
+
+    // ---- Furniture ----
+
+    public CommandResult CanFurnish(int buildingId, FurnitureDef def, int x, int y, int turn)
+    {
+        if (State.GameOver) return new(Refusal.GameOver);
+        if (State.BuildingById(buildingId) is not { } building) return new(Refusal.WrongRoom);
+        if (Interior.Check(building, def, x, y, turn) is var refusal and not Refusal.None) return new(refusal);
+        return State.Economy.MissingFor(def.Cost) is { } missing ? new(Refusal.MissingResource, Missing: missing) : CommandResult.Success;
+    }
+
+    public CommandResult Furnish(int buildingId, FurnitureDef def, int x, int y, int turn)
+    {
+        var check = CanFurnish(buildingId, def, x, y, turn);
+        if (!check.Ok) return check;
+        State.Economy.Pay(def.Cost);
+        Interior.Add(State.BuildingById(buildingId)!, def, x, y, turn, new(def.Cost));
+        State.OnFurnitureChanged();
+        return CommandResult.Success;
+    }
+
+    /// <summary>Moving is free: only what is new costs something.</summary>
+    public CommandResult MoveFurniture(int buildingId, int pieceId, int x, int y, int turn)
+    {
+        if (State.BuildingById(buildingId) is not { } building || building.Furniture.Find(f => f.Id == pieceId) is not { } piece) return new(Refusal.WrongRoom);
+        if (Interior.Check(building, piece.Def, x, y, turn, except: piece) is var refusal and not Refusal.None) return new(refusal);
+        (piece.X, piece.Y, piece.Turn) = (x, y, turn);
+        return CommandResult.Success;
+    }
+
+    /// <summary>Returns part of what it cost. What came with the building was never paid for on its own.</summary>
+    public void RemoveFurniture(int buildingId, int pieceId)
+    {
+        if (State.BuildingById(buildingId) is not { } building || building.Furniture.Find(f => f.Id == pieceId) is not { } piece) return;
+        State.Economy.Grant(piece.Paid, State.Config.Balance.Tools.DemolishRefund);
+        building.Furniture.Remove(piece);
+        building.RefreshStations();
+        State.OnFurnitureChanged();
+    }
+
+    public void SetFurnitureEnabled(int buildingId, int pieceId, bool enabled)
+    {
+        if (State.BuildingById(buildingId)?.Furniture.Find(f => f.Id == pieceId) is { } piece) piece.Enabled = enabled;
+    }
+
+    /// <summary>Which helicopters may land on a pad.</summary>
+    public void SetPad(int buildingId, bool people, bool trade)
+    {
+        if (State.BuildingById(buildingId) is { Def.LandingPad: true } pad) (pad.AcceptsPeople, pad.AcceptsTrade) = (people, trade);
     }
 
     /// <summary>Returns everything if it was not finished, and a part of it if it was.</summary>
@@ -221,14 +315,17 @@ public sealed class Simulation
         if (State.BuildingById(buildingId) is not { Def.Demolishable: true } building || building.Def.Crate && !building.Opened) return new(Refusal.NotDemolishable);
         if (building.Def.Crate && !CanRecycleCrate(building)) return new(Refusal.StillNeeded);
         State.Economy.Grant(building.Paid, building.Completed ? State.Config.Balance.Tools.DemolishRefund : 1);
+        var share = building.Completed ? State.Config.Balance.Tools.DemolishRefund : 1;
+        foreach (var piece in building.Furniture) State.Economy.Grant(piece.Paid, share);
         State.Buildings.Remove(building);
+        State.Cables.RemoveAll(c => c.Reaches(buildingId));
         State.OnBuildingsChanged();
         return CommandResult.Success;
     }
 
     /// <summary>Until there is somewhere else to keep each thing, the crate is the only store.</summary>
     public bool CanRecycleCrate(Building crate) =>
-        crate.Def.Storage.Keys.All(type => State.Economy.Capacity(type) > crate.Def.StorageOf(type));
+        crate.Def.Storage.Keys.All(type => State.Economy.Capacity(type) > crate.StorageOf(type));
 
     public void SetEnabled(int buildingId, bool enabled)
     {
@@ -252,7 +349,7 @@ public sealed class Simulation
     public CommandResult RequestReinforcements()
     {
         if (ArrivalSystem.Blocker(State) is var refusal and not Refusal.None) return new(refusal);
-        State.ArrivalIn = State.Config.Balance.Arrivals.FlightSeconds;
+        State.ArrivalIn = ArrivalSystem.FlightSeconds(State);
         _events.Add(new SimEvent(SimEventType.ArrivalAnnounced, Amount: State.ArrivalIn));
         return CommandResult.Success;
     }
@@ -269,11 +366,4 @@ public sealed class Simulation
     }
 
     public void FinishIntro() => State.IntroPending = false;
-
-    public void SetRecipe(int buildingId, int recipe)
-    {
-        if (State.BuildingById(buildingId) is not { } building || recipe < 0 || recipe >= building.Def.Recipes.Count) return;
-        building.Recipe = recipe;
-        building.OutputBlocked = false;
-    }
 }

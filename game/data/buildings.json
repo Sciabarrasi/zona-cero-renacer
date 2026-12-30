@@ -7,20 +7,7 @@
       "height": 5,
       "buildable": false,
       "demolishable": false,
-      "storage": {
-        "energy": 40,
-        "water": 50,
-        "food": 60,
-        "scrap": 200,
-        "ore": 60,
-        "zirconium": 100,
-        "mycelium": 60,
-        "spares": 20,
-        "medicine": 20,
-        "waste": 20,
-        "meat": 20,
-        "weapons": 4
-      },
+      "storage": { "energy": 120, "water": 50, "food": 60, "scrap": 200, "ore": 60, "zirconium": 100, "mycelium": 60, "spares": 20, "medicine": 20, "waste": 20, "meat": 20, "weapons": 4, "herbs": 20 },
       "beds": 10,
       "seats": 5,
       "patients": 2,
@@ -46,7 +33,7 @@
       "height": 2,
       "buildable": false,
       "crate": true,
-      "storage": { "energy": 40, "water": 50, "food": 60, "scrap": 200, "ore": 60, "zirconium": 100, "mycelium": 60, "spares": 20, "medicine": 20, "waste": 40, "meat": 20, "weapons": 4 },
+      "storage": { "energy": 120, "water": 50, "food": 60, "scrap": 200, "ore": 60, "zirconium": 100, "mycelium": 60, "spares": 20, "medicine": 20, "waste": 40, "meat": 20, "weapons": 4, "herbs": 20 },
       "cost": { "scrap": 40 },
       "needsConnection": false,
       "seals": false,
@@ -74,8 +61,36 @@
       "cost": { "scrap": 40 },
       "costGrowth": 1.12,
       "buildSeconds": 30,
-      "produces": { "energy": 10 },
+      "produces": { "energy": 14 },
       "electrical": true,
+      "maxLevel": "caution",
+      "powerSource": "sun",
+      "autoCable": true
+    },
+    {
+      "id": "wind_turbine",
+      "category": "utilities",
+      "width": 2,
+      "height": 2,
+      "cost": { "scrap": 45, "zirconium": 6 },
+      "costGrowth": 1.12,
+      "buildSeconds": 35,
+      "powerSource": "wind",
+      "produces": { "energy": 12 },
+      "electrical": true,
+      "autoCable": true,
+      "maxLevel": "caution"
+    },
+    {
+      "id": "energy_collector",
+      "category": "utilities",
+      "width": 2,
+      "height": 2,
+      "cost": { "scrap": 30, "zirconium": 6 },
+      "costGrowth": 1.12,
+      "buildSeconds": 30,
+      "storage": { "energy": 200 },
+      "autoCable": true,
       "maxLevel": "caution"
     },
     {
@@ -90,7 +105,8 @@
       "consumes": { "energy": 5 },
       "electrical": true,
       "interiorShielding": 4,
-      "maxLevel": "caution"
+      "maxLevel": "caution",
+      "autoCable": true
     },
     {
       "id": "water_tank",
@@ -102,7 +118,8 @@
       "buildSeconds": 25,
       "storage": { "water": 80 },
       "interiorShielding": 4,
-      "maxLevel": "caution"
+      "maxLevel": "caution",
+      "autoCable": true
     },
     {
       "id": "waste_store",
@@ -115,7 +132,8 @@
       "storage": { "waste": 60 },
       "wasteEmission": 12,
       "interiorShielding": 4,
-      "maxLevel": "danger"
+      "maxLevel": "danger",
+      "autoCable": true
     },
     {
       "id": "compactor",
@@ -128,7 +146,8 @@
       "consumes": { "waste": 10, "energy": 5 },
       "electrical": true,
       "interiorShielding": 6,
-      "maxLevel": "caution"
+      "maxLevel": "caution",
+      "autoCable": true
     },
     {
       "id": "oxygen_pump",
@@ -142,32 +161,45 @@
       "oxygenFor": 16,
       "electrical": true,
       "interiorShielding": 4,
-      "maxLevel": "caution"
+      "maxLevel": "caution",
+      "autoCable": true
     },
     {
       "id": "canteen",
       "category": "common",
-      "width": 4,
-      "height": 4,
+      "width": 5,
+      "height": 5,
       "cost": { "scrap": 40, "zirconium": 15, "mycelium": 10 },
       "costGrowth": 1.14,
       "buildSeconds": 45,
-      "seats": 12,
       "mealFactor": 0.8,
       "interiorShielding": 8,
-      "maxLevel": "safe"
+      "maxLevel": "safe",
+      "bigger": [{ "width": 7, "height": 5 }, { "width": 7, "height": 7 }],
+      "interior": true,
+      "starter": [
+        { "id": "table_4", "x": 0, "y": 0 },
+        { "id": "table_4", "x": 3, "y": 0 },
+        { "id": "table_4", "x": 0, "y": 3 }
+      ]
     },
     {
       "id": "housing",
       "category": "common",
-      "width": 4,
-      "height": 4,
+      "width": 5,
+      "height": 5,
       "cost": { "scrap": 45, "zirconium": 20, "mycelium": 10 },
-      "costGrowth": 1.10,
+      "costGrowth": 1.1,
       "buildSeconds": 50,
-      "beds": 6,
       "interiorShielding": 10,
-      "maxLevel": "safe"
+      "maxLevel": "safe",
+      "bigger": [{ "width": 7, "height": 5 }, { "width": 7, "height": 7 }],
+      "interior": true,
+      "starter": [
+        { "id": "bunk", "x": 0, "y": 0 },
+        { "id": "bunk", "x": 2, "y": 0 },
+        { "id": "bunk", "x": 4, "y": 0 }
+      ]
     },
     {
       "id": "greenhouse",
@@ -177,61 +209,76 @@
       "cost": { "scrap": 35, "zirconium": 15 },
       "costGrowth": 1.14,
       "buildSeconds": 50,
-      "workers": 1,
-      "role": "botanist",
-      "produces": { "food": 8 },
-      "consumes": { "water": 2.5, "energy": 4 },
       "interiorShielding": 4,
-      "maxLevel": "safe"
+      "maxLevel": "safe",
+      "bigger": [{ "width": 7, "height": 5 }, { "width": 9, "height": 7 }],
+      "interior": true,
+      "starter": [
+        { "id": "radish", "x": 0, "y": 0 },
+        { "id": "radish", "x": 4, "y": 0 },
+        { "id": "potato", "x": 0, "y": 2 },
+        { "id": "potato", "x": 4, "y": 2 }
+      ],
+      "storage": { "herbs": 20 }
     },
     {
       "id": "workshop",
       "category": "common",
-      "width": 4,
-      "height": 4,
+      "width": 5,
+      "height": 5,
       "cost": { "scrap": 50 },
       "costGrowth": 1.15,
       "buildSeconds": 50,
-      "workers": 2,
       "storage": { "ore": 40 },
-      "recipes": [{"id":"zirconium", "role":"technician", "produces":{"zirconium":8}, "consumes":{"ore":10, "energy":5}}, {"id":"mycelium", "role":"technician", "produces":{"mycelium":5}, "consumes":{"food":2, "water":3, "energy":4}}, {"id":"medicine", "role":"medic", "produces":{"medicine":2}, "consumes":{"mycelium":3, "water":2, "energy":4}}],
       "interiorShielding": 6,
-      "maxLevel": "caution"
+      "maxLevel": "caution",
+      "bigger": [{ "width": 7, "height": 5 }, { "width": 7, "height": 7 }],
+      "interior": true,
+      "starter": [{ "id": "smelter", "x": 0, "y": 0 }, { "id": "bio_vat", "x": 3, "y": 0 }]
     },
     {
       "id": "factory",
       "category": "common",
-      "width": 5,
-      "height": 4,
+      "width": 6,
+      "height": 5,
       "cost": { "scrap": 60, "zirconium": 30 },
       "costGrowth": 1.16,
       "buildSeconds": 60,
-      "workers": 2,
-      "recipes": [{"id":"spares", "role":"technician", "produces":{"spares":2.5}, "consumes":{"zirconium":2.5, "mycelium":1.5, "energy":6}}, {"id":"weapons", "role":"technician", "produces":{"weapons":1.2}, "consumes":{"zirconium":4, "mycelium":1, "energy":6}}],
       "interiorShielding": 6,
-      "maxLevel": "caution"
+      "maxLevel": "caution",
+      "bigger": [{ "width": 8, "height": 5 }, { "width": 8, "height": 7 }],
+      "interior": true,
+      "starter": [{ "id": "spares_machine", "x": 0, "y": 0 }]
     },
     {
       "id": "infirmary",
       "category": "common",
-      "width": 4,
-      "height": 3,
+      "width": 5,
+      "height": 4,
       "cost": { "scrap": 40, "zirconium": 15, "mycelium": 10 },
       "costGrowth": 1.15,
       "buildSeconds": 45,
-      "patients": 4,
       "treatmentSpeed": 2,
       "interiorShielding": 12,
-      "maxLevel": "safe"
+      "maxLevel": "safe",
+      "bigger": [{ "width": 6, "height": 5 }, { "width": 8, "height": 5 }],
+      "interior": true,
+      "starter": [
+        { "id": "stretcher", "x": 0, "y": 0 },
+        { "id": "stretcher", "x": 2, "y": 0 },
+        { "id": "stretcher", "x": 4, "y": 0 },
+        { "id": "stretcher", "x": 5, "y": 2 },
+        { "id": "medicine_cabinet", "x": 0, "y": 3 }
+      ]
     },
     {
       "id": "airlock",
       "category": "common",
-      "width": 3,
-      "height": 3,
-      "cost": { "scrap": 30, "zirconium": 10 },
+      "width": 2,
+      "height": 2,
+      "cost": { "scrap": 20, "zirconium": 8 },
       "costGrowth": 1.12,
-      "buildSeconds": 30,
+      "buildSeconds": 20,
       "consumes": { "energy": 2 },
       "refillSpeed": 5,
       "interiorShielding": 8,
@@ -240,34 +287,32 @@
     {
       "id": "laboratory",
       "category": "common",
-      "width": 4,
-      "height": 4,
+      "width": 5,
+      "height": 5,
       "cost": { "scrap": 50, "zirconium": 25, "mycelium": 10 },
       "costGrowth": 1.15,
       "buildSeconds": 50,
-      "workers": 1,
-      "role": "botanist",
-      "produces": { "meat": 2.5 },
-      "consumes": { "mycelium": 1, "water": 2, "energy": 5 },
-      "storage": { "meat": 30 },
+      "storage": { "meat": 30, "herbs": 20 },
       "interiorShielding": 8,
-      "maxLevel": "safe"
+      "maxLevel": "safe",
+      "bigger": [{ "width": 7, "height": 5 }, { "width": 7, "height": 7 }],
+      "interior": true,
+      "starter": [{ "id": "meat_vat", "x": 0, "y": 0 }]
     },
     {
       "id": "security_center",
       "category": "common",
-      "width": 4,
+      "width": 5,
       "height": 4,
       "cost": { "scrap": 45, "zirconium": 20, "mycelium": 10 },
       "costGrowth": 1.15,
       "buildSeconds": 50,
-      "workers": 2,
-      "role": "guard",
-      "security": true,
-      "consumes": { "energy": 2 },
       "storage": { "weapons": 8 },
       "interiorShielding": 8,
-      "maxLevel": "safe"
+      "maxLevel": "safe",
+      "bigger": [{ "width": 6, "height": 5 }, { "width": 8, "height": 5 }],
+      "interior": true,
+      "starter": [{ "id": "camera_terminal", "x": 0, "y": 0 }]
     },
     {
       "id": "landing_pad",
@@ -278,7 +323,8 @@
       "costGrowth": 1.15,
       "buildSeconds": 45,
       "landingPad": true,
-      "maxLevel": "caution"
+      "maxLevel": "caution",
+      "autoCable": true
     },
     {
       "id": "scrapyard",
@@ -293,7 +339,8 @@
       "produces": { "scrap": 9 },
       "consumes": { "energy": 3 },
       "interiorShielding": 3,
-      "maxLevel": "caution"
+      "maxLevel": "caution",
+      "autoCable": true
     },
     {
       "id": "depot",
@@ -303,20 +350,10 @@
       "cost": { "scrap": 35, "zirconium": 10 },
       "costGrowth": 1.12,
       "buildSeconds": 35,
-      "storage": {
-        "energy": 40,
-        "food": 60,
-        "scrap": 200,
-        "ore": 100,
-        "zirconium": 150,
-        "mycelium": 100,
-        "spares": 30,
-        "medicine": 20,
-        "meat": 40,
-        "weapons": 10
-      },
+      "storage": { "energy": 60, "food": 60, "scrap": 200, "ore": 100, "zirconium": 150, "mycelium": 100, "spares": 30, "medicine": 20, "meat": 40, "weapons": 10, "herbs": 60 },
       "interiorShielding": 4,
-      "maxLevel": "caution"
+      "maxLevel": "caution",
+      "autoCable": true
     },
     {
       "id": "corridor",

@@ -22,7 +22,32 @@ public static class SaveSerializer
         [2] = FromFormat2,
         // Everyone used to start with ten people. Their shelter and their generator stay where they are.
         [3] = root => root["difficulty"] = "easy",
+        [4] = FromFormat4,
     };
+
+    /// <summary>
+    /// Before the furniture: every building keeps the size it had and gets the basic pieces when the game is restored.
+    /// The energy used to be counted in units worth 3 kWh.
+    /// </summary>
+    private static void FromFormat4(JsonObject root)
+    {
+        var sizes = new Dictionary<string, (int Width, int Height)>
+        {
+            ["shelter"] = (5, 5), ["generator"] = (2, 2), ["supply_crate"] = (2, 2), ["water_tank"] = (2, 2), ["canteen"] = (4, 4),
+            ["housing"] = (4, 4), ["greenhouse"] = (5, 5), ["workshop"] = (4, 4), ["factory"] = (5, 4), ["infirmary"] = (4, 3),
+            ["laboratory"] = (4, 4), ["security_center"] = (4, 4), ["landing_pad"] = (5, 5), ["scrapyard"] = (4, 4),
+            ["corridor"] = (1, 1), ["pine"] = (1, 1), ["berm"] = (1, 1),
+        };
+        foreach (var building in root["buildings"]!.AsArray().OfType<JsonObject>())
+        {
+            var (width, height) = sizes.GetValueOrDefault((string)building["def"]!, (3, 3));
+            (building["width"], building["height"], building["acceptsPeople"], building["acceptsTrade"]) = (width, height, true, false);
+            building.Remove("recipe");
+        }
+        root["cables"] = new JsonArray();
+        var resources = root["resources"]!.AsObject();
+        resources["energy"] = (double)(resources["energy"] ?? 0) * 3;
+    }
 
     /// <summary>
     /// Before the helicopter: the dose was in mSv, there were two ailments and people arrived on their own. Those games go on

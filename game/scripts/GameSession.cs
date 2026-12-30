@@ -30,6 +30,8 @@ public sealed partial class GameSession : Node3D
     public TerrainView Terrain { get; private set; } = null!;
     public PropsView Props { get; private set; } = null!;
     public BuildingsView BuildingsView { get; private set; } = null!;
+    public FurnitureView FurnitureView { get; private set; } = null!;
+    public CablesView CablesView { get; private set; } = null!;
     public ColonistsView ColonistsView { get; private set; } = null!;
     public CameraRig CameraRig { get; private set; } = null!;
     public ToolController Tools { get; private set; } = null!;
@@ -50,6 +52,7 @@ public sealed partial class GameSession : Node3D
     {
         (Sim, _slot, _store, _platform, Settings) = (sim, slot, store, platform, settings);
         var state = sim.State;
+        Text.HourSeconds = state.Config.Balance.HourSeconds;
 
         Terrain = Add(new TerrainView());
         Terrain.Setup(state);
@@ -57,6 +60,10 @@ public sealed partial class GameSession : Node3D
         Props.Setup(state);
         BuildingsView = Add(new BuildingsView());
         BuildingsView.Setup(state);
+        FurnitureView = Add(new FurnitureView());
+        FurnitureView.Setup(state);
+        CablesView = Add(new CablesView());
+        CablesView.Setup(state);
         ColonistsView = Add(new ColonistsView());
         ColonistsView.Setup(state);
         CameraRig = Add(new CameraRig());
@@ -124,6 +131,10 @@ public sealed partial class GameSession : Node3D
         else if (Is(InputActions.ToolMeasure)) Tools.Use(Tool.Measure);
         else if (Is(InputActions.ToolClean)) Tools.Use(Tool.Clean);
         else if (Is(InputActions.ToolDemolish)) Tools.Use(Tool.Demolish);
+        else if (Is(InputActions.ToolCable)) Tools.Use(Tool.Cable);
+        else if (Is(InputActions.Furnish)) ToggleFurnishing();
+        else if (Is(InputActions.Turn)) Tools.Turn();
+        else if (Is(InputActions.Objectives)) Hud.ToggleObjectives();
         else if (Is(InputActions.ToolBuild)) Hud.ToggleBuildMenu();
         else if (Is(InputActions.HeatMap)) ToggleHeatMap();
         else if (Is(InputActions.Roofs)) ToggleRoofs();
@@ -150,7 +161,30 @@ public sealed partial class GameSession : Node3D
     public void ToggleRoofs()
     {
         BuildingsView.RoofsHidden = !BuildingsView.RoofsHidden;
-        ColonistsView.ShowIndoors = BuildingsView.RoofsHidden;
+        ColonistsView.ShowIndoors = FurnitureView.RoofsHidden = BuildingsView.RoofsHidden;
+        FurnitureView.RefreshNow();
+    }
+
+    /// <summary>Opens a building from above, comes closer to it and lets its inside be changed.</summary>
+    public void Furnish(int buildingId)
+    {
+        if (Sim.State.BuildingById(buildingId) is not { Def.Interior: true, Completed: true } b) return;
+        Select(new(SelectionKind.Building, b.Id));
+        Tools.Furnish(b.Id);
+        CameraRig.Focus(BuildingsView.Center(b), 13 + 1.6f * Math.Max(b.Width, b.Height));
+    }
+
+    private void ToggleFurnishing()
+    {
+        if (Tools.Current == Tool.Furnish) Tools.Use(Tool.Select);
+        else if (Selection.Kind == SelectionKind.Building) Furnish(Selection.Id);
+    }
+
+    /// <summary>Building whose inside is on view, or -1.</summary>
+    public void ShowInside(int buildingId)
+    {
+        BuildingsView.EditedId = FurnitureView.EditedId = ColonistsView.EditedId = buildingId;
+        FurnitureView.RefreshNow();
     }
 
     public void Select(Selection selection)
@@ -230,7 +264,7 @@ public sealed partial class GameSession : Node3D
     private void Cancel()
     {
         if (Hud.CloseTopPanel()) return;
-        if (Tools.Current != Tool.Select) Tools.Use(Tool.Select);
+        if (Tools.Current != Tool.Select) Tools.StepBack();
         else if (Selection.Kind != SelectionKind.None) Select(Selection.None);
         else Hud.OpenPauseMenu();
     }

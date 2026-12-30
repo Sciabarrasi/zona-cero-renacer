@@ -70,7 +70,7 @@ msgid "PAUSE_CONTROLS"
 msgstr "Controles"
 
 msgid "CONTROLS_TEXT"
-msgstr "WASD o flechas: mover la cámara\nQ y E, o botón derecho y arrastrar: girar\nRueda: acercar y alejar\nBotón central y arrastrar: desplazar\n\nTab: ver el interior de los edificios\nG: pedir medición   L: pedir limpieza\nB: construir   X: demoler   H: mapa de calor\nC: colonia   Espacio: pausa   1, 2, 3: velocidad\nF5: guardar   F11: pantalla completa\nEsc o clic derecho: soltar la herramienta"
+msgstr "WASD o flechas: mover la cámara\nQ y E, o botón derecho y arrastrar: girar\nRueda: acercar y alejar\nBotón central y arrastrar: desplazar\n\nG: pedir medición   L: pedir limpieza\nB: construir   K: cable   X: demoler\nF: amueblar el edificio elegido   R: girar o cambiar de tamaño\nTab: ver todos los interiores   H: mapa de calor\nO: objetivos   C: colonia\nEspacio: pausa   1, 2, 3: velocidad\nF5: guardar   F11: pantalla completa\nEsc o clic derecho: soltar la herramienta"
 
 msgid "SAVED"
 msgstr "Partida guardada"
@@ -92,9 +92,6 @@ msgstr "Volver al menú"
 
 msgid "RECLAIMED_HINT"
 msgstr "Zona recuperada: celdas con el suelo limpio.\nUna celda se pierde si el polvo la vuelve a ensuciar."
-
-msgid "POPULATION"
-msgstr "Científicos"
 
 msgid "POPULATION_HINT"
 msgstr "{0} científicos, {1} camas"
@@ -124,13 +121,10 @@ msgid "RESOURCE_AMOUNT"
 msgstr "{0} de {1}"
 
 msgid "RESOURCE_BALANCE"
-msgstr "Balance: {0} por minuto"
+msgstr "Balance: {0}"
 
 msgid "RESOURCE_NO_FLOW"
 msgstr "Sin producción ni consumo ahora mismo."
-
-msgid "PER_MINUTE"
-msgstr "{0}/min"
 
 msgid "FLOW_colonists"
 msgstr "Científicos"
@@ -223,7 +217,7 @@ msgid "STATUS_Disabled"
 msgstr "Apagado"
 
 msgid "STATUS_Disconnected"
-msgstr "Sin conexión: únelo a la base con pasillos"
+msgstr "Sin conexión: únelo a la base con un cable o con pasillos"
 
 msgid "STATUS_NoWorkers"
 msgstr "Falta su especialista"
@@ -378,11 +372,8 @@ msgstr "No se puede demoler"
 msgid "REASON_GameOver"
 msgstr "La partida ha terminado"
 
-msgid "PLACE_OK"
-msgstr "Se puede construir"
-
 msgid "PLACE_NOT_CONNECTED"
-msgstr "Quedará sin conexión con la base"
+msgstr "Quedará sin conexión: únelo con un cable (K) o con pasillos"
 
 msgid "SPEED_PAUSE"
 msgstr "Pausa (Espacio)"
@@ -400,7 +391,7 @@ msgid "PAUSED"
 msgstr "PAUSA"
 
 msgid "WIND_HINT"
-msgstr "Viento: {0} %\nLa flecha indica hacia dónde arrastra el polvo."
+msgstr "Viento: {0} km/h. Cada turbina eólica da ahora {1} de {2} kW.\nArranca con {3} km/h y da el máximo desde {4} km/h.\nLa flecha indica hacia dónde arrastra el polvo.\n{5}"
 
 msgid "OBJECTIVES"
 msgstr "Objetivos"
@@ -433,13 +424,13 @@ msgid "OBJECTIVE_store_waste"
 msgstr "Construye un almacén de residuos"
 
 msgid "OBJECTIVE_store_waste_HINT"
-msgstr "Limpiar genera residuos. El almacén emite radiación: colócalo algo apartado y únelo con pasillos."
+msgstr "Limpiar genera residuos. El almacén emite radiación: colócalo algo apartado, que un cable lo une."
 
 msgid "OBJECTIVE_secure_water"
 msgstr "Pon en marcha un extractor de agua"
 
 msgid "OBJECTIVE_secure_water_HINT"
-msgstr "Está en la misma sección. Debe tocar otro edificio de la base o un pasillo."
+msgstr "Ponlo donde quieras, cerca de la base: se une con un cable. También puedes tender cables tú (K)."
 
 msgid "OBJECTIVE_secure_food"
 msgstr "Pon en marcha una cúpula botánica"
@@ -451,7 +442,7 @@ msgid "OBJECTIVE_secure_power"
 msgstr "Construye un panel solar"
 
 msgid "OBJECTIVE_secure_power_HINT"
-msgstr "Está en Construir (B), sección Energía y servicios. Los edificios siguientes deben tocarlo o unirse con pasillos."
+msgstr "Está en Construir (B), sección Energía y servicios. No hace falta pegar los edificios: se unen solos con un cable."
 
 msgid "OBJECTIVE_build_housing"
 msgstr "Construye unos dormitorios"
@@ -640,13 +631,13 @@ msgid "BUILDING_GREENHOUSE"
 msgstr "Cúpula botánica"
 
 msgid "BUILDING_GREENHOUSE_DESC"
-msgstr "Cultiva alimentos bajo un domo sellado. La atiende un botánico."
+msgstr "Tú eliges qué se cultiva: verduras rápidas, otras lentas que casi no dan trabajo o plantas medicinales."
 
 msgid "BUILDING_SOLAR_PANEL"
 msgstr "Panel solar"
 
 msgid "BUILDING_SOLAR_PANEL_DESC"
-msgstr "Energía constante, sin personal."
+msgstr "Da energía solo de día, y más cuanto más alto está el sol. Sin personal."
 
 msgid "BUILDING_SCRAPYARD"
 msgstr "Desguace"
@@ -658,13 +649,13 @@ msgid "BUILDING_WORKSHOP"
 msgstr "Taller de recursos"
 
 msgid "BUILDING_WORKSHOP_DESC"
-msgstr "Procesa mineral en circonio, cultiva micelio prensado o prepara suministros médicos. Selecciónalo para elegir."
+msgstr "Sus máquinas convierten la materia prima en circonio y micelio prensado."
 
 msgid "BUILDING_HOUSING"
 msgstr "Dormitorios"
 
 msgid "BUILDING_HOUSING_DESC"
-msgstr "Camas para nuevos científicos y un lugar protegido donde recuperarse."
+msgstr "Un lugar protegido donde dormir y recuperarse. Dentro caben literas y camas."
 
 msgid "BUILDING_DEPOT"
 msgstr "Depósito"
@@ -724,13 +715,13 @@ msgid "RESOURCE_Medicine"
 msgstr "Suministros médicos"
 
 msgid "RESOURCE_Energy_DESC"
-msgstr "La producen el generador y los paneles solares."
+msgstr "La producen los paneles solares y las turbinas eólicas. La que sobra se guarda en los recolectores."
 
 msgid "RESOURCE_Water_DESC"
 msgstr "La bombean los extractores y se guarda en los tanques de agua."
 
 msgid "RESOURCE_Food_DESC"
-msgstr "Se cultiva en las cúpulas botánicas. Los científicos van a comer a la cantina."
+msgstr "Se cultiva en las cúpulas botánicas o sale del preparador de raciones. Se come en la cantina."
 
 msgid "RESOURCE_Scrap_DESC"
 msgstr "Se recupera al limpiar y en el desguace."
@@ -742,13 +733,13 @@ msgid "RESOURCE_Zirconium_DESC"
 msgstr "Metal ligero que resiste la radiación. El taller lo obtiene del mineral."
 
 msgid "RESOURCE_Mycelium_DESC"
-msgstr "Hongo prensado, ligero y aislante. El taller lo cultiva con comida y agua."
+msgstr "Hongo prensado, ligero y aislante: el plástico de la colonia. El taller lo cultiva con comida y agua."
 
 msgid "RESOURCE_Spares_DESC"
 msgstr "Los monta la fábrica. Reparan los edificios de energía y servicios."
 
 msgid "RESOURCE_Medicine_DESC"
-msgstr "Curan fracturas, infecciones y el síndrome por radiación, que necesita 3. Los fabrican los médicos."
+msgstr "Curan fracturas, infecciones y el síndrome por radiación, que necesita 3. Los prepara un médico en el laboratorio."
 
 msgid "RESOURCE_Waste_DESC"
 msgstr "Quedan al limpiar el terreno. Irradian allí donde se guardan."
@@ -787,7 +778,7 @@ msgid "BUILDING_ELECTRICAL"
 msgstr "Equipo eléctrico: se desgasta y se arregla con repuestos"
 
 msgid "BUILDING_SIZE"
-msgstr "Tamaño: {0} × {1} celdas"
+msgstr "Tamaño en celdas: {0}"
 
 msgid "BUILDING_CONDITION"
 msgstr "Estado del equipo"
@@ -797,21 +788,6 @@ msgstr "Reparación en curso"
 
 msgid "BUILDING_WHO"
 msgstr "Especialidad"
-
-msgid "RECIPE"
-msgstr "{0} ({3}): {1} → {2}"
-
-msgid "RECIPES"
-msgstr "Qué se fabrica aquí"
-
-msgid "RECIPE_zirconium"
-msgstr "Circonio"
-
-msgid "RECIPE_mycelium"
-msgstr "Micelio prensado"
-
-msgid "RECIPE_medicine"
-msgstr "Suministros médicos"
 
 msgid "CARRYING"
 msgstr "Carga {0} de mineral"
@@ -823,7 +799,7 @@ msgid "CATEGORY_utilities"
 msgstr "Energía y servicios"
 
 msgid "CATEGORY_utilities_HINT"
-msgstr "Energía, agua, oxígeno y residuos."
+msgstr "Energía, agua, oxígeno y residuos. Se unen a la base con un cable."
 
 msgid "CATEGORY_common"
 msgstr "Comunes"
@@ -841,7 +817,7 @@ msgid "CATEGORY_terrain"
 msgstr "Terreno y pasillos"
 
 msgid "CATEGORY_terrain_HINT"
-msgstr "Conexiones, plantas y protección."
+msgstr "Pasillos, plantas y protección."
 
 msgid "ROLE_Technician"
 msgstr "Técnico"
@@ -871,13 +847,13 @@ msgid "ROLE_Decontaminator_DESC"
 msgstr "Limpia las zonas que marques y extrae los focos enterrados."
 
 msgid "ROLE_Botanist_DESC"
-msgstr "Cultiva la comida en las cúpulas y la carne en el laboratorio."
+msgstr "Cuida los cultivos de las cúpulas y cultiva la carne en el laboratorio."
 
 msgid "ROLE_Miner_DESC"
 msgstr "Extrae mineral de las minas y lo lleva a la base. Puede romperse un hueso."
 
 msgid "ROLE_Medic_DESC"
-msgstr "Cura a heridos y enfermos, y fabrica suministros médicos."
+msgstr "Cura a heridos y enfermos, y prepara suministros médicos en el laboratorio."
 
 msgid "TOOL_ROOFS"
 msgstr "Interiores"
@@ -958,19 +934,19 @@ msgid "BUILDING_CANTEEN"
 msgstr "Cantina"
 
 msgid "BUILDING_CANTEEN_DESC"
-msgstr "Los científicos comen aquí, sentados y con menos desperdicio que en el campamento."
+msgstr "Se come sentado y con menos desperdicio. Dentro caben mesas, un preparador de raciones, una fuente de agua y un televisor."
 
 msgid "BUILDING_FACTORY"
 msgstr "Fábrica"
 
 msgid "BUILDING_FACTORY_DESC"
-msgstr "Tiene dos máquinas: una de repuestos y otra de armas. Selecciónala para elegir cuál funciona."
+msgstr "Sus máquinas montan repuestos para los equipos y armas para defender la base."
 
 msgid "BUILDING_INFIRMARY"
 msgstr "Enfermería"
 
 msgid "BUILDING_INFIRMARY_DESC"
-msgstr "Los heridos y enfermos se curan aquí el doble de rápido."
+msgstr "En sus camillas se cura el doble de rápido. Los armarios guardan suministros médicos."
 
 msgid "OBJECTIVE_clean_first"
 msgstr "Limpia 40 celdas"
@@ -994,7 +970,7 @@ msgid "OBJECTIVE_make_zirconium"
 msgstr "Procesa circonio en el taller"
 
 msgid "OBJECTIVE_make_zirconium_HINT"
-msgstr "Un técnico convierte el mineral en circonio, el metal de la colonia."
+msgstr "El taller trae un horno de fundición: un técnico convierte ahí el mineral en circonio."
 
 msgid "OBJECTIVE_build_infirmary"
 msgstr "Construye una enfermería"
@@ -1006,7 +982,7 @@ msgid "OBJECTIVE_make_mycelium"
 msgstr "Cultiva micelio prensado"
 
 msgid "OBJECTIVE_make_mycelium_HINT"
-msgstr "Selecciona un taller y cambia lo que fabrica. Hace falta para cantina, dormitorios, repuestos y carne."
+msgstr "El taller trae un tanque de micelio. Hace falta para cantina, dormitorios, repuestos y carne."
 
 msgid "OBJECTIVE_build_canteen"
 msgstr "Construye una cantina"
@@ -1024,7 +1000,7 @@ msgid "OBJECTIVE_make_medicine"
 msgstr "Fabrica 3 suministros médicos"
 
 msgid "OBJECTIVE_make_medicine_HINT"
-msgstr "Elige esa receta en un taller. Solo la preparan los médicos."
+msgstr "Siembra plantas medicinales en una cúpula y pon una mesa de preparación en el laboratorio. La atiende un médico."
 
 msgid "OBJECTIVE_second_mine"
 msgstr "Descubre 2 minas"
@@ -1135,7 +1111,7 @@ msgid "DAY_CLOCK"
 msgstr "Día {0}, {1}"
 
 msgid "DAY_HINT"
-msgstr "Un día dura {0} minutos a velocidad normal.\nTiempo de partida: {1}"
+msgstr "Es de día: quedan {0} de luz.\nEl día dura {1} minutos y la noche, {2} (a velocidad normal).\nTiempo de partida: {3}"
 
 msgid "DAYS_LEFT"
 msgstr "{0} días"
@@ -1172,12 +1148,6 @@ msgstr "Guardias armados"
 
 msgid "SECURITY_LIMIT"
 msgstr "Se retira a quien llega al {0} % de radiación"
-
-msgid "RECIPE_spares"
-msgstr "Máquina de repuestos"
-
-msgid "RECIPE_weapons"
-msgstr "Máquina de armas"
 
 msgid "ROLE_Guard"
 msgstr "Seguridad"
@@ -1429,7 +1399,7 @@ msgid "BUILDING_AIRLOCK"
 msgstr "Exclusa"
 
 msgid "BUILDING_AIRLOCK_DESC"
-msgstr "Recarga el oxígeno de los trajes mucho más rápido. Ponla cerca de donde se trabaja fuera."
+msgstr "Entrada y salida de la base. Recarga el oxígeno de los trajes mucho más rápido."
 
 msgid "BUILDING_OXYGEN_PUMP"
 msgstr "Bomba de oxígeno puro"
@@ -1441,19 +1411,19 @@ msgid "BUILDING_SECURITY_CENTER"
 msgstr "Centro de seguridad"
 
 msgid "BUILDING_SECURITY_CENTER_DESC"
-msgstr "Los guardias armados ahuyentan a los saqueadores y retiran a tiempo a quien acumula radiación."
+msgstr "Desde la terminal de cámaras, los guardias armados ahuyentan a los saqueadores y retiran a quien acumula radiación. La radio guía a los helicópteros."
 
 msgid "BUILDING_LABORATORY"
 msgstr "Laboratorio"
 
 msgid "BUILDING_LABORATORY_DESC"
-msgstr "Un botánico cultiva carne a partir de micelio. Evita la malnutrición."
+msgstr "Cultiva carne a partir de micelio y prepara suministros médicos con plantas medicinales."
 
 msgid "BUILDING_LANDING_PAD"
 msgstr "Pista de aterrizaje"
 
 msgid "BUILDING_LANDING_PAD_DESC"
-msgstr "Pide refuerzos con la especialidad que elijas, si la estabilidad es buena."
+msgstr "Aquí llegan los helicópteros. Pide refuerzos con la especialidad que elijas, si la estabilidad es buena."
 
 msgid "OBJECTIVE_open_crate"
 msgstr "Abre la caja de suministros"
@@ -1489,7 +1459,7 @@ msgid "OBJECTIVE_make_weapons"
 msgstr "Fabrica 2 armas"
 
 msgid "OBJECTIVE_make_weapons_HINT"
-msgstr "Selecciona la fábrica y pon en marcha la máquina de armas. Con enseñarlas basta."
+msgstr "Amuebla la fábrica (F) con una máquina de armas. Con enseñarlas basta."
 
 msgid "OBJECTIVE_make_meat"
 msgstr "Cultiva carne de laboratorio"
@@ -1507,7 +1477,7 @@ msgid "OBJECTIVE_beds_12"
 msgstr "Ten 12 camas"
 
 msgid "OBJECTIVE_beds_12_HINT"
-msgstr "Una para cada científico, y camas libres para poder pedir refuerzos."
+msgstr "Una para cada científico, y camas libres para poder pedir refuerzos. Caben más literas dentro de los dormitorios."
 
 msgid "REASON_StillNeeded"
 msgstr "Todavía es el único almacén de algo. Construye antes un depósito, un tanque de agua y un almacén de residuos."
@@ -1547,3 +1517,468 @@ msgstr "Menos manos para medir y construir. Hay que elegir qué va primero."
 
 msgid "DIFFICULTY_Hard_DESC"
 msgstr "Solo los esenciales, uno por oficio. Perder a uno pesa mucho hasta que lleguen refuerzos."
+
+msgid "AMOUNT_OF"
+msgstr "{0} de {1}"
+
+msgid "POWER_VALUE"
+msgstr "{0} kW"
+
+msgid "RATE_VALUE"
+msgstr "{0} {1}/min"
+
+msgid "PERCENT"
+msgstr "{0} %"
+
+msgid "UNIT_Energy"
+msgstr "kWh"
+
+msgid "UNIT_Water"
+msgstr "L"
+
+msgid "UNIT_Food"
+msgstr "kg"
+
+msgid "UNIT_Meat"
+msgstr "kg"
+
+msgid "UNIT_Scrap"
+msgstr "kg"
+
+msgid "UNIT_Ore"
+msgstr "kg"
+
+msgid "UNIT_Zirconium"
+msgstr "kg"
+
+msgid "UNIT_Mycelium"
+msgstr "kg"
+
+msgid "UNIT_Spares"
+msgstr "ud."
+
+msgid "UNIT_Weapons"
+msgstr "ud."
+
+msgid "UNIT_Medicine"
+msgstr "ud."
+
+msgid "UNIT_Waste"
+msgstr "kg"
+
+msgid "UNIT_Herbs"
+msgstr "kg"
+
+msgid "NIGHT_HINT"
+msgstr "Es de noche: amanece en {0}.\nEl día dura {1} minutos y la noche, {2} (a velocidad normal).\nTiempo de partida: {3}"
+
+msgid "WIND_VALUE"
+msgstr "{0} km/h · {1} %"
+
+msgid "WIND_SPEED"
+msgstr "{0} km/h"
+
+msgid "WIND"
+msgstr "Viento"
+
+msgid "SUNLIGHT"
+msgstr "Luz del sol"
+
+msgid "SOLAR_HINT"
+msgstr "Sol: cada panel solar da ahora {0} de {1} kW.\n{2}"
+
+msgid "BETTER_SUN"
+msgstr "En este momento rinde más un panel solar."
+
+msgid "BETTER_WIND"
+msgstr "En este momento rinde más una turbina eólica."
+
+msgid "POWER_NOW"
+msgstr "Genera ahora"
+
+msgid "POWER_OF"
+msgstr "{0} de {1} kW"
+
+msgid "BUILDING_SOURCE_Constant"
+msgstr "Potencia constante"
+
+msgid "BUILDING_SOURCE_Sun"
+msgstr "Solo de día: depende de la altura del sol"
+
+msgid "BUILDING_SOURCE_Wind"
+msgstr "Depende de la velocidad del viento, de día y de noche"
+
+msgid "TOOL_CABLE"
+msgstr "Cable"
+
+msgid "TOOL_CABLE_HINT"
+msgstr "Tender un cable (K)\nPulsa un edificio y después otro. Sobre un cable que ya existe, lo retira."
+
+msgid "CABLE_TIP_FIRST"
+msgstr "Elige el edificio de donde sale el cable"
+
+msgid "CABLE_TIP_START"
+msgstr "Cable desde: {0}"
+
+msgid "CABLE_TIP_SECOND"
+msgstr "Desde {0}: elige el otro edificio"
+
+msgid "CABLE_TIP_REMOVE"
+msgstr "Retirar el cable hasta: {0}"
+
+msgid "CABLE_TIP_LAY"
+msgstr "Cable hasta {0}: {1}"
+
+msgid "CABLE_REMOVE"
+msgstr "Quitar cable a {0}"
+
+msgid "CABLE_REMOVE_HINT"
+msgstr "Retira este cable. El edificio puede quedarse sin conexión."
+
+msgid "PLACE_WITH_CABLE"
+msgstr "Se une con un cable a {0} (+{1})"
+
+msgid "PLACE_NO_CABLE"
+msgstr "No alcanza para el cable a {0} ({1}): quedará sin conexión"
+
+msgid "SIZE_TIP"
+msgstr "Tamaño: {0} × {1} celdas (R para cambiar)"
+
+msgid "SIZE_CHOOSE"
+msgstr "Tamaño:"
+
+msgid "SIZE_CHOOSE_HINT"
+msgstr "Cuanto más grande, más caro y más sitio para muebles y máquinas (R)"
+
+msgid "BUILDING_COMES_WITH"
+msgstr "Viene con: {0}"
+
+msgid "BUILDING_INTERIOR"
+msgstr "Dentro caben: {0}"
+
+msgid "BUILDING_INSIDE"
+msgstr "Dentro"
+
+msgid "FURNISH"
+msgstr "Amueblar"
+
+msgid "FURNISH_HINT"
+msgstr "Coloca, mueve o quita lo que hay dentro (F)"
+
+msgid "FURNISH_TITLE"
+msgstr "{0} ({1} × {2})"
+
+msgid "FURNISH_HELP"
+msgstr "Elige qué colocar o pulsa una pieza"
+
+msgid "FURNISH_HELP_PIECE"
+msgstr "Clic: colocar · R: girar · Esc: soltar"
+
+msgid "FURNISH_TIP"
+msgstr "Clic para colocar, R para girar"
+
+msgid "FURNISH_DONE"
+msgstr "Listo"
+
+msgid "FURNISH_DONE_HINT"
+msgstr "Vuelve a poner el techo (Esc)"
+
+msgid "PIECE_MOVE"
+msgstr "Mover"
+
+msgid "PIECE_TURN"
+msgstr "Girar"
+
+msgid "PIECE_REMOVE"
+msgstr "Quitar"
+
+msgid "PIECE_REMOVE_HINT"
+msgstr "Devuelve la mitad de lo que costó"
+
+msgid "PIECE_COMFORT"
+msgstr "Comodidad para {0} personas (mejora la estabilidad)"
+
+msgid "PIECE_SIZE"
+msgstr "Ocupa {0} × {1} m"
+
+msgid "CROP_GROWTH"
+msgstr "Crecido: {0} %"
+
+msgid "CROP_CYCLE"
+msgstr "De la siembra a la cosecha: {0}"
+
+msgid "CROP_CARE"
+msgstr "Cuidados: {0} % del tiempo de una persona ({1})"
+
+msgid "STATUS_Empty"
+msgstr "Vacío: coloca dentro lo que necesites"
+
+msgid "STATUS_NoSun"
+msgstr "De noche no produce"
+
+msgid "STATUS_NoWind"
+msgstr "No hay viento suficiente"
+
+msgid "SHORT_STATUS_UnderConstruction"
+msgstr "en obra"
+
+msgid "SHORT_STATUS_Disabled"
+msgstr "apagado"
+
+msgid "SHORT_STATUS_Disconnected"
+msgstr "sin conexión"
+
+msgid "SHORT_STATUS_NoWorkers"
+msgstr "sin personal"
+
+msgid "SHORT_STATUS_NoPower"
+msgstr "sin energía"
+
+msgid "SHORT_STATUS_LowPower"
+msgstr "poca energía"
+
+msgid "SHORT_STATUS_NoInput"
+msgstr "faltan recursos"
+
+msgid "SHORT_STATUS_StorageFull"
+msgstr "en espera"
+
+msgid "SHORT_STATUS_Broken"
+msgstr "averiado"
+
+msgid "SHORT_STATUS_Unexplored"
+msgstr "sin explorar"
+
+msgid "SHORT_STATUS_Empty"
+msgstr "vacío"
+
+msgid "SHORT_STATUS_NoSun"
+msgstr "de noche"
+
+msgid "SHORT_STATUS_NoWind"
+msgstr "sin viento"
+
+msgid "SHORT_STATUS_Working"
+msgstr "en marcha"
+
+msgid "REASON_PadClosed"
+msgstr "La pista no acepta científicos: actívalo en su panel"
+
+msgid "REASON_WrongRoom"
+msgstr "Eso no va en este edificio"
+
+msgid "REASON_DoesNotFit"
+msgstr "Aquí no cabe"
+
+msgid "REASON_NoCableThere"
+msgstr "Ahí no se puede tender un cable"
+
+msgid "REASON_TooFar"
+msgstr "Demasiado lejos para un solo cable: pásalo por otro edificio"
+
+msgid "ALERT_NightReserve"
+msgstr "La energía guardada no alcanza para pasar la noche"
+
+msgid "FACTOR_Comfort"
+msgstr "Comodidad"
+
+msgid "RESOURCE_Herbs"
+msgstr "Plantas medicinales"
+
+msgid "RESOURCE_Herbs_DESC"
+msgstr "Crecen en la cúpula botánica. El laboratorio hace con ellas suministros médicos."
+
+msgid "OBJECTIVES_HINT"
+msgstr "Ver los objetivos (O)"
+
+msgid "OBJECTIVES_DONE_SHORT"
+msgstr "Todo cumplido"
+
+msgid "DETAILS_MORE"
+msgstr "Más"
+
+msgid "DETAILS_LESS"
+msgstr "Menos"
+
+msgid "DETAILS_HINT"
+msgstr "Mostrar u ocultar los detalles"
+
+msgid "PAD_ACCEPTS"
+msgstr "Esta pista recibe"
+
+msgid "PAD_PEOPLE"
+msgstr "Nuevos científicos"
+
+msgid "PAD_PEOPLE_HINT"
+msgstr "Si lo quitas, no se pueden pedir refuerzos a esta pista."
+
+msgid "PAD_TRADE"
+msgstr "Comercio (todavía sin vuelos)"
+
+msgid "PAD_TRADE_HINT"
+msgstr "Queda elegido para cuando existan los helicópteros de comercio, que aún no forman parte del prototipo."
+
+msgid "BUILDING_WIND_TURBINE"
+msgstr "Turbina eólica"
+
+msgid "BUILDING_WIND_TURBINE_DESC"
+msgstr "Da energía cuando sopla el viento, también de noche. Sin personal."
+
+msgid "BUILDING_ENERGY_COLLECTOR"
+msgstr "Recolector de energía"
+
+msgid "BUILDING_ENERGY_COLLECTOR_DESC"
+msgstr "Guarda la energía que sobra y la devuelve de noche o cuando no hay viento."
+
+msgid "OBJECTIVE_build_collector"
+msgstr "Construye un recolector de energía"
+
+msgid "OBJECTIVE_build_collector_HINT"
+msgstr "De noche los paneles no producen. Guarda de día la energía que sobra."
+
+msgid "OBJECTIVE_build_turbine"
+msgstr "Levanta una turbina eólica"
+
+msgid "OBJECTIVE_build_turbine_HINT"
+msgstr "También trabaja de noche. Mira los km/h del viento abajo a la derecha."
+
+msgid "OBJECTIVE_place_television"
+msgstr "Pon un televisor"
+
+msgid "OBJECTIVE_place_television_HINT"
+msgstr "Selecciona la cantina o los dormitorios y pulsa Amueblar (F). La comodidad sube la estabilidad."
+
+msgid "FURNITURE_bunk"
+msgstr "Litera"
+
+msgid "FURNITURE_bunk_DESC"
+msgstr "Un colchón arriba y otro abajo: dos camas en el sitio de una."
+
+msgid "FURNITURE_single_bed"
+msgstr "Cama individual"
+
+msgid "FURNITURE_single_bed_DESC"
+msgstr "Una sola persona, más cómoda."
+
+msgid "FURNITURE_table_2"
+msgstr "Mesa para 2"
+
+msgid "FURNITURE_table_2_DESC"
+msgstr "Para comer sentados."
+
+msgid "FURNITURE_table_4"
+msgstr "Mesa para 4"
+
+msgid "FURNITURE_table_4_DESC"
+msgstr "Para comer sentados."
+
+msgid "FURNITURE_ration_maker"
+msgstr "Preparador de raciones"
+
+msgid "FURNITURE_ration_maker_DESC"
+msgstr "Convierte agua y micelio en comida caliente, sin personal."
+
+msgid "FURNITURE_water_fountain"
+msgstr "Fuente de agua"
+
+msgid "FURNITURE_water_fountain_DESC"
+msgstr "Agua fresca a mano. Da comodidad."
+
+msgid "FURNITURE_television"
+msgstr "Televisor"
+
+msgid "FURNITURE_television_DESC"
+msgstr "Noticias de casa y alguna película. Da mucha comodidad."
+
+msgid "FURNITURE_radish"
+msgstr "Rabanitos"
+
+msgid "FURNITURE_radish_DESC"
+msgstr "Se cosechan enseguida, aunque cada cosecha es pequeña."
+
+msgid "FURNITURE_chard"
+msgstr "Acelga"
+
+msgid "FURNITURE_chard_DESC"
+msgstr "Rápida y constante."
+
+msgid "FURNITURE_potato"
+msgstr "Papa"
+
+msgid "FURNITURE_potato_DESC"
+msgstr "Tarda mucho, pero casi no pide cuidados."
+
+msgid "FURNITURE_tomato"
+msgstr "Tomate"
+
+msgid "FURNITURE_tomato_DESC"
+msgstr "Lento y trabajoso, pero es el que más comida da."
+
+msgid "FURNITURE_medicinal_herbs"
+msgstr "Plantas medicinales"
+
+msgid "FURNITURE_medicinal_herbs_DESC"
+msgstr "No se comen: el laboratorio hace con ellas suministros médicos."
+
+msgid "FURNITURE_smelter"
+msgstr "Horno de fundición"
+
+msgid "FURNITURE_smelter_DESC"
+msgstr "Convierte el mineral en circonio."
+
+msgid "FURNITURE_bio_vat"
+msgstr "Tanque de micelio"
+
+msgid "FURNITURE_bio_vat_DESC"
+msgstr "Cultiva micelio prensado con comida y agua."
+
+msgid "FURNITURE_spares_machine"
+msgstr "Máquina de repuestos"
+
+msgid "FURNITURE_spares_machine_DESC"
+msgstr "Monta repuestos para reparar los equipos."
+
+msgid "FURNITURE_weapons_machine"
+msgstr "Máquina de armas"
+
+msgid "FURNITURE_weapons_machine_DESC"
+msgstr "Monta las armas de los guardias."
+
+msgid "FURNITURE_stretcher"
+msgstr "Camilla"
+
+msgid "FURNITURE_stretcher_DESC"
+msgstr "Un herido o enfermo, atendido el doble de rápido."
+
+msgid "FURNITURE_medicine_cabinet"
+msgstr "Armario médico"
+
+msgid "FURNITURE_medicine_cabinet_DESC"
+msgstr "Guarda hasta 20 suministros médicos."
+
+msgid "FURNITURE_meat_vat"
+msgstr "Cultivador de carne"
+
+msgid "FURNITURE_meat_vat_DESC"
+msgstr "Hace crecer carne a partir de micelio y agua."
+
+msgid "FURNITURE_medicine_bench"
+msgstr "Mesa de preparación"
+
+msgid "FURNITURE_medicine_bench_DESC"
+msgstr "Hace suministros médicos con plantas medicinales y micelio."
+
+msgid "FURNITURE_camera_terminal"
+msgstr "Terminal de cámaras"
+
+msgid "FURNITURE_camera_terminal_DESC"
+msgstr "Dos guardias vigilan desde aquí toda la base."
+
+msgid "FURNITURE_radio_terminal"
+msgstr "Terminal de radio"
+
+msgid "FURNITURE_radio_terminal_DESC"
+msgstr "Guía a los helicópteros: los refuerzos llegan antes. Más adelante servirá para hablar con los vuelos de suministros."
+
+msgid "PER_MINUTE"
+msgstr "{0}/min"

@@ -9,14 +9,18 @@ public static class ArrivalSystem
     public static int Seats(GameState state) => StabilitySystem.LevelOf(state) == StabilityLevel.Excellent
         ? state.Config.Balance.Arrivals.GroupSizeExcellent : state.Config.Balance.Arrivals.GroupSize;
 
-    public static Building? Pad(GameState state) => state.Buildings.Find(b => b.Def.LandingPad && b.Completed && b.Connected && b.Enabled);
+    public static Building? Pad(GameState state) => state.Buildings.Find(b => b.Def.LandingPad && b is { Completed: true, Connected: true, Enabled: true, AcceptsPeople: true });
+
+    /// <summary>With a radio in the security centre they do not have to look for the colony.</summary>
+    public static double FlightSeconds(GameState state) =>
+        state.Config.Balance.Arrivals.FlightSeconds * (state.Buildings.Any(b => b.HasRadio) ? state.Config.Balance.Arrivals.RadioFlightFactor : 1);
 
     /// <summary>Why a group cannot be asked for right now.</summary>
     public static Refusal Blocker(GameState state)
     {
         var count = state.Request.Values.Sum();
         if (state.GameOver) return Refusal.GameOver;
-        if (Pad(state) is null) return Refusal.NoLandingPad;
+        if (Pad(state) is null) return state.Buildings.Any(b => b is { Def.LandingPad: true, Completed: true, AcceptsPeople: false }) ? Refusal.PadClosed : Refusal.NoLandingPad;
         if (state.ArrivalIn >= 0) return Refusal.FlightComing;
         if (state.ArrivalCooldown > 0) return Refusal.FlightCooldown;
         if (count == 0) return Refusal.EmptyRequest;

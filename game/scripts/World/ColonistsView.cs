@@ -17,7 +17,7 @@ public sealed partial class ColonistsView : Node3D
         public float Yaw;
         public float Step;
         /// <summary>Bed, seat or work place taken inside a building.</summary>
-        public (int Building, SpotKind Kind, int Index)? Spot;
+        public (int Building, SpotKind Kind, int Piece, int Index)? Spot;
     }
 
     private readonly Dictionary<int, Walker> _walkers = [];
@@ -29,6 +29,8 @@ public sealed partial class ColonistsView : Node3D
 
     public int SelectedId { get; set; } = -1;
     public bool ShowIndoors { get; set; }
+    /// <summary>Building whose inside is being furnished, or -1.</summary>
+    public int EditedId { get; set; } = -1;
     /// <summary>While a cinematic is on, it decides where everyone is. A null pose hides that person.</summary>
     public Func<Colonist, Pose?>? Stage { get; set; }
 
@@ -150,7 +152,7 @@ public sealed partial class ColonistsView : Node3D
         if (ShowIndoors || c.Job == JobType.Build && c.Arrived) return true;
         var building = _state.BuildingAt(ColonistSystem.CellOf(_state, c));
         return building is not { Def.Seals: true, Completed: true } || building.Def.Corridor || building.Def.Id == "greenhouse"
-            || BuildingMeshes.For(building.Def).Roof is null;
+            || building.Id == EditedId || !BuildingMeshes.IsRoom(building.Def) && BuildingMeshes.For(building.Def).Roof is null;
     }
 
     /// <summary>Exact place of whoever is settled inside a building. Null = the simulated position is good enough.</summary>
@@ -162,7 +164,7 @@ public sealed partial class ColonistsView : Node3D
             // Whoever has nothing to do stands around the table, not on it.
             w.Spot = null;
             var angle = Mathf.Tau * Space.Hash(c.Id, 7);
-            return new Spot(BuildingsView.Center(shelter.Def, shelter.X, shelter.Y) + new Vector3(Mathf.Sin(angle) * 2.05f, 0.2f, Mathf.Cos(angle) * 2.05f), angle + Mathf.Pi);
+            return new Spot(BuildingsView.Center(shelter) + new Vector3(Mathf.Sin(angle) * 2.05f, 0.2f, Mathf.Cos(angle) * 2.05f), angle + Mathf.Pi);
         }
         if (!c.Arrived || c.Job is JobType.None or JobType.Wander or JobType.Build or JobType.Clean or JobType.Measure or JobType.Repair or JobType.Haul)
         {
@@ -186,25 +188,52 @@ public sealed partial class ColonistsView : Node3D
 
         var kind = c.Job switch
         {
-            JobType.Rest => HealthSystem.Bedridden(_state, c) && building.Def.Patients > 0 ? SpotKind.Patient : SpotKind.Bed,
+            JobType.Rest => HealthSystem.Bedridden(_state, c) && building.Patients > 0 ? SpotKind.Patient : SpotKind.Bed,
             JobType.Eat => SpotKind.Seat,
             _ => SpotKind.Work,
         };
-        var spots = BuildingMeshes.Spots(building.Def.Id, kind);
-        if (spots.Count == 0) { w.Spot = null; return null; }
-        if (w.Spot is not { } taken || taken.Building != building.Id || taken.Kind != kind)
+        // The spots of the building itself, if it has any, and those of each of its pieces.
+        if (w.Spot is not { } taken || taken.Building != building.Id || taken.Kind != kind || !IsStillGood(building, c, taken))
+        {
+            w.Spot = null;
+            foreach (var free in Candidates(building, c, kind))
+            {
+                w.Spot ??= free; // Better on top of someone than nowhere.
+                if (_walkers.Values.Any(o => o != w && o.Spot == free)) continue;
+                w.Spot = free;
+                break;
+            }
+            if (w.Spot is null) return null;
+            taken = w.Spot.Value;
+        }
+        if (taken.Piece < 0)
+        {
+            var own = BuildingMeshes.Spots(building.Def.Id, kind)[taken.Index];
+            var yaw = BuildingsView.YawOf(_state, building);
+            return own with { Position = BuildingsView.Center(building) + own.Position.Rotated(Vector3.Up, yaw), Yaw = own.Yaw + yaw };
+        }
+        var piece = building.Furniture.Find(f => f.Id == taken.Piece)!;
+        var place = FurnitureView.PlaceOf(building, piece);
+        var spot = FurnitureMeshes.Spots(piece.Def, kind).ElementAt(taken.Index);
+        return spot with { Position = place * spot.Position, Yaw = spot.Yaw + FurnitureView.YawOf(piece.Turn) };
+    }
+
+    private static IEnumerable<(int Building, SpotKind Kind, int Piece, int Index)> Candidates(Building building, Colonist c, SpotKind kind)
+    {
+        for (var i = 0; i < BuildingMeshes.Spots(building.Def.Id, kind).Count; i++) yield return (building.Id, kind, -1, i);
+        // Whoever works goes first to the machines that are running.
+        foreach (var piece in kind == SpotKind.Work ? building.Furniture.Where(f => f.Def.Role == c.Role).OrderByDescending(f => f.Attended) : building.Furniture.AsEnumerable())
         {
             var index = 0;
-            while (index < spots.Count - 1 && _walkers.Values.Any(o => o != w && o.Spot == (building.Id, kind, index))) index++;
-            taken = (building.Id, kind, index);
-            w.Spot = taken;
+            foreach (var _ in FurnitureMeshes.Spots(piece.Def, kind)) yield return (building.Id, kind, piece.Id, index++);
         }
-        var spot = spots[taken.Index];
-        var yaw = BuildingsView.YawOf(_state, building);
-        return spot with
-        {
-            Position = BuildingsView.Center(building.Def, building.X, building.Y) + spot.Position.Rotated(Vector3.Up, yaw), Yaw = spot.Yaw + yaw,
-        };
+    }
+
+    private static bool IsStillGood(Building building, Colonist c, (int Building, SpotKind Kind, int Piece, int Index) spot)
+    {
+        if (spot.Piece < 0) return true;
+        if (building.Furniture.Find(f => f.Id == spot.Piece) is not { } piece) return false;
+        return spot.Kind != SpotKind.Work || piece.Attended || piece.Def.Care > 0 || !building.Furniture.Any(f => f.Attended && f.Def.Role == c.Role);
     }
 
     /// <summary>Where they sleep for lack of a bed: next to the crate, or on the floor of the first room there is.</summary>
@@ -212,8 +241,8 @@ public sealed partial class ColonistsView : Node3D
     {
         if (c.Job != JobType.Rest || !c.Arrived || !c.Tired && !HealthSystem.Bedridden(_state, c)) return null;
         if (ColonistSystem.IsCamping(c)) return Space.ToWorld(c.X, c.Y);
-        if (_state.BuildingById(c.Target) is not { Def: { Beds: 0, Patients: 0 } } room) return null;
-        return BuildingsView.Center(room.Def, room.X, room.Y) + new Vector3((c.Id % 3 - 1) * 1.15f, 0.2f, (c.Id / 3 % 2 - 0.5f) * 2.2f);
+        if (_state.BuildingById(c.Target) is not { Beds: 0, Patients: 0 } room) return null;
+        return BuildingsView.Center(room) + new Vector3((c.Id % 3 - 1) * 1.15f, 0.2f, (c.Id / 3 % 2 - 0.5f) * 2.2f);
     }
 
     private static bool IsBusy(Colonist c) => c.Arrived && c.Job is JobType.Build or JobType.Clean or JobType.Repair or JobType.Mine or JobType.Operate or JobType.Treat;

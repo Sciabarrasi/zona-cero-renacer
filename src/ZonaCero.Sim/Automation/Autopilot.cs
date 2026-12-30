@@ -1,5 +1,6 @@
 using ZonaCero.Sim.Colony;
 using ZonaCero.Sim.Config;
+using ZonaCero.Sim.World;
 
 namespace ZonaCero.Sim.Automation;
 
@@ -13,13 +14,12 @@ public sealed class Autopilot(Simulation sim)
 
     private readonly (string Id, int Count)[] _plan =
     [
-        ("solar_panel", 1), ("well", 1), ("greenhouse", 1), ("housing", 1), ("workshop", 1), ("waste_store", 1), ("solar_panel", 2), ("water_tank", 1),
-        ("scrapyard", 1), ("housing", 2), ("workshop", 2), ("landing_pad", 1), ("solar_panel", 3), ("housing", 3), ("oxygen_pump", 1), ("greenhouse", 2),
-        ("infirmary", 1), ("laboratory", 1), ("housing", 4), ("compactor", 1), ("workshop", 3), ("solar_panel", 4), ("depot", 1), ("factory", 1), ("housing", 5), ("well", 2),
-        ("canteen", 1), ("security_center", 1), ("airlock", 1), ("housing", 6), ("pine", 20), ("workshop", 4), ("oxygen_pump", 2), ("waste_store", 2),
-        ("greenhouse", 3), ("housing", 7), ("scrapyard", 2), ("compactor", 2), ("housing", 8), ("pine", 40), ("oxygen_pump", 3), ("housing", 9), ("security_center", 2),
-        ("compactor", 3), ("canteen", 2), ("housing", 10), ("housing", 11), ("pine", 60), ("oxygen_pump", 4), ("laboratory", 2), ("housing", 12),
-        ("compactor", 4), ("housing", 13), ("housing", 14),
+        ("solar_panel", 1), ("well", 1), ("greenhouse", 1), ("housing", 1), ("workshop", 1), ("solar_panel", 2), ("waste_store", 1), ("landing_pad", 1), ("water_tank", 1), ("energy_collector", 1),
+        ("scrapyard", 1), ("wind_turbine", 1), ("workshop", 2), ("solar_panel", 3), ("oxygen_pump", 1), ("infirmary", 1), ("laboratory", 1), ("greenhouse", 2),
+        ("wind_turbine", 2), ("energy_collector", 2), ("compactor", 1), ("workshop", 3), ("depot", 1), ("factory", 1), ("well", 2), ("canteen", 1), ("housing", 2),
+        ("security_center", 1), ("airlock", 1), ("solar_panel", 4), ("wind_turbine", 3), ("pine", 20), ("workshop", 4), ("oxygen_pump", 2), ("waste_store", 2), ("energy_collector", 3),
+        ("greenhouse", 3), ("scrapyard", 2), ("compactor", 2), ("housing", 3), ("pine", 40), ("oxygen_pump", 3), ("security_center", 2), ("wind_turbine", 4),
+        ("compactor", 3), ("canteen", 2), ("housing", 4), ("pine", 60), ("oxygen_pump", 4), ("laboratory", 2), ("compactor", 4),
     ];
 
     private GameState State => sim.State;
@@ -39,11 +39,13 @@ public sealed class Autopilot(Simulation sim)
             var r = 12 + (int)(minutes * 1.2);
             sim.MarkForCleaning(x - r, y - r, x + r, y + r, true);
         }
-        ChooseRecipes();
+        ChooseMachines();
         if (State.Seconds % 10 < 1) AskForPeople();
         if (State.Buildings.Find(b => b.Def.Crate && !b.Opened) is { } crate) sim.OpenCrate(crate.Id);
 
-        if (Needed() is { } urgent) TryBuild(State.Config.Building(urgent));
+        var urgent = Needed();
+        if (State.Seconds % 3 < 1 && (urgent is null || State.Economy.CanPay(sim.CostOf(State.Config.Building(urgent))))) Furnish();
+        if (urgent is not null) TryBuild(State.Config.Building(urgent));
         else
         {
             var reserved = new Dictionary<ResourceType, double>();
@@ -63,19 +65,36 @@ public sealed class Autopilot(Simulation sim)
     {
         // Nobody cleans when there is nowhere to put the waste.
         if (State.CountOf("waste_store") == 0 && State.Economy.Fill(ResourceType.Waste) > 0.7 && State.CountOf("well") > 0) return "waste_store";
-        if (State.CountOf("housing") >= 3 && State.Economy.Fill(ResourceType.Waste) > 0.8 && State.CountOf("compactor") < 1 + State.Colonists.Count / 20
+        if (State.CountOf("landing_pad") >= 1 && State.Economy.Fill(ResourceType.Waste) > 0.8 && State.CountOf("compactor") < 1 + State.Colonists.Count / 20
             && State.Buildings.All(b => b.Def.Id != "compactor" || b.Completed)) return "compactor";
-        foreach (var (type, id) in new[] { (ResourceType.Energy, "solar_panel"), (ResourceType.Water, "well"), (ResourceType.Food, "greenhouse") })
-            if (State.CountOf(id) > 0 && State.Economy.Fill(type) < 0.5 && State.Economy.Flows.PerMinute(type) < (State.Colonists.Count > 12 ? 1 : 0)
-                && State.Buildings.All(b => b.Def.Id != id || b.Completed && b.Status != BuildingStatus.NoWorkers))
-                return id;
+        if (State.CountOf("housing") > 0)
+        {
+            // What everything built and inhabited asks for, with a bit to spare once there are more people.
+            var margin = State.Stats.Arrivals == 0 ? 0.75 : 1.1;
+            if (Supply(ResourceType.Water) < Demand(ResourceType.Water) * margin) return "well";
+            if (Supply(ResourceType.Food) < Demand(ResourceType.Food) * margin && !HasRoomFor("potato")) return "greenhouse";
+            if (Supply(ResourceType.Energy) < Demand(ResourceType.Energy) * (margin - 0.1)) return State.CountOf("solar_panel") <= State.CountOf("wind_turbine") * 1.5 ? "solar_panel" : "wind_turbine";
+            if (State.Stats.Arrivals > 0 && State.Economy.Capacity(ResourceType.Energy) < Demand(ResourceType.Energy) * 6) return "energy_collector";
+        }
         // Without spare parts everything ends up stopping.
         if (State.Colonists.Count >= 18 && State.CountOf("factory") == 0 && State.Economy.Stock(ResourceType.Spares) < 1) return "factory";
-        // One greenhouse and one well feed a handful of people; whoever will look after it comes in the next flight.
-        foreach (var (id, people) in new[] { ("well", 13.0), ("greenhouse", 8.0) })
-            if (State.CountOf("housing") >= 2 && State.CountOf(id) < State.Colonists.Count / people) return id;
+        if (State.Colonists.Count >= 24 && State.CountOf("security_center") == 0 && State.CountOf("factory") > 0) return "security_center";
         return null;
     }
+
+    /// <summary>What is made on average, day and night, by everything built or being built.</summary>
+    private double Supply(ResourceType type) => State.Buildings.Sum(b => b.Stations.Sum(s => s.Produces.GetValueOrDefault(type))
+        * (b.Def.PowerSource switch { PowerSource.Sun => 0.42, PowerSource.Wind => 0.48, _ => 1 }));
+
+    private double Demand(ResourceType type) => State.Colonists.Count * type switch
+        {
+            ResourceType.Water => State.Config.Balance.Colonists.WaterPerMinute,
+            ResourceType.Food => State.Config.Balance.Colonists.FoodPerMinute,
+            _ => 0,
+        } + State.Buildings.Sum(b => b.Stations.Where(s => s.Enabled).Sum(s => s.Consumes.GetValueOrDefault(type)));
+
+    private bool HasRoomFor(string piece) =>
+        State.Config.FurnitureOf(piece) is var def && State.Buildings.Any(b => def.Rooms.Contains(b.Def.Id) && Interior.FindSpot(b, def) is not null);
 
     /// <summary>Asks for whoever is missing: first one per building that has no specialist, then the usual proportions.</summary>
     private void AskForPeople()
@@ -85,7 +104,7 @@ public sealed class Autopilot(Simulation sim)
         var people = State.Colonists.Count;
         var wanted = new (Role Role, double Share)[]
         {
-            (Role.Botanist, Math.Max(people / 7.0, Built("greenhouse") + Built("laboratory"))),
+            (Role.Botanist, Math.Max(people / 8.0, State.Buildings.Sum(b => b.PostsFor(Role.Botanist)))),
             (Role.Guard, Built("security_center") * 2),
             (Role.Medic, 1 + people / 12.0),
             (Role.Miner, State.MinesFound > 0 ? 1 + people / 8.0 : 1),
@@ -96,6 +115,7 @@ public sealed class Autopilot(Simulation sim)
         foreach (var role in Enum.GetValues<Role>()) sim.SetRequest(role, 0);
         var seats = Math.Min(ArrivalSystem.Seats(State), State.Beds - people);
         // Short of food: nobody else until there is, except whoever grows it.
+        if ((State.Economy.Fill(ResourceType.Water) < 0.6 || Daylight.IsDay(State) is false) && State.Economy.Flows.PerMinute(ResourceType.Water) < 1) return;
         var hungry = State.Economy.Fill(ResourceType.Food) < 0.35 && State.Economy.Flows.PerMinute(ResourceType.Food) < 1;
         if (hungry) seats = Math.Min(seats, (int)Math.Ceiling(wanted[0].Share) - State.Colonists.Count(c => c.Role == Role.Botanist));
         for (var i = 0; i < seats; i++)
@@ -106,33 +126,49 @@ public sealed class Autopilot(Simulation sim)
         sim.RequestReinforcements();
     }
 
-    /// <summary>The first workshop makes whichever material is scarcer, the second medicine if it is needed, and so on.</summary>
-    private void ChooseRecipes()
+    /// <summary>The machines share out the people by themselves; this only stops what would waste something scarcer.</summary>
+    private void ChooseMachines()
     {
         double Stock(ResourceType type) => State.Economy.Stock(type);
-        // The botanists go to the greenhouses first.
-        foreach (var lab in State.Buildings.Where(b => b.Def.Id == "laboratory" && b.Completed)) lab.Enabled = Stock(ResourceType.Food) > 20;
-        foreach (var factory in State.Buildings.Where(b => b.Def.Id == "factory"))
-        {
-            // Enough weapons for the guards, and the rest of the time spare parts.
-            var machine = Stock(ResourceType.Weapons) < State.CountOf("security_center") * 2 && Stock(ResourceType.Spares) >= 1.5 ? "weapons" : "spares";
-            var index = factory.Def.Recipes.FindIndex(r => r.Id == machine);
-            if (factory.Recipe != index) sim.SetRecipe(factory.Id, index);
-        }
-        var workshops = State.Buildings.Where(b => b.Def.Id == "workshop").ToList();
-        for (var i = 0; i < workshops.Count; i++)
-        {
-            var wanted = i switch
+        foreach (var b in State.Buildings)
+            foreach (var f in b.Furniture)
+                f.Enabled = f.Def.Id switch
+                {
+                    // The botanists go to the greenhouses first.
+                    "meat_vat" => Stock(ResourceType.Food) > 20,
+                    // Enough weapons for the guards, and the rest of the time spare parts.
+                    "weapons_machine" => Stock(ResourceType.Weapons) < State.CountOf("security_center") * 3 && Stock(ResourceType.Spares) >= 1,
+                    _ => true,
+                };
+    }
+
+    /// <summary>Beds, crops and machines for the people there are.</summary>
+    private void Furnish()
+    {
+        var people = State.Colonists.Count;
+        int Have(string id) => State.Buildings.Sum(b => b.Furniture.Count(f => f.Def.Id == id));
+        bool Exists(string id) => State.Buildings.Any(b => b.Def.Id == id && b.Completed);
+        if (Exists("landing_pad") && State.Beds < people + 4) Add("bunk");
+        else if (Exists("security_center") && Have("weapons_machine") < 1) Add("weapons_machine");
+        else if (Supply(ResourceType.Food) < Demand(ResourceType.Food) * (State.Stats.Arrivals == 0 ? 0.9 : 1.2)) Add(Have("radish") <= Have("potato") ? "radish" : "potato");
+        else if (State.Economy.Stock(ResourceType.Zirconium) < 25 && State.Economy.Stock(ResourceType.Ore) > 40 && Have("smelter") < State.Colonists.Count(c => c.Role == Role.Technician) / 2) Add("smelter");
+        else if (Exists("laboratory") && Have("medicinal_herbs") < 1 + people / 20) Add("medicinal_herbs");
+        else if (Exists("laboratory") && Have("medicine_bench") < 1) Add("medicine_bench");
+        else if (Have("television") * 12 + Have("water_fountain") * 6 < people) Add(Have("television") <= Have("water_fountain") ? "television" : "water_fountain");
+        else if (Exists("security_center") && Have("radio_terminal") < 1) Add("radio_terminal");
+        else if (people > 25 && Have("ration_maker") < 1) Add("ration_maker");
+    }
+
+    private void Add(string id)
+    {
+        var def = State.Config.FurnitureOf(id);
+        if (!State.Economy.CanPay(def.Cost)) return;
+        foreach (var b in State.Buildings)
+            if (b.Completed && def.Rooms.Contains(b.Def.Id) && Interior.FindSpot(b, def) is { } spot)
             {
-                0 => Stock(ResourceType.Zirconium) > 60 && Stock(ResourceType.Mycelium) < 30 ? "mycelium" : "zirconium",
-                1 => Stock(ResourceType.Medicine) < 6 && workshops.Count == 2 && Stock(ResourceType.Mycelium) > 6 ? "medicine"
-                    : Stock(ResourceType.Mycelium) > 50 && Stock(ResourceType.Ore) > 60 ? "zirconium" : "mycelium",
-                2 => Stock(ResourceType.Medicine) < 10 ? "medicine" : "zirconium",
-                _ => Stock(ResourceType.Mycelium) < 30 && Stock(ResourceType.Zirconium) > 40 ? "mycelium" : "zirconium",
-            };
-            var recipe = workshops[i].Def.Recipes.FindIndex(r => r.Id == wanted);
-            if (workshops[i].Recipe != recipe) sim.SetRecipe(workshops[i].Id, recipe);
-        }
+                sim.Furnish(b.Id, def, spot.X, spot.Y, spot.Turn);
+                return;
+            }
     }
 
     private bool TryBuild(BuildingDef def)

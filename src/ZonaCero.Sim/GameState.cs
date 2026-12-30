@@ -18,6 +18,7 @@ public sealed class GameState
 
     /// <summary>In order of construction.</summary>
     public List<Building> Buildings { get; } = [];
+    public List<Cable> Cables { get; } = [];
     public List<Colonist> Colonists { get; } = [];
     /// <summary>Blocks waiting to be measured, oldest first.</summary>
     public List<Survey> Surveys { get; } = [];
@@ -53,6 +54,10 @@ public sealed class GameState
     public int GuardsOnDuty { get; set; }
     /// <summary>0 to 1: share of the energy requested that can be given.</summary>
     public double PowerSupply { get; set; } = 1;
+    /// <summary>kW given by the panels, turbines and generators right now.</summary>
+    public double PowerProduced { get; set; }
+    /// <summary>kW that everything running asks for.</summary>
+    public double PowerDemand { get; set; }
 
     public Stats Stats { get; init; } = new();
     public HashSet<string> CompletedObjectives { get; } = [];
@@ -92,13 +97,16 @@ public sealed class GameState
     {
         Array.Fill(Grid.BuildingAt, -1);
         foreach (var b in Buildings)
-            for (var y = b.Y; y < b.Y + b.Def.Height; y++)
-                for (var x = b.X; x < b.X + b.Def.Width; x++)
+            for (var y = b.Y; y < b.Y + b.Height; y++)
+                for (var x = b.X; x < b.X + b.Width; x++)
                     Grid.BuildingAt[Grid.Index(x, y)] = b.Id;
         Economy.RecalculateCapacity(Buildings);
         ProductionSystem.RebuildConnections(this);
         RadiationSystem.RebuildBuildingFields(this);
     }
+
+    /// <summary>What is inside a building changes what it can store, never what it is connected to.</summary>
+    public void OnFurnitureChanged() => Economy.RecalculateCapacity(Buildings);
 
     public Colonist? ColonistById(int id) => Colonists.Find(c => c.Id == id);
 
@@ -112,7 +120,7 @@ public sealed class GameState
     /// <summary>Where they gather while there is no base: next to the crate, or where they landed.</summary>
     public int CampCell => Buildings.Find(b => b.Def.Crate) is { } crate ? Grid.Index(crate.X, crate.Y) : Grid.Index(Sector.StartX, Sector.StartY);
 
-    public int Beds => Buildings.Where(b => b.Completed).Sum(b => b.Def.Beds);
+    public int Beds => Buildings.Where(b => b.Completed).Sum(b => b.Beds);
 }
 
 /// <summary>Totals of the whole game. A record so that a copy is a one-liner; see <see cref="Copy"/>.</summary>

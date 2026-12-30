@@ -18,7 +18,7 @@ dotnet build ZonaCero.sln
 dotnet test ZonaCero.sln
 ```
 
-Herramientas del juego, tras `--` (no tocan las partidas): `--smoke` juega, guarda, carga y prueba ratón y teclado; `--shots=<carpeta>` saca capturas a 1280×800; `--stress` mide el rendimiento con 200 edificios y 150 científicos.
+Herramientas del juego, tras `--` (no tocan las partidas): `--smoke` juega, guarda, carga y prueba ratón y teclado; `--shots=<carpeta>` saca capturas a 1280×800; `--stress` mide el rendimiento con 200 edificios y 150 científicos. Con `--part=1`, `2` o `3`, `--shots` saca solo un tercio: los tres a la vez tardan 40 s. El ratón y teclado de `--smoke` van con `--headless`; con ventana, el ratón real los estropea.
 
 ## Convenciones
 
@@ -28,7 +28,9 @@ Herramientas del juego, tras `--` (no tocan las partidas): `--smoke` juega, guar
 - Código, nombres y commits en inglés; documentación en español. `Nullable` activado.
 - Campo nuevo en el estado = añadirlo a `SaveData`. Si cambia el formato, subir `CurrentFormat` y añadir la conversión.
 - Las capturas y pruebas empiezan con la cinemática: llamar a `session.Intro!.Skip()` antes de avanzar la simulación.
-- Edificio nuevo = entrada en `buildings.json`, textos `BUILDING_<ID>` y `BUILDING_<ID>_DESC`, y forma en `BuildingMeshes` (cuerpo, tapa que oculta Tab y sitios para personas). Los tests avisan si faltan textos.
+- Edificio nuevo = entrada en `buildings.json`, textos `BUILDING_<ID>` y `BUILDING_<ID>_DESC`, y forma en `BuildingMeshes` (cuerpo y tapa que oculta Tab). Los tests avisan si faltan textos.
+- Mueble o máquina nueva = entrada en `furniture.json`, textos `FURNITURE_<id>` y `FURNITURE_<id>_DESC`, forma y sitios para personas en `FurnitureMeshes`, e icono en `InteriorPanel`.
+- Unidades: energía en kW (potencia) y kWh (guardada); lo demás, por minuto real. Para escribirlas, `Text.Amount`, `Text.Rate` y `Text.Flow`.
 
 ## Trampas conocidas
 

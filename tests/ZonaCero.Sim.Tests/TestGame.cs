@@ -68,6 +68,19 @@ internal static class TestGame
         return building;
     }
 
+    /// <summary>Places a piece wherever it fits.</summary>
+    public static Furniture Furnished(this Simulation sim, Building building, string id)
+    {
+        var def = sim.State.Config.FurnitureOf(id);
+        var (x, y, turn) = Interior.FindSpot(building, def)!.Value;
+        Assert.Equal(Refusal.None, sim.Furnish(building.Id, def, x, y, turn).Refusal);
+        return building.Furniture[^1];
+    }
+
+    /// <summary>Jumps to an hour of the first day, or of the second one when it is before eight.</summary>
+    public static void AtHour(this Simulation sim, double hour) => sim.State.Tick =
+        (long)Math.Round((hour - 8 + (hour < 8 ? 24 : 0)) * sim.State.Config.Balance.HourSeconds * sim.State.Config.Balance.TicksPerSecond);
+
     /// <summary>Puts someone in bed in the shelter or anywhere else, without waiting for them to walk.</summary>
     public static void PlaceAt(this Simulation sim, Colonist c, int dx, int dy)
     {

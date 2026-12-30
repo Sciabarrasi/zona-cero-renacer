@@ -77,7 +77,7 @@ public static class HealthSystem
         c.Protein = Math.Max(0, c.Protein - dt / state.Config.Balance.Health.ProteinSeconds * (c.Nutrition <= 0 ? 4 : 1));
 
         c.Rest = c is { Job: JobType.Rest, Arrived: true }
-            ? Math.Min(1, c.Rest + dt / config.SleepSeconds * (state.BuildingById(c.Target) is { Def: { Beds: > 0 } or { Patients: > 0 } } ? 1 : config.CampFactor))
+            ? Math.Min(1, c.Rest + dt / config.SleepSeconds * (state.BuildingById(c.Target) is { Beds: > 0 } or { Patients: > 0 } ? 1 : config.CampFactor))
             : Math.Max(0, c.Rest - dt / config.AwakeSeconds);
         if (c.Rest < config.TiredBelow) c.Tired = true; else if (c.Rest >= 1) c.Tired = false;
     }

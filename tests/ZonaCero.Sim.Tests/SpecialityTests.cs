@@ -119,8 +119,10 @@ public class SpecialityTests
     public void Only_medics_make_medicine_unless_there_are_none_left()
     {
         var sim = TestGame.Clean();
-        var workshop = sim.Finished("workshop", 3, 1);
-        sim.SetRecipe(workshop.Id, workshop.Def.Recipes.FindIndex(r => r.Id == "medicine"));
+        var workshop = sim.Finished("laboratory", 3, 1);
+        sim.RemoveFurniture(workshop.Id, 0);
+        sim.Furnished(workshop, "medicine_bench");
+        sim.State.Economy.SetStock(ResourceType.Herbs, 20);
         var medic = sim.Of(Role.Medic);
         // There is a medic, but asleep: nobody takes over.
         medic.Convalescence = 1000;

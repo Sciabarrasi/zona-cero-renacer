@@ -1,6 +1,9 @@
 {
   "ticksPerSecond": 10,
-  "daySeconds": 300,
+  "daySeconds": 480,
+  "sun": { "sunrise": 6, "sunset": 21, "strength": 1.4, "rainFactor": 0.4 },
+  "turbine": { "startsAt": 10, "fullAt": 45 },
+  "cables": { "scrapPerCell": 0.5, "maxCells": 30 },
   "radiation": {
     "cautionFrom": 2,
     "dangerFrom": 10,
@@ -21,7 +24,7 @@
     "captureBoost": 1,
     "maxFixation": 0.95
   },
-  "wind": { "minSpeed": 0.2, "maxSpeed": 1, "minHoldSeconds": 60, "maxHoldSeconds": 140, "turnPerSecond": 0.1 },
+  "wind": { "minSpeed": 0.05, "maxSpeed": 1, "kmhAtOne": 60, "minHoldSeconds": 60, "maxHoldSeconds": 140, "turnPerSecond": 0.1 },
   "vegetation": { "growthPerSecond": 0.0067, "witherPerSecond": 0.03, "witherAboveGround": 3 },
   "tools": { "minGroundToMark": 0.3, "sourceRemovalFactor": 0.2, "demolishRefund": 0.5 },
   "waste": { "wastePerContamination": 0.012, "colonistsStopAtFill": 0.95, "leakPerSecond": 0.02, "leakRadius": 4 },
@@ -58,6 +61,7 @@
     "groupSizeExcellent": 6,
     "flightSeconds": 45,
     "cooldownSeconds": 150,
+    "radioFlightFactor": 0.6,
     "waterPerPerson": 6,
     "foodPerPerson": 5,
     "defaultRequest": { "technician": 1, "decontaminator": 1, "botanist": 1, "miner": 1 }
@@ -68,8 +72,8 @@
       "normal": { "technician": 2, "dosimetrist": 1, "decontaminator": 2, "botanist": 1, "miner": 1, "medic": 1 },
       "hard": { "technician": 1, "dosimetrist": 1, "decontaminator": 1, "botanist": 1, "miner": 1, "medic": 1 }
     },
-    "resources": { "energy": 20, "water": 10, "food": 9 },
-    "crate": { "water": 40, "food": 36, "scrap": 200, "zirconium": 70, "mycelium": 30, "spares": 4, "medicine": 10 }
+    "resources": { "energy": 60, "water": 10, "food": 9 },
+    "crate": { "water": 40, "food": 36, "scrap": 200, "zirconium": 80, "mycelium": 30, "spares": 4, "medicine": 10 }
   },
   "survey": { "blockCells": 9, "secondsPerBlock": 24, "groupBonus": 0.25, "maxTeam": 4 },
   "rain": {
@@ -83,7 +87,7 @@
     "wearPerSecond": 0.003
   },
   "wear": {
-    "basePerMinute": 0.02,
+    "basePerMinute": 0.013,
     "perDosePerMinute": 0.003,
     "repairBelow": 0.65,
     "weakBelow": 0.5,
@@ -132,7 +136,7 @@
     "start": 50,
     "levels": [25, 45, 65, 85],
     "changePerMinute": 12,
-    "weights": { "water": 18, "food": 18, "health": 20, "power": 10, "radiation": 12, "equipment": 8, "housing": 7, "medicine": 7 },
+    "weights": { "water": 18, "food": 18, "health": 20, "power": 8, "radiation": 12, "equipment": 6, "housing": 5, "medicine": 5, "comfort": 8 },
     "reserveMinutes": 3,
     "medicinePerPerson": 0.2,
     "shockPerDeath": 20,

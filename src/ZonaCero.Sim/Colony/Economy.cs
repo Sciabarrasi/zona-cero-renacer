@@ -26,7 +26,7 @@ public sealed class Economy
         foreach (var b in buildings)
             if (b.Completed)
                 foreach (var type in Types)
-                    _capacity[(int)type] += b.Def.StorageOf(type);
+                    _capacity[(int)type] += b.StorageOf(type);
     }
 
     /// <summary>Adds without exceeding the capacity. Returns what fitted.</summary>
@@ -35,6 +35,14 @@ public sealed class Economy
         var room = Math.Max(0, _capacity[(int)type] - _stock[(int)type]);
         var added = Math.Min(room, amount);
         AddUnlimited(type, added, source);
+        return added;
+    }
+
+    /// <summary>Like <see cref="Add"/>, for what is shown in the balance in another way.</summary>
+    public double AddQuietly(ResourceType type, double amount)
+    {
+        var added = Math.Min(Math.Max(0, _capacity[(int)type] - _stock[(int)type]), amount);
+        _stock[(int)type] += added;
         return added;
     }
 
@@ -87,9 +95,11 @@ public sealed class Economy
     }
 
     /// <summary>cost = base × growth^owned, rounded up so that the price shown is the price paid.</summary>
-    public static Dictionary<ResourceType, double> CostOf(BuildingDef def, int owned)
+    /// <param name="size">Which of its sizes; the cost grows with the area.</param>
+    public static Dictionary<ResourceType, double> CostOf(BuildingDef def, int owned, int size = 0)
     {
-        var factor = Math.Pow(def.CostGrowth, owned);
+        var chosen = def.SizeAt(size);
+        var factor = Math.Pow(def.CostGrowth, owned) * chosen.Width * chosen.Height / (def.Width * def.Height);
         // The small margin keeps 30 × 1 from becoming 31 because of floating point error.
         return def.Cost.ToDictionary(c => c.Key, c => Math.Ceiling(c.Value * factor - 1e-9));
     }

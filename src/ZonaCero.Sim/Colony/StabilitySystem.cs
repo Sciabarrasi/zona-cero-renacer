@@ -2,7 +2,7 @@ using ZonaCero.Sim.Config;
 
 namespace ZonaCero.Sim.Colony;
 
-public enum StabilityFactor { Water, Food, Health, Power, Radiation, Equipment, Housing, Medicine }
+public enum StabilityFactor { Water, Food, Health, Power, Radiation, Equipment, Housing, Medicine, Comfort }
 
 /// <summary>
 /// How well the colony is doing, from 0 to 100. It moves little by little towards what its situation deserves,
@@ -34,12 +34,24 @@ public static class StabilitySystem
                 return state.Colonists.Sum(c => c.Health / 100 * (HealthSystem.Bedridden(state, c) ? 0.3 : 1)) / people;
             case StabilityFactor.Radiation: return Math.Clamp(1.2 - state.Colonists.Sum(c => c.Radiation) / people * 2, 0, 1);
             case StabilityFactor.Housing: return Math.Min(1, (double)state.Beds / people);
+            case StabilityFactor.Comfort: return Math.Min(1, Comfort(state) / people);
             case StabilityFactor.Medicine: return Math.Clamp(state.Economy.Stock(ResourceType.Medicine) / (people * balance.Stability.MedicinePerPerson), 0, 1);
             case StabilityFactor.Equipment:
                 var machines = state.Buildings.Where(b => b.Def.Electrical && b.Completed).ToList();
                 return machines.Count == 0 ? 1 : Math.Min(1, machines.Average(b => b.Condition) / balance.Wear.RepairBelow);
             default: throw new ArgumentOutOfRangeException(nameof(factor));
         }
+    }
+
+    /// <summary>People for whom there is something more than the essential: company, fresh water at hand, a bed of their own.</summary>
+    public static double Comfort(GameState state)
+    {
+        var comfort = 0.0;
+        foreach (var b in state.Buildings)
+            if (b is { Completed: true, Connected: true })
+                foreach (var f in b.Furniture)
+                    if (f.Def.Comfort > 0) comfort += f.Def.Comfort * (b.Stations.FirstOrDefault(s => s.Item == f)?.Efficiency ?? 1);
+        return comfort;
     }
 
     /// <summary>Where the stability is heading.</summary>

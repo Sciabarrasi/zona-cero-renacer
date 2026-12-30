@@ -29,6 +29,9 @@ public sealed class SaveTests : IDisposable
         sim.SetPriority(JobType.Operate, 3);
         sim.SetRequest(Role.Medic, 1);
         sim.SetRequest(Role.Miner, 2);
+        sim.LayCable(sim.State.Buildings[0].Id, sim.State.Buildings[^1].Id);
+        foreach (var id in new[] { "greenhouse", "factory" })
+            Interior.AddStarter(AddRoom(sim, id), TestGame.Config);
         sim.State.Raid.NextIn = 10;
         sim.State.Colonists[0].Illness = Illness.LungInfection;
         sim.State.Colonists[1].Radiation = 0.99;
@@ -39,6 +42,20 @@ public sealed class SaveTests : IDisposable
             Array.Fill(sim.State.Grid.Measured, true, sim.State.Grid.Index((int)mine.CenterX, (int)mine.CenterY), 1);
         sim.Run(47.3);
         return sim;
+    }
+
+    /// <summary>A finished building next to the shelter, whatever the ground is like.</summary>
+    private static Building AddRoom(Simulation sim, string id)
+    {
+        var def = TestGame.Config.Building(id);
+        var building = new Building
+        {
+            Id = sim.State.NextBuildingId++, Def = def, X = sim.State.Sector.StartX - 2 + (id == "factory" ? 6 : 0), Y = sim.State.Sector.StartY - (id == "factory" ? 8 : 7),
+            Width = def.Width, Height = def.Height, Paid = [], BuiltSeconds = def.BuildSeconds,
+        };
+        sim.State.Buildings.Add(building);
+        sim.State.OnBuildingsChanged();
+        return building;
     }
 
     [Fact]
@@ -114,7 +131,7 @@ public sealed class SaveTests : IDisposable
     [Fact]
     public void A_game_from_a_newer_version_is_rejected_with_a_clear_reason()
     {
-        var json = Snapshot(TestGame.New()).Replace("\"format\":4", "\"format\":99");
+        var json = Snapshot(TestGame.New()).Replace("\"format\":5", "\"format\":99");
         Assert.Contains("newer", Assert.Throws<SaveException>(() => SaveSerializer.Deserialize(json)).Message);
     }
 
@@ -163,6 +180,32 @@ public sealed class SaveTests : IDisposable
         sim.Run(1);
         Assert.Equal(10, sim.State.Beds);
         Assert.All(sim.State.Buildings.Where(b => b.Def.Id is "shelter" or "generator"), b => Assert.True(b.Connected));
+    }
+
+    [Fact]
+    public void Buildings_from_before_the_furniture_keep_their_size_and_what_they_did()
+    {
+        var sim = TestGame.Clean();
+        foreach (var (id, dx, dy) in new[] { ("housing", 3, 1), ("factory", -8, -1), ("infirmary", 9, 1), ("solar_panel", -2, 3) }) sim.Finished(id, dx, dy);
+        sim.State.Economy.SetStock(ResourceType.Energy, 30);
+        var root = System.Text.Json.Nodes.JsonNode.Parse(Snapshot(sim))!.AsObject();
+        root["format"] = 4;
+        root.Remove("cables");
+        foreach (var b in root["buildings"]!.AsArray())
+        {
+            foreach (var added in new[] { "width", "height", "furniture", "acceptsPeople", "acceptsTrade" }) b!.AsObject().Remove(added);
+            b!["recipe"] = 0;
+        }
+
+        var loaded = SaveSerializer.Deserialize(root.ToJsonString()).Restore(TestGame.Config).State;
+        Building Find(string id) => loaded.Buildings.Single(b => b.Def.Id == id);
+        Assert.Equal((4, 4, 6), (Find("housing").Width, Find("housing").Height, Find("housing").Beds));
+        Assert.Equal((4, 3, 4), (Find("infirmary").Width, Find("infirmary").Height, Find("infirmary").Patients));
+        Assert.Equal(["spares_machine", "weapons_machine"], Find("factory").Furniture.Select(f => f.Def.Id));
+        foreach (var b in loaded.Buildings)
+            foreach (var f in b.Furniture) Assert.Equal(Refusal.None, Interior.Check(b, f.Def, f.X, f.Y, f.Turn, except: f));
+        Assert.Equal(90, loaded.Economy.Stock(ResourceType.Energy));
+        Assert.True(ArrivalSystem.FlightSeconds(loaded) > 0);
     }
 
     [Fact]

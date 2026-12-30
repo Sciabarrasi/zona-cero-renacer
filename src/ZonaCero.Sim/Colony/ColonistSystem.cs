@@ -142,7 +142,7 @@ public sealed class ColonistSystem
         return c.Job switch
         {
             JobType.Build => state.BuildingById(c.Target) is { Completed: false },
-            JobType.Operate => state.BuildingById(c.Target) is { WantsWorkers: true } b && CanDo(state, c, b.Role),
+            JobType.Operate => state.BuildingById(c.Target) is { } b && WorkFor(state, c, b, c.Id) < double.MaxValue,
             JobType.Repair => state.BuildingById(c.Target) is { } b && CanBeRepaired(state, b),
             JobType.Clean => CanBeCleaned(state, c.Target),
             JobType.Measure => state.SurveyById(c.Target) is not null,
@@ -191,8 +191,8 @@ public sealed class ColonistSystem
                 break;
             case JobType.Operate:
                 foreach (var b in state.Buildings)
-                    if (b.WantsWorkers && CanDo(state, c, b.Role) && Assigned(state, c, job, b.Id) < b.Def.Workers)
-                        Consider(b.Id, b.CenterX, b.CenterY, Abundance(state, b) * UrgencyWeight);
+                    if (WorkFor(state, c, b, int.MaxValue) is var abundance and < double.MaxValue)
+                        Consider(b.Id, b.CenterX, b.CenterY, abundance * UrgencyWeight);
                 break;
             case JobType.Repair:
                 foreach (var b in state.Buildings)
@@ -232,14 +232,14 @@ public sealed class ColonistSystem
     /// <summary>Closest dining room with a free seat; a proper canteen is worth a walk. With no dining room, the camp. Null = wait.</summary>
     private static int? FindSeat(GameState state, Colonist c)
     {
-        if (!state.Buildings.Any(b => b.Def.Seats > 0 && b.Connected && b.Completed)) return Camp;
-        var seat = Closest(state, c, b => b.Def.Seats > 0 && b.Connected && Assigned(state, c, JobType.Eat, b.Id) < b.Def.Seats, b => b.Def.MealFactor * 20);
+        if (!state.Buildings.Any(b => b.Seats > 0 && b.Connected && b.Completed)) return Camp;
+        var seat = Closest(state, c, b => b.Seats > 0 && b.Connected && Assigned(state, c, JobType.Eat, b.Id) < b.Seats, b => b.Def.MealFactor * 20);
         return seat >= 0 ? seat : null;
     }
 
     private static int FindStore(GameState state, Colonist c) =>
         // The workshop first: it is where the ore is used.
-        Closest(state, c, b => b.Def.StorageOf(ResourceType.Ore) > 0, b => b.Def.Recipes.Count > 0 ? 0 : 15);
+        Closest(state, c, b => b.StorageOf(ResourceType.Ore) > 0, b => b.Stations.Any(s => s.Consumes.ContainsKey(ResourceType.Ore)) ? 0 : 15);
 
     private static int Closest(GameState state, Colonist c, Func<Building, bool> suits, Func<Building, double> extra)
     {
@@ -256,14 +256,27 @@ public sealed class ColonistSystem
         return best;
     }
 
-    /// <summary>0 = what this building makes is urgently needed, 1 = there is plenty.</summary>
-    private static double Abundance(GameState state, Building b)
+    /// <summary>
+    /// How badly a building needs this person: 0 = what they would make there is urgent, 1 = there is plenty, and the
+    /// maximum value when there is no free post for them.
+    /// </summary>
+    /// <param name="before">Only colleagues with a lower id than this one take posts away.</param>
+    private static double WorkFor(GameState state, Colonist c, Building b, int before)
     {
-        var abundance = 1.0;
-        foreach (var type in b.Produces.Keys)
-            abundance = Math.Min(abundance, state.Economy.Fill(type));
-        return abundance;
+        var best = double.MaxValue;
+        foreach (var role in Trades)
+        {
+            if (!CanDo(state, c, role) || b.PostsFor(role) is var posts && posts == 0) continue;
+            var taken = state.Colonists.Count(o => o != c && o.Id < before && o.Job == JobType.Operate && o.Target == b.Id && CanDo(state, o, role));
+            if (taken >= posts) continue;
+            foreach (var s in b.Stations)
+                if (s.Role == role && s.IsOpen && s.NeedsPeople)
+                    best = Math.Min(best, ProductionSystem.LacksInput(state, s) ? 1.5 : s.Produces.Keys.Select(state.Economy.Fill).Append(1).Min());
+        }
+        return best;
     }
+
+    private static readonly Role[] Trades = Enum.GetValues<Role>();
 
     private static int Assigned(GameState state, Colonist except, JobType job, int target)
     {
@@ -297,10 +310,10 @@ public sealed class ColonistSystem
         var place = -1;
         if (HealthSystem.Bedridden(state, c))
             // The infirmary first, wherever it is.
-            place = Closest(state, c, b => b.Def.Patients > 0 && PatientsIn(state, c, b.Id) < b.Def.Patients, b => -1000 * b.Def.TreatmentSpeed);
+            place = Closest(state, c, b => b.Patients > 0 && PatientsIn(state, c, b.Id) < b.Patients, b => -1000 * b.Def.TreatmentSpeed);
         else if (OnlyNeedsOxygen(c))
             // An airlock on the way fills the tank much sooner than any other place.
-            place = Closest(state, c, b => b.Connected && (b.Def.Beds > 0 || b.Def.RefillSpeed > 1), _ => 0);
+            place = Closest(state, c, b => b.Connected && (b.Beds > 0 || b.Def.RefillSpeed > 1), _ => 0);
         if (place < 0) place = Closest(state, c, b => HasFreeBed(state, c, b), _ => 0);
         // Better the floor of any room than the open air.
         if (place < 0) place = Closest(state, c, IsRoom, _ => 0);
@@ -308,7 +321,7 @@ public sealed class ColonistSystem
     }
 
     private static bool HasFreeBed(GameState state, Colonist c, Building b) =>
-        b.Def.Beds > 0 && Assigned(state, c, JobType.Rest, b.Id) < b.Def.Beds + b.Def.Patients;
+        b.Beds > 0 && Assigned(state, c, JobType.Rest, b.Id) < b.Beds + b.Patients;
 
     /// <summary>Somewhere sealed with room to lie down.</summary>
     private static bool IsRoom(Building b) =>
@@ -327,7 +340,7 @@ public sealed class ColonistSystem
     /// <summary>They are on the floor and a bed became free, or at least a roof.</summary>
     private static bool ShouldMoveToBed(GameState state, Colonist c)
     {
-        if (!c.Arrived || state.BuildingById(c.Target) is { Def: { Beds: > 0 } or { Patients: > 0 } }) return false;
+        if (!c.Arrived || state.BuildingById(c.Target) is { Beds: > 0 } or { Patients: > 0 }) return false;
         // An airlock is not a place to sleep.
         if (!OnlyNeedsOxygen(c) && state.Buildings.Any(b => b.Completed && HasFreeBed(state, c, b))) return true;
         return c.Target == Camp && state.Buildings.Any(b => b.Completed && IsRoom(b));
@@ -336,7 +349,7 @@ public sealed class ColonistSystem
     /// <summary>A bed in the infirmary became free, or whoever was only resting fell ill.</summary>
     private static bool ShouldMoveToInfirmary(GameState state, Colonist c) =>
         HealthSystem.Bedridden(state, c) && c.Arrived && c.TreatmentProgress <= 0 && state.BuildingById(c.Target) is not { Def.TreatmentSpeed: > 1 }
-        && state.Buildings.Any(b => b.Completed && b.Def is { Patients: > 0, TreatmentSpeed: > 1 } && PatientsIn(state, c, b.Id) < b.Def.Patients);
+        && state.Buildings.Any(b => b.Completed && b is { Patients: > 0, Def.TreatmentSpeed: > 1 } && PatientsIn(state, c, b.Id) < b.Patients);
 
     private static int PatientsIn(GameState state, Colonist except, int building) =>
         state.Colonists.Count(o => o != except && o.Job == JobType.Rest && o.Target == building && HealthSystem.Bedridden(state, o));
@@ -346,7 +359,7 @@ public sealed class ColonistSystem
     {
         c.ReviewTimer = 0;
         c.DecisionTimer = WanderPauseSeconds * (0.5 + state.Rng.NextDouble());
-        var home = Closest(state, c, b => b.Def.Beds > 0 && b.Connected, _ => 0);
+        var home = Closest(state, c, b => b.Beds > 0 && b.Connected, _ => 0);
         if (home < 0) home = Closest(state, c, IsRoom, _ => 0);
         var center = state.BuildingById(home) is { } house ? state.Grid.Index((int)house.CenterX, (int)house.CenterY) : state.CampCell;
         for (var attempt = 0; attempt < 8 && c.Oxygen > 0.6 && c.Radiation < 0.2 && !state.Rain.Active; attempt++)

@@ -4,30 +4,37 @@ namespace ZonaCero.Sim.Config;
 public sealed class GameConfig
 {
     private readonly Dictionary<string, BuildingDef> _buildingsById;
+    private readonly Dictionary<string, FurnitureDef> _furnitureById;
 
     public GameConfig(
         BalanceConfig balance,
         IReadOnlyList<BuildingDef> buildings,
+        IReadOnlyList<FurnitureDef> furniture,
         IReadOnlyList<SectorDef> sectors,
         IReadOnlyList<ObjectiveDef> objectives,
         IReadOnlyList<string> colonistNames)
     {
         Balance = balance;
         Buildings = buildings;
+        Furniture = furniture;
         Sectors = sectors;
         Objectives = objectives;
         ColonistNames = colonistNames;
         _buildingsById = buildings.ToDictionary(b => b.Id);
+        _furnitureById = furniture.ToDictionary(f => f.Id);
     }
 
     public BalanceConfig Balance { get; }
     public IReadOnlyList<BuildingDef> Buildings { get; }
+    public IReadOnlyList<FurnitureDef> Furniture { get; }
     public IReadOnlyList<SectorDef> Sectors { get; }
     public IReadOnlyList<ObjectiveDef> Objectives { get; }
     public IReadOnlyList<string> ColonistNames { get; }
 
     public BuildingDef Building(string id) => _buildingsById[id];
     public bool HasBuilding(string id) => _buildingsById.ContainsKey(id);
+    public FurnitureDef FurnitureOf(string id) => _furnitureById[id];
+    public bool HasFurniture(string id) => _furnitureById.ContainsKey(id);
 }
 
 public sealed record BalanceConfig
@@ -35,6 +42,9 @@ public sealed record BalanceConfig
     public required int TicksPerSecond { get; init; }
     /// <summary>Length of a day of the game.</summary>
     public required double DaySeconds { get; init; }
+    public required SunConfig Sun { get; init; }
+    public required TurbineConfig Turbine { get; init; }
+    public required CablesConfig Cables { get; init; }
     public required RadiationConfig Radiation { get; init; }
     public required DustConfig Dust { get; init; }
     public required WindConfig Wind { get; init; }
@@ -52,6 +62,34 @@ public sealed record BalanceConfig
     public required ColonistsConfig Colonists { get; init; }
     public required ArrivalsConfig Arrivals { get; init; }
     public required StartConfig Start { get; init; }
+
+    /// <summary>Real seconds of an hour of the game. Power is in kW and stored energy in kWh, so this is what turns one into the other.</summary>
+    public double HourSeconds => DaySeconds / 24;
+}
+
+public sealed record SunConfig
+{
+    /// <summary>Hours at which the light begins and ends.</summary>
+    public required double Sunrise { get; init; }
+    public required double Sunset { get; init; }
+    /// <summary>Over 1, the panels reach their maximum before noon and keep it for a while.</summary>
+    public required double Strength { get; init; }
+    /// <summary>What is left of the light under the clouds of a rainfall.</summary>
+    public required double RainFactor { get; init; }
+}
+
+/// <summary>Wind that a turbine needs, in km/h.</summary>
+public sealed record TurbineConfig
+{
+    public required double StartsAt { get; init; }
+    public required double FullAt { get; init; }
+}
+
+public sealed record CablesConfig
+{
+    public required double ScrapPerCell { get; init; }
+    /// <summary>Longest gap between two buildings that a cable can cross.</summary>
+    public required double MaxCells { get; init; }
 }
 
 public sealed record RadiationConfig
@@ -90,6 +128,8 @@ public sealed record WindConfig
 {
     public required double MinSpeed { get; init; }
     public required double MaxSpeed { get; init; }
+    /// <summary>Real speed of a wind of 1, the strongest.</summary>
+    public required double KmhAtOne { get; init; }
     public required double MinHoldSeconds { get; init; }
     public required double MaxHoldSeconds { get; init; }
     public required double TurnPerSecond { get; init; }
@@ -300,6 +340,8 @@ public sealed record ArrivalsConfig
     public required int GroupSizeExcellent { get; init; }
     public required double FlightSeconds { get; init; }
     public required double CooldownSeconds { get; init; }
+    /// <summary>Length of the flight when a radio guides it, compared with one without.</summary>
+    public required double RadioFlightFactor { get; init; }
     /// <summary>Reserve needed for everyone, newcomers included, before a group comes.</summary>
     public required double WaterPerPerson { get; init; }
     public required double FoodPerPerson { get; init; }
@@ -321,6 +363,12 @@ public sealed record BuildingDef
     public required string Category { get; init; }
     public required int Width { get; init; }
     public required int Height { get; init; }
+    /// <summary>Other sizes to choose from, in cells. The cost grows with the area.</summary>
+    public List<SizeDef> Bigger { get; init; } = [];
+    /// <summary>It can be furnished: what it does depends on what is inside.</summary>
+    public bool Interior { get; init; }
+    /// <summary>What it already has inside when it is finished.</summary>
+    public List<StarterDef> Starter { get; init; } = [];
     public bool Buildable { get; init; } = true;
     public bool Demolishable { get; init; } = true;
     public Dictionary<ResourceType, double> Cost { get; init; } = [];
@@ -329,22 +377,20 @@ public sealed record BuildingDef
     public int Workers { get; init; }
     /// <summary>Who works here.</summary>
     public Role Role { get; init; }
-    /// <summary>Things it can make, one at a time. With recipes, Produces and Consumes are not used.</summary>
-    public List<RecipeDef> Recipes { get; init; } = [];
     /// <summary>Natural mine: it comes with the map and needs only to be explored.</summary>
     public bool Mine { get; init; }
     /// <summary>Radiation and rain damage it, and it needs spare parts.</summary>
     public bool Electrical { get; init; }
-    /// <summary>Units per minute at full efficiency.</summary>
+    public PowerSource PowerSource { get; init; }
+    /// <summary>Units per minute at full efficiency; kW for the energy.</summary>
     public Dictionary<ResourceType, double> Produces { get; init; } = [];
-    /// <summary>Units per minute at full efficiency.</summary>
+    /// <summary>Units per minute at full efficiency; kW for the energy.</summary>
     public Dictionary<ResourceType, double> Consumes { get; init; } = [];
+    /// <summary>kWh for the energy.</summary>
     public Dictionary<ResourceType, double> Storage { get; init; } = [];
     /// <summary>The supplies of the expedition, to be opened by the player.</summary>
     public bool Crate { get; init; }
     public bool LandingPad { get; init; }
-    /// <summary>Guards on duty here turn looters back and call back whoever has too much radiation.</summary>
-    public bool Security { get; init; }
     /// <summary>People who breathe pure oxygen indoors thanks to it.</summary>
     public double OxygenFor { get; init; }
     /// <summary>How fast the suits are refilled, compared with any other place indoors.</summary>
@@ -373,18 +419,66 @@ public sealed record BuildingDef
     /// <summary>With DragPlace: fills the whole rectangle instead of a line.</summary>
     public bool DragArea { get; init; }
     public bool NeedsConnection { get; init; } = true;
+    /// <summary>When built away from the rest, a cable to the closest building is laid with it.</summary>
+    public bool AutoCable { get; init; }
     /// <summary>Covers the ground: no dust settles on it or leaves it, and nothing grows.</summary>
     public bool Seals { get; init; } = true;
 
     public double StorageOf(ResourceType type) => Storage.GetValueOrDefault(type);
+
+    /// <summary>The one by default is the first.</summary>
+    public int SizeCount => 1 + Bigger.Count;
+    public SizeDef SizeAt(int index) => index <= 0 ? new SizeDef { Width = Width, Height = Height } : Bigger[Math.Min(index, Bigger.Count) - 1];
 }
 
-public sealed record RecipeDef
+public enum PowerSource { Constant, Sun, Wind }
+
+public sealed record SizeDef
+{
+    public required int Width { get; init; }
+    public required int Height { get; init; }
+}
+
+/// <summary>A piece of furniture in its place, in tiles of the interior.</summary>
+public sealed record StarterDef
 {
     public required string Id { get; init; }
-    public required Role Role { get; init; }
-    public required Dictionary<ResourceType, double> Produces { get; init; }
-    public required Dictionary<ResourceType, double> Consumes { get; init; }
+    public required int X { get; init; }
+    public required int Y { get; init; }
+    public int Turn { get; init; }
+}
+
+/// <summary>Something that goes inside a building. Its size is in tiles of the interior, half a cell each.</summary>
+public sealed record FurnitureDef
+{
+    public required string Id { get; init; }
+    /// <summary>Buildings where it can be placed.</summary>
+    public required List<string> Rooms { get; init; }
+    public required int Width { get; init; }
+    public required int Height { get; init; }
+    public required Dictionary<ResourceType, double> Cost { get; init; }
+    public int Beds { get; init; }
+    public int Seats { get; init; }
+    public int Patients { get; init; }
+    /// <summary>People who live better thanks to it.</summary>
+    public double Comfort { get; init; }
+    public Dictionary<ResourceType, double> Storage { get; init; } = [];
+    /// <summary>People that it takes to run it.</summary>
+    public int Workers { get; init; }
+    /// <summary>Share of the time of one person that a crop needs.</summary>
+    public double Care { get; init; }
+    public Role Role { get; init; }
+    /// <summary>Units per minute with all its workers, on average for the crops; kW for the energy.</summary>
+    public Dictionary<ResourceType, double> Produces { get; init; } = [];
+    public Dictionary<ResourceType, double> Consumes { get; init; } = [];
+    /// <summary>From sowing to harvest. Only for crops: they give everything at the end.</summary>
+    public double CycleSeconds { get; init; }
+    /// <summary>Guards on duty here turn looters back and call back whoever has too much radiation.</summary>
+    public bool Security { get; init; }
+    /// <summary>Guides the helicopters.</summary>
+    public bool Radio { get; init; }
+
+    public bool Works => Workers > 0 || Produces.Count > 0 || Consumes.Count > 0;
 }
 
 public sealed record SectorDef
@@ -450,6 +544,8 @@ public enum ObjectiveCondition
     OreDelivered,
     /// <summary>Subject = resource.</summary>
     ResourceProduced,
+    /// <summary>Subject = piece of furniture.</summary>
+    Furnished,
 }
 
 public sealed record ObjectiveDef

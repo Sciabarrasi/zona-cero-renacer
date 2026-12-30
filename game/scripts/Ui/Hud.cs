@@ -7,7 +7,7 @@ public sealed partial class Hud : CanvasLayer
 {
     private const double RefreshSeconds = 0.2;
     private const double ToastSeconds = 5;
-    private const int MaxToasts = 4;
+    private const int MaxToasts = 3;
 
     private readonly List<(Control Node, double Until)> _toasts = [];
     private GameSession _session = null!;
@@ -35,7 +35,7 @@ public sealed partial class Hud : CanvasLayer
 
         _objectives = new ObjectivesPanel().Into(_root);
         _objectives.Setup(session);
-        _objectives.Position = new Vector2(10, 62);
+        _objectives.Position = new Vector2(8, 50);
 
         _toolBar = new ToolBar().Into(_root);
         _colony = new ColonyPanel { Visible = false }.Into(_root);
@@ -44,7 +44,7 @@ public sealed partial class Hud : CanvasLayer
 
         _selection = new SelectionPanel { Visible = false }.Into(_root);
         _selection.Setup(session);
-        Anchor(_selection, Control.LayoutPreset.TopRight, Control.GrowDirection.Begin, Control.GrowDirection.End, new Vector2(-10, 62));
+        Anchor(_selection, Control.LayoutPreset.TopRight, Control.GrowDirection.Begin, Control.GrowDirection.End, new Vector2(-8, 50));
 
         _colony.Setup(session);
         Anchor(_colony, Control.LayoutPreset.Center, Control.GrowDirection.Both, Control.GrowDirection.Both, Vector2.Zero);
@@ -54,12 +54,12 @@ public sealed partial class Hud : CanvasLayer
         Anchor(_speed, Control.LayoutPreset.BottomRight, Control.GrowDirection.Begin, Control.GrowDirection.Begin, new Vector2(-10, -10));
 
         _toastList = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }.Into(_root);
-        Anchor(_toastList, Control.LayoutPreset.CenterTop, Control.GrowDirection.Both, Control.GrowDirection.End, new Vector2(0, 66));
+        Anchor(_toastList, Control.LayoutPreset.CenterTop, Control.GrowDirection.Both, Control.GrowDirection.End, new Vector2(0, 74));
         _root.MoveChild(_colony, -1); // In front of the notices.
 
-        _paused = Make.Label(Text.T("PAUSED"), 26, ThemeFactory.Warm).Into(_root);
-        Anchor(_paused, Control.LayoutPreset.CenterTop, Control.GrowDirection.Both, Control.GrowDirection.End, new Vector2(0, 235));
-        _paused.AddThemeConstantOverride("outline_size", 8);
+        _paused = Make.Label(Text.T("PAUSED"), 16, ThemeFactory.Warm).Into(_root);
+        Anchor(_paused, Control.LayoutPreset.CenterTop, Control.GrowDirection.Both, Control.GrowDirection.End, new Vector2(0, 48));
+        _paused.AddThemeConstantOverride("outline_size", 6);
         _paused.AddThemeColorOverride("font_outline_color", Colors.Black);
 
         _topBar = new TopBar().Into(_root);
@@ -68,8 +68,8 @@ public sealed partial class Hud : CanvasLayer
 
         _tips = Make.Panel().Into(_root);
         _tips.MouseFilter = Control.MouseFilterEnum.Ignore;
-        _tips.AddThemeStyleboxOverride("panel", ThemeFactory.Box(new Color(0.06f, 0.075f, 0.07f, 0.94f), 6, ThemeFactory.Line, 1, 9, 6));
-        _tipRows = new RowList().Into(_tips);
+        _tips.AddThemeStyleboxOverride("panel", ThemeFactory.Box(new Color(0.06f, 0.075f, 0.07f, 0.94f), 6, ThemeFactory.Line, 1, 7, 4));
+        _tipRows = new RowList { FontSize = 12 }.Into(_tips);
         RefreshNow();
         if (session.Sim.State.GameOver) ShowGameOver();
     }
@@ -102,16 +102,19 @@ public sealed partial class Hud : CanvasLayer
     public void Toast(string text, string icon)
     {
         var panel = Make.Panel().Into(_toastList);
+        const int size = 13;
         panel.MouseFilter = Control.MouseFilterEnum.Ignore;
         panel.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        panel.AddThemeStyleboxOverride("panel", ThemeFactory.Box(ThemeFactory.Panel, 8, icon == "alert" ? ThemeFactory.Danger : ThemeFactory.Accent, 1, 12, 7));
+        panel.AddThemeStyleboxOverride("panel", ThemeFactory.Box(ThemeFactory.Panel, 8, icon == "alert" ? ThemeFactory.Danger : ThemeFactory.Accent, 1, 9, 4));
         var line = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }.Into(panel);
-        Make.Image(icon, 20, icon == "alert" ? ThemeFactory.Danger : ThemeFactory.Accent).Into(line);
-        Make.Label(text).Into(line);
+        Make.Image(icon, 17, icon == "alert" ? ThemeFactory.Danger : ThemeFactory.Accent).Into(line);
+        Make.Label(text, size).Into(line);
         _toasts.Add((panel, _time + ToastSeconds));
     }
 
     public void ToggleBuildMenu() => _toolBar.MenuOpen = !_toolBar.MenuOpen;
+
+    public void ToggleObjectives() => _objectives.Open = !_objectives.Open;
 
     public void ToggleColony()
     {
@@ -123,6 +126,7 @@ public sealed partial class Hud : CanvasLayer
     public bool CloseTopPanel()
     {
         if (_colony.Visible) { _colony.Visible = false; return true; }
+        if (_objectives.Open) { _objectives.Open = false; return true; }
         if (_toolBar.MenuOpen && _session.Tools.Current != Tool.Build) { _toolBar.MenuOpen = false; return true; }
         return false;
     }
@@ -184,7 +188,7 @@ public sealed partial class Hud : CanvasLayer
         _tips.Visible = tips.Count > 0 && _modal is null;
         if (!_tips.Visible) return;
         _tipRows.Show(tips.Select(t => new Row(t.Text, Color: t.Bad ? ThemeFactory.Danger : ThemeFactory.Ink)).ToList());
-        _tips.CustomMinimumSize = new Vector2(Math.Clamp(tips.Max(t => t.Text.Length) * 7.6f + 22, 90, 360), 0);
+        _tips.CustomMinimumSize = new Vector2(Math.Clamp(tips.Max(t => t.Text.Length) * 6.6f + 18, 60, 330), 0);
         _tips.ResetSize();
         var mouse = _root.GetLocalMousePosition();
         var position = mouse + new Vector2(22, 18);

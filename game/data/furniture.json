@@ -1,0 +1,26 @@
+{
+  "furniture": [
+    { "id": "bunk", "rooms": ["housing"], "width": 1, "height": 2, "cost": { "scrap": 12, "zirconium": 3, "mycelium": 3 }, "beds": 2 },
+    { "id": "single_bed", "rooms": ["housing"], "width": 1, "height": 2, "cost": { "scrap": 8, "mycelium": 3 }, "beds": 1, "comfort": 1 },
+    { "id": "table_2", "rooms": ["canteen"], "width": 3, "height": 1, "cost": { "scrap": 6 }, "seats": 2 },
+    { "id": "table_4", "rooms": ["canteen"], "width": 3, "height": 2, "cost": { "scrap": 10 }, "seats": 4 },
+    { "id": "ration_maker", "rooms": ["canteen"], "width": 2, "height": 2, "cost": { "scrap": 35, "zirconium": 15 }, "produces": { "food": 2.5 }, "consumes": { "water": 1.5, "mycelium": 0.4, "energy": 3 }},
+    { "id": "water_fountain", "rooms": ["canteen"], "width": 1, "height": 1, "cost": { "scrap": 10, "zirconium": 4 }, "comfort": 6, "consumes": { "water": 0.1, "energy": 0.5 }},
+    { "id": "television", "rooms": ["canteen", "housing"], "width": 2, "height": 1, "cost": { "scrap": 15, "zirconium": 6 }, "comfort": 12, "consumes": { "energy": 1 }},
+    { "id": "radish", "rooms": ["greenhouse"], "width": 3, "height": 1, "cost": { "scrap": 8, "zirconium": 2 }, "care": 0.2, "role": "botanist", "cycleSeconds": 45, "produces": { "food": 1.8 }, "consumes": { "water": 0.6, "energy": 1 }},
+    { "id": "chard", "rooms": ["greenhouse"], "width": 3, "height": 1, "cost": { "scrap": 8, "zirconium": 2 }, "care": 0.25, "role": "botanist", "cycleSeconds": 75, "produces": { "food": 2.1 }, "consumes": { "water": 0.7, "energy": 1 }},
+    { "id": "potato", "rooms": ["greenhouse"], "width": 3, "height": 1, "cost": { "scrap": 10, "zirconium": 3 }, "care": 0.15, "role": "botanist", "cycleSeconds": 200, "produces": { "food": 2.4 }, "consumes": { "water": 0.6, "energy": 1 }},
+    { "id": "tomato", "rooms": ["greenhouse"], "width": 3, "height": 1, "cost": { "scrap": 12, "zirconium": 4 }, "care": 0.4, "role": "botanist", "cycleSeconds": 160, "produces": { "food": 3.2 }, "consumes": { "water": 0.9, "energy": 1 }},
+    { "id": "medicinal_herbs", "rooms": ["greenhouse"], "width": 3, "height": 1, "cost": { "scrap": 10, "zirconium": 3 }, "care": 0.25, "role": "botanist", "cycleSeconds": 120, "produces": { "herbs": 1.2 }, "consumes": { "water": 0.5, "energy": 1 }},
+    { "id": "smelter", "rooms": ["workshop"], "width": 2, "height": 2, "cost": { "scrap": 30 }, "workers": 1, "role": "technician", "produces": { "zirconium": 6 }, "consumes": { "ore": 7.5, "energy": 5 }},
+    { "id": "bio_vat", "rooms": ["workshop"], "width": 2, "height": 2, "cost": { "scrap": 25, "zirconium": 5 }, "workers": 1, "role": "technician", "produces": { "mycelium": 3.5 }, "consumes": { "food": 1, "water": 2, "energy": 4 }},
+    { "id": "spares_machine", "rooms": ["factory"], "width": 3, "height": 2, "cost": { "scrap": 35, "zirconium": 10 }, "workers": 1, "role": "technician", "produces": { "spares": 2.2 }, "consumes": { "zirconium": 2, "mycelium": 1, "energy": 5 }},
+    { "id": "weapons_machine", "rooms": ["factory"], "width": 3, "height": 2, "cost": { "scrap": 35, "zirconium": 15 }, "workers": 1, "role": "technician", "produces": { "weapons": 1 }, "consumes": { "zirconium": 3, "mycelium": 0.8, "energy": 5 }},
+    { "id": "stretcher", "rooms": ["infirmary"], "width": 1, "height": 2, "cost": { "scrap": 10, "mycelium": 3 }, "patients": 1 },
+    { "id": "medicine_cabinet", "rooms": ["infirmary"], "width": 2, "height": 1, "cost": { "scrap": 12, "zirconium": 3 }, "storage": { "medicine": 20 }},
+    { "id": "meat_vat", "rooms": ["laboratory"], "width": 2, "height": 2, "cost": { "scrap": 40, "zirconium": 15 }, "workers": 1, "role": "botanist", "produces": { "meat": 2.5 }, "consumes": { "mycelium": 1, "water": 2, "energy": 5 }},
+    { "id": "medicine_bench", "rooms": ["laboratory"], "width": 3, "height": 2, "cost": { "scrap": 35, "zirconium": 12 }, "workers": 1, "role": "medic", "produces": { "medicine": 1.5 }, "consumes": { "herbs": 1.5, "mycelium": 1, "water": 1, "energy": 3 }},
+    { "id": "camera_terminal", "rooms": ["security_center"], "width": 3, "height": 1, "cost": { "scrap": 25, "zirconium": 8 }, "workers": 2, "role": "guard", "security": true, "consumes": { "energy": 1 }},
+    { "id": "radio_terminal", "rooms": ["security_center"], "width": 2, "height": 1, "cost": { "scrap": 30, "zirconium": 12 }, "radio": true, "consumes": { "energy": 1 }}
+  ]
+}

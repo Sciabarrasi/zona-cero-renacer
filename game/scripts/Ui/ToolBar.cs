@@ -12,6 +12,7 @@ public sealed partial class ToolBar : VBoxContainer
         ["solar_panel"] = "sun", ["scrapyard"] = "scrap", ["workshop"] = "gear", ["housing"] = "home", ["depot"] = "store",
         ["pine"] = "tree", ["berm"] = "berm", ["water_tank"] = "tank", ["canteen"] = "canteen", ["factory"] = "factory", ["infirmary"] = "infirmary",
         ["airlock"] = "airlock", ["oxygen_pump"] = "oxygen", ["security_center"] = "shield", ["laboratory"] = "lab", ["landing_pad"] = "helicopter",
+        ["wind_turbine"] = "turbine", ["energy_collector"] = "battery",
     };
 
     /// <summary>Sections of the building menu.</summary>
@@ -25,8 +26,21 @@ public sealed partial class ToolBar : VBoxContainer
     private string _section = Categories[0].Id;
     private Button _heat = null!, _colony = null!, _roofs = null!;
     private PanelContainer _menu = null!, _legend = null!;
+    private HBoxContainer _sizes = null!;
+    private readonly List<Button> _sizeButtons = [];
+    private InteriorPanel _interior = null!;
 
-    public bool MenuOpen { get => _menu.Visible; set { _menu.Visible = value; Refresh(); } }
+    public bool MenuOpen
+    {
+        get => _menu.Visible;
+        set
+        {
+            _menu.Visible = value;
+            // Only one tool at a time: the one that was in the hand is put away.
+            if (value && _session.Tools.Current is not (Tool.Select or Tool.Build)) _session.Tools.Use(Tool.Select);
+            Refresh();
+        }
+    }
 
     public void Setup(GameSession session)
     {
@@ -39,48 +53,81 @@ public sealed partial class ToolBar : VBoxContainer
         _menu.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         _menu.Visible = false;
         var menu = new VBoxContainer().Into(_menu);
-        menu.AddThemeConstantOverride("separation", 8);
+        menu.AddThemeConstantOverride("separation", 6);
         var tabs = new HBoxContainer().Into(menu);
         foreach (var (id, icon) in Categories)
         {
             var tab = Make.Button(Text.T("CATEGORY_" + id), () => { _section = id; Refresh(); }, icon, Text.T("CATEGORY_" + id + "_HINT")).Into(tabs);
             tab.ToggleMode = true;
+            tab.AddThemeFontSizeOverride("font_size", 13);
+            tab.AddThemeConstantOverride("icon_max_width", 18);
             tab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             var grid = new GridContainer { Columns = 5 }.Into(menu);
-            grid.AddThemeConstantOverride("h_separation", 6);
-            grid.AddThemeConstantOverride("v_separation", 6);
+            grid.AddThemeConstantOverride("h_separation", 5);
+            grid.AddThemeConstantOverride("v_separation", 5);
             foreach (var def in session.Sim.State.Config.Buildings.Where(b => b.Buildable && b.Category == id)) AddCard(grid, def);
             _sections[id] = (tab, grid);
         }
+        _sizes = new HBoxContainer().Into(menu);
+        Make.Label(Text.T("SIZE_CHOOSE"), 13, ThemeFactory.Muted).Into(_sizes);
+        for (var i = 0; i < session.Sim.State.Config.Buildings.Max(b => b.SizeCount); i++)
+        {
+            var size = i;
+            var button = Make.Button("", () => session.Tools.ChooseSize(size), tooltip: Text.T("SIZE_CHOOSE_HINT")).Into(_sizes);
+            button.ToggleMode = true;
+            button.AddThemeFontSizeOverride("font_size", 13);
+            _sizeButtons.Add(button);
+        }
+
+        _interior = new InteriorPanel { Visible = false }.Into(this);
+        _interior.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        _interior.Setup(session);
 
         // The empty space on the right leaves room for the speed controls on narrow screens.
         var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore }.Into(this);
         var panel = Make.Panel().Into(row);
-        new Control { CustomMinimumSize = new Vector2(232, 0), MouseFilter = MouseFilterEnum.Ignore }.Into(row);
-        panel.AddThemeStyleboxOverride("panel", ThemeFactory.Box(ThemeFactory.Panel, 10, ThemeFactory.Line, 1, 8, 7));
+        new Control { CustomMinimumSize = new Vector2(238, 0), MouseFilter = MouseFilterEnum.Ignore }.Into(row);
+        panel.AddThemeStyleboxOverride("panel", ThemeFactory.Box(ThemeFactory.Panel, 10, ThemeFactory.Line, 1, 6, 5));
         var bar = new HBoxContainer().Into(panel);
+        bar.AddThemeConstantOverride("separation", 4);
         AddTool(bar, Tool.Select, "select", "TOOL_SELECT", () => session.Tools.Use(Tool.Select));
         AddTool(bar, Tool.Measure, "geiger", "TOOL_MEASURE", () => session.Tools.Use(Tool.Measure));
         AddTool(bar, Tool.Clean, "clean", "TOOL_CLEAN", () => session.Tools.Use(Tool.Clean));
         AddTool(bar, Tool.Build, "build", "TOOL_BUILD", () => MenuOpen = !MenuOpen);
+        AddTool(bar, Tool.Cable, "cable", "TOOL_CABLE", () => session.Tools.Use(Tool.Cable));
         AddTool(bar, Tool.Demolish, "demolish", "TOOL_DEMOLISH", () => session.Tools.Use(Tool.Demolish));
         new VSeparator().Into(bar);
         _heat = AddButton(bar, "heat", "TOOL_HEAT", session.ToggleHeatMap);
         _roofs = AddButton(bar, "roof", "TOOL_ROOFS", session.ToggleRoofs);
         _colony = AddButton(bar, "colony", "TOOL_COLONY", () => session.Hud.ToggleColony());
-        session.Tools.Changed += Refresh;
+        session.Tools.Changed += () =>
+        {
+            if (session.Tools.Current is not (Tool.Select or Tool.Build)) _menu.Visible = false;
+            Refresh();
+        };
     }
 
     public void Refresh()
     {
         var current = _session.Tools.Current;
         foreach (var (tool, button) in _tools)
-            button.SetPressedNoSignal(tool == Tool.Build ? MenuOpen || current == Tool.Build : tool == current);
+            button.SetPressedNoSignal(tool == Tool.Build ? MenuOpen || current == Tool.Build : tool == current && !MenuOpen);
         _heat.SetPressedNoSignal(_session.Terrain.HeatMap);
         _colony.SetPressedNoSignal(_session.Hud.ColonyOpen);
         _legend.Visible = _session.Terrain.HeatMap;
         _roofs.SetPressedNoSignal(_session.BuildingsView.RoofsHidden);
+        _interior.Refresh();
         if (!MenuOpen) return;
+        var blueprint = _session.Tools.Blueprint;
+        _sizes.Visible = blueprint is { SizeCount: > 1 };
+        for (var i = 0; _sizes.Visible && i < _sizeButtons.Count; i++)
+        {
+            _sizeButtons[i].Visible = i < blueprint!.SizeCount;
+            if (!_sizeButtons[i].Visible) continue;
+            var size = blueprint.SizeAt(i);
+            _sizeButtons[i].Text = $"{size.Width} × {size.Height}";
+            _sizeButtons[i].SetPressedNoSignal(i == _session.Tools.Size);
+        }
         foreach (var (id, (tab, cards)) in _sections)
         {
             tab.SetPressedNoSignal(id == _section);
@@ -88,7 +135,7 @@ public sealed partial class ToolBar : VBoxContainer
         }
         foreach (var (def, button, cost) in _cards)
         {
-            var price = _session.Sim.CostOf(def);
+            var price = _session.Sim.CostOf(def, blueprint == def ? _session.Tools.Size : 0);
             foreach (var (type, label) in cost)
             {
                 label.Text = Text.Number(price[type]);
@@ -106,9 +153,9 @@ public sealed partial class ToolBar : VBoxContainer
         button.ToggleMode = true;
         button.IconAlignment = HorizontalAlignment.Center;
         button.VerticalIconAlignment = VerticalAlignment.Top;
-        button.AddThemeConstantOverride("icon_max_width", 28);
-        button.AddThemeFontSizeOverride("font_size", 13);
-        button.CustomMinimumSize = new Vector2(88, 0);
+        button.AddThemeConstantOverride("icon_max_width", 22);
+        button.AddThemeFontSizeOverride("font_size", 12);
+        button.CustomMinimumSize = new Vector2(74, 0);
         return button;
     }
 
@@ -120,11 +167,11 @@ public sealed partial class ToolBar : VBoxContainer
             Refresh();
         }).Into(grid);
         button.ToggleMode = true;
-        button.CustomMinimumSize = new Vector2(200, 62);
+        button.CustomMinimumSize = new Vector2(186, 50);
         button.TooltipText = Describe(def);
         var line = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }.Into(button);
-        line.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, 7);
-        Make.Image(BuildingIcons.GetValueOrDefault(def.Id, "build"), 26, ThemeFactory.Accent).Into(line);
+        line.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, 6);
+        Make.Image(BuildingIcons.GetValueOrDefault(def.Id, "build"), 23, ThemeFactory.Accent).Into(line);
         var texts = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter }.Into(line);
         texts.AddThemeConstantOverride("separation", -1);
         Make.Label(Text.BuildingName(def.Id), 13).Into(texts);
@@ -134,9 +181,9 @@ public sealed partial class ToolBar : VBoxContainer
         foreach (var type in def.Cost.Keys)
         {
             var (icon, color) = TopBar.Look(type);
-            Make.Image(icon, 16, color).Into(prices);
-            cost[type] = Make.Label(size: 13).Into(prices);
-            cost[type].CustomMinimumSize = new Vector2(28, 0);
+            Make.Image(icon, 14, color).Into(prices);
+            cost[type] = Make.Label(size: 12).Into(prices);
+            cost[type].CustomMinimumSize = new Vector2(24, 0);
         }
         _cards.Add((def, button, cost));
     }
@@ -147,26 +194,43 @@ public sealed partial class ToolBar : VBoxContainer
         if (def.Produces.Count > 0) lines.Add($"{Text.T("BUILDING_PRODUCES")}: {Rates(def.Produces)}");
         if (def.Consumes.Count > 0) lines.Add($"{Text.T("BUILDING_CONSUMES")}: {Rates(def.Consumes)}");
         if (def.Storage.Count > 0) lines.Add($"{Text.T("BUILDING_STORES")}: {ToolController.CostText(def.Storage)}");
-        foreach (var recipe in def.Recipes)
-            lines.Add($"• {Text.T("RECIPE", Text.T("RECIPE_" + recipe.Id), Rates(recipe.Consumes), Rates(recipe.Produces), Text.T("ROLE_" + recipe.Role))}");
-        if (def.Workers > 0) lines.Add(Text.T("BUILDING_NEEDS_WORKERS", def.Workers, def.Recipes.Count > 0 ? "" : $" ({Text.T("ROLE_" + def.Role)})"));
+        if (def.PowerSource != PowerSource.Constant) lines.Add(Text.T("BUILDING_SOURCE_" + def.PowerSource));
+        if (def.Workers > 0) lines.Add(Text.T("BUILDING_NEEDS_WORKERS", def.Workers, $" ({Text.T("ROLE_" + def.Role)})"));
+        if (def.Interior)
+        {
+            lines.Add(Text.T("BUILDING_COMES_WITH", string.Join(", ", def.Starter.GroupBy(s => s.Id).Select(g => $"{g.Count()} × {Text.FurnitureName(g.Key).ToLower()}"))));
+            lines.Add(Text.T("BUILDING_INTERIOR", string.Join(", ", _session.Sim.State.Config.Furniture.Where(f => f.Rooms.Contains(def.Id)).Select(f => Text.FurnitureName(f.Id).ToLower()))));
+        }
         if (def.Seats > 0) lines.Add(Text.T("BUILDING_SEATS", def.Seats));
         if (def.Patients > 0) lines.Add(Text.T("BUILDING_PATIENTS", def.Patients));
         if (def.OxygenFor > 0) lines.Add(Text.T("BUILDING_OXYGEN", Text.Number(def.OxygenFor)));
         if (def.RefillSpeed > 1) lines.Add(Text.T("BUILDING_REFILL", Text.Number(def.RefillSpeed)));
         if (def.Electrical) lines.Add(Text.T("BUILDING_ELECTRICAL"));
-        lines.Add(Text.T("BUILDING_SIZE", def.Width, def.Height));
+        lines.Add(Text.T("BUILDING_SIZE", string.Join(", ", Enumerable.Range(0, def.SizeCount).Select(i => $"{def.SizeAt(i).Width} × {def.SizeAt(i).Height}"))));
         if (def.Beds > 0) lines.Add(Text.T("BUILDING_BEDS", def.Beds));
         if (def.WasteEmission > 0) lines.Add(Text.T("BUILDING_EMITS", Text.Number(def.WasteEmission)));
         if (def.Fixation > 0) lines.Add(Text.T("BUILDING_FIXATION", Text.Number(def.FixationRadius)));
         if (def.AreaShielding > 0) lines.Add(Text.T("BUILDING_AREA_SHIELD", Text.Number(def.AreaShielding)));
         lines.Add(Text.T("BUILDING_MAX_LEVEL", Text.T("LEVEL_" + def.MaxLevel)));
         if (def.CostGrowth > 1) lines.Add(Text.T("COST_NEXT", Text.Number((def.CostGrowth - 1) * 100, 0)));
-        return string.Join('\n', lines);
+        // A long list of pieces must not make a tooltip as wide as the screen.
+        return string.Join('\n', lines.Select(l => Wrap(l, 70)));
     }
 
-    private static string Rates(Dictionary<Sim.ResourceType, double> rates) =>
-        string.Join(", ", rates.Select(r => $"{Text.T("PER_MINUTE", Text.Number(r.Value))} {Text.T("RESOURCE_" + r.Key).ToLower()}"));
+    private static string Wrap(string text, int width)
+    {
+        var (result, length) = (new System.Text.StringBuilder(), 0);
+        foreach (var word in text.Split(' '))
+        {
+            if (length > 0 && length + word.Length > width) { result.Append("\n   "); length = 3; }
+            else if (length > 0) { result.Append(' '); length++; }
+            result.Append(word);
+            length += word.Length;
+        }
+        return result.ToString();
+    }
+
+    public static string Rates(Dictionary<Sim.ResourceType, double> rates) => string.Join(", ", rates.Select(r => Text.RateOf(r.Key, r.Value)));
 
     /// <summary>What each colour and pattern of the heat map means.</summary>
     private void AddLegend()

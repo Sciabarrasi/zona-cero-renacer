@@ -72,7 +72,7 @@ public static class RaidSystem
         var entrances = ArrivalSystem.Entrances(state).ToList();
         // They go for the biggest store there is.
         var target = state.Buildings.LastOrDefault(b => b.Completed && b.Def.Id == "depot")
-            ?? state.Buildings.Find(b => b.Completed && b.Def.StorageOf(ResourceType.Scrap) > 0);
+            ?? state.Buildings.Find(b => b.Completed && b.StorageOf(ResourceType.Scrap) > 0);
         var goal = target is null ? state.CampCell : state.Grid.Index((int)target.CenterX, (int)target.CenterY);
         var raid = state.Raid;
         raid.Path = new Pathfinder().Find(state, entrances[state.Rng.Range(0, entrances.Count)], goal);

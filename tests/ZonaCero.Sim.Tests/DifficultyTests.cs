@@ -96,13 +96,13 @@ public class DifficultyTests
         foreach (var type in new[] { ResourceType.Scrap, ResourceType.Zirconium, ResourceType.Mycelium }) sim.State.Economy.SetStock(type, 5000);
         var panel = sim.Finished("solar_panel", -2, -2);
         Assert.True(panel.Connected);
-        var far = sim.Finished("well", 4, -2);
+        var far = sim.Finished("airlock", 4, -2);
         Assert.False(far.Connected);
         for (var x = 1; x < 4; x++) sim.Finished("corridor", x, -1);
         Assert.True(far.Connected);
 
         // The larger group wins, and what is lost stops working.
-        sim.Finished("housing", 7, -2);
+        sim.Finished("housing", 6, -2);
         sim.Demolish(sim.State.Buildings.Find(b => b.Def.Corridor)!.Id);
         Assert.False(panel.Connected);
         Assert.True(far.Connected);

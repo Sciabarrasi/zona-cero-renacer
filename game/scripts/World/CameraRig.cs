@@ -34,6 +34,9 @@ public sealed partial class CameraRig : Node3D
         Place();
     }
 
+    /// <summary>Goes there smoothly.</summary>
+    public void Focus(Vector3 point, float distance) => (_target, _targetDistance) = (point, Mathf.Clamp(distance, MinDistance, MaxDistance));
+
     /// <summary>Lets go of the camera so that a cinematic can move it, or takes it back.</summary>
     public void SetActive(bool active)
     {

@@ -7,7 +7,7 @@ namespace ZonaCero.Sim.Config;
 public static class GameConfigLoader
 {
     public static readonly IReadOnlyList<string> FileNames =
-        ["balance.json", "buildings.json", "sectors.json", "objectives.json", "names.json"];
+        ["balance.json", "buildings.json", "furniture.json", "sectors.json", "objectives.json", "names.json"];
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -21,15 +21,16 @@ public static class GameConfigLoader
     {
         var balance = Parse<BalanceConfig>(readFile, "balance.json");
         var buildings = Parse<BuildingsFile>(readFile, "buildings.json").Buildings;
+        var furniture = Parse<FurnitureFile>(readFile, "furniture.json").Furniture;
         var sectors = Parse<SectorsFile>(readFile, "sectors.json").Sectors;
         var objectives = Parse<ObjectivesFile>(readFile, "objectives.json").Objectives;
         var names = Parse<NamesFile>(readFile, "names.json").Names;
 
-        var errors = Validate(balance, buildings, sectors, objectives, names);
+        var errors = Validate(balance, buildings, furniture, sectors, objectives, names);
         if (errors.Count > 0)
             throw new InvalidDataException("Invalid game data:\n" + string.Join('\n', errors));
 
-        return new GameConfig(balance, buildings, sectors, objectives, names);
+        return new GameConfig(balance, buildings, furniture, sectors, objectives, names);
     }
 
     private static T Parse<T>(Func<string, string> readFile, string name)
@@ -46,7 +47,7 @@ public static class GameConfigLoader
     }
 
     internal static List<string> Validate(
-        BalanceConfig balance, List<BuildingDef> buildings, List<SectorDef> sectors,
+        BalanceConfig balance, List<BuildingDef> buildings, List<FurnitureDef> furniture, List<SectorDef> sectors,
         List<ObjectiveDef> objectives, List<string> names)
     {
         var errors = new List<string>();
@@ -80,6 +81,28 @@ public static class GameConfigLoader
             Check(!b.Buildable || b.BuildSeconds > 0, $"buildings: '{b.Id}' has no build time");
         }
 
+        var pieces = new Dictionary<string, FurnitureDef>();
+        foreach (var f in furniture)
+        {
+            Check(pieces.TryAdd(f.Id, f), $"furniture: duplicated id '{f.Id}'");
+            Check(f.Width > 0 && f.Height > 0 && f.Cost.Count > 0, $"furniture: '{f.Id}' needs a size and a cost");
+            Check(f.Rooms.Count > 0 && f.Rooms.All(r => buildings.Any(b => b.Id == r && b.Interior)), $"furniture: '{f.Id}' has no building to go in");
+            Check(f.CycleSeconds == 0 || f.Care > 0, $"furniture: '{f.Id}' is a crop that nobody looks after");
+        }
+        foreach (var b in buildings)
+        {
+            Check(b.Interior || b.Starter.Count == 0, $"buildings: '{b.Id}' has furniture but no interior");
+            var taken = new HashSet<(int, int)>();
+            foreach (var s in b.Starter)
+            {
+                if (!pieces.TryGetValue(s.Id, out var piece) || !piece.Rooms.Contains(b.Id)) { errors.Add($"buildings: '{b.Id}' starts with '{s.Id}', which does not go there"); continue; }
+                foreach (var tile in Colony.Interior.Tiles(piece, s.X, s.Y, s.Turn))
+                    Check(Colony.Interior.Contains(b.Width, b.Height, tile.X, tile.Y) && taken.Add(tile), $"buildings: '{s.Id}' does not fit in '{b.Id}'");
+            }
+        }
+        Check(0 <= balance.Sun.Sunrise && balance.Sun.Sunrise < balance.Sun.Sunset && balance.Sun.Sunset <= 24, "balance: the sun must rise before it sets");
+        Check(balance.Turbine.StartsAt < balance.Turbine.FullAt, "balance: turbines must start before they reach their maximum");
+
         Check(sectors.Count > 0, "sectors: at least one is needed");
         foreach (var s in sectors)
             foreach (var start in s.StartBuildings)
@@ -93,6 +116,8 @@ public static class GameConfigLoader
             var needsBuilding = o.Condition is ObjectiveCondition.BuildingBuilt or ObjectiveCondition.BuildingWorking;
             Check(!needsBuilding || (o.Subject is not null && ids.Contains(o.Subject)),
                 $"objectives: '{o.Id}' needs a known building as subject");
+            Check(o.Condition != ObjectiveCondition.Furnished || (o.Subject is not null && pieces.ContainsKey(o.Subject)),
+                $"objectives: '{o.Id}' needs a known piece of furniture as subject");
             Check(o.Condition != ObjectiveCondition.ResourceProduced || Enum.TryParse<ResourceType>(o.Subject, true, out _),
                 $"objectives: '{o.Id}' needs a known resource as subject");
         }
@@ -101,6 +126,7 @@ public static class GameConfigLoader
     }
 
     private sealed record BuildingsFile { public required List<BuildingDef> Buildings { get; init; } }
+    private sealed record FurnitureFile { public required List<FurnitureDef> Furniture { get; init; } }
     private sealed record SectorsFile { public required List<SectorDef> Sectors { get; init; } }
     private sealed record ObjectivesFile { public required List<ObjectiveDef> Objectives { get; init; } }
     private sealed record NamesFile { public required List<string> Names { get; init; } }

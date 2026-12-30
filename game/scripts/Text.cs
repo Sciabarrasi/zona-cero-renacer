@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using ZonaCero.Sim;
 
 namespace ZonaCero.Game;
 
@@ -11,6 +12,44 @@ public static class Text
 
     public static string BuildingName(string id) => T("BUILDING_" + id.ToUpperInvariant());
     public static string BuildingDescription(string id) => T("BUILDING_" + id.ToUpperInvariant() + "_DESC");
+
+    /// <summary>Real seconds of an hour of the game. It turns the energy of a minute into power.</summary>
+    public static double HourSeconds { get; set; } = 20;
+
+    /// <summary>What is kept or paid, with its unit: 40 L, 120 kWh.</summary>
+    public static string Amount(ResourceType type, double value, int decimals = 1) => $"{Number(value, decimals)} {T("UNIT_" + type)}";
+
+    /// <summary>"40 kg de chatarra", or "3 repuestos" for what is counted by pieces.</summary>
+    public static string AmountOf(ResourceType type, double value)
+    {
+        var name = T("RESOURCE_" + type).ToLower();
+        return IsCounted(type) ? $"{Number(value)} {name}" : T("AMOUNT_OF", Amount(type, value), name);
+    }
+
+    private static bool IsCounted(ResourceType type) => type is ResourceType.Spares or ResourceType.Weapons or ResourceType.Medicine;
+
+    /// <summary>What a machine makes or uses, as written in its data: power in kW for energy, and amounts per minute for the rest.</summary>
+    public static string Rate(ResourceType type, double value, bool signed = false)
+    {
+        var number = signed ? Signed(value) : Number(value);
+        return type == ResourceType.Energy ? T("POWER_VALUE", number) : T("RATE_VALUE", number, T("UNIT_" + type));
+    }
+
+    public static string RateOf(ResourceType type, double value) =>
+        type == ResourceType.Energy ? Rate(type, value) : T("AMOUNT_OF", Rate(type, value), T("RESOURCE_" + type).ToLower());
+
+    /// <summary>What comes in or goes out in a real minute, as the economy counts it.</summary>
+    public static string Flow(ResourceType type, double perMinute) =>
+        Rate(type, type == ResourceType.Energy ? perMinute * HourSeconds / 60 : perMinute, signed: true);
+
+    /// <summary>The same where there is little room, next to an amount that already says its unit.</summary>
+    public static string ShortFlow(ResourceType type, double perMinute)
+    {
+        if (type == ResourceType.Energy) return Flow(type, perMinute);
+        return T("PER_MINUTE", Signed(Math.Abs(perMinute) >= 10 ? Math.Round(perMinute) : perMinute));
+    }
+
+    public static string FurnitureName(string id) => T("FURNITURE_" + id);
 
     /// <summary>Who produces or consumes: a building or one of the other flows.</summary>
     public static string FlowName(string source)

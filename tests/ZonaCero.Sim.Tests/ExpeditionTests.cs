@@ -106,12 +106,13 @@ public class ExpeditionTests
     public void The_factory_has_a_machine_for_spares_and_another_for_weapons()
     {
         var sim = TestGame.Clean();
-        sim.State.Economy.SetStock(ResourceType.Energy, 40);
+        sim.State.Economy.SetStock(ResourceType.Energy, 100);
         var factory = sim.Finished("factory", 3, 1);
         sim.Run(30);
         Assert.True(sim.State.Economy.Stock(ResourceType.Spares) > 4);
         Assert.Equal(0, sim.State.Economy.Stock(ResourceType.Weapons));
-        sim.SetRecipe(factory.Id, factory.Def.Recipes.FindIndex(r => r.Id == "weapons"));
+        sim.Furnished(factory, "weapons_machine");
+        sim.SetFurnitureEnabled(factory.Id, 0, false);
         sim.Run(60);
         Assert.True(sim.State.Economy.Stock(ResourceType.Weapons) > 0.5);
     }
@@ -143,6 +144,7 @@ public class ExpeditionTests
     public void What_gives_energy_never_stops_completely()
     {
         var sim = TestGame.Clean();
+        sim.AtHour(13.5);
         var generator = sim.Finished("solar_panel", 3, 1);
         sim.State.Economy.SetStock(ResourceType.Spares, 0);
         generator.Condition = 0;

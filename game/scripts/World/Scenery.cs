@@ -13,7 +13,10 @@ public sealed partial class Scenery : Node3D
     private GpuParticles3D _dust = null!;
     private ParticleProcessMaterial _dustProcess = null!;
     private GpuParticles3D _rain = null!;
-    private float _mood = -1, _wet;
+    private DirectionalLight3D _moon = null!;
+    private Sky _skyNode = null!;
+    private float _mood, _wet;
+    private double _skyWait;
 
     public Node3D? Focus { get; set; }
 
@@ -24,9 +27,9 @@ public sealed partial class Scenery : Node3D
         _environment = new Godot.Environment
         {
             BackgroundMode = Godot.Environment.BGMode.Sky,
-            Sky = new Sky { SkyMaterial = _sky },
-            AmbientLightSource = Godot.Environment.AmbientSource.Sky,
-            AmbientLightEnergy = 0.9f,
+            // The colour of the ambient light is ours: taking it from a sky that changes all day would be costly.
+            Sky = _skyNode = new Sky { SkyMaterial = _sky, RadianceSize = Sky.RadianceSizeEnum.Size32, ProcessMode = Sky.ProcessModeEnum.Incremental },
+            AmbientLightSource = Godot.Environment.AmbientSource.Color,
             TonemapMode = Godot.Environment.ToneMapper.Filmic,
             FogEnabled = true,
             FogMode = Godot.Environment.FogModeEnum.Depth,
@@ -45,21 +48,24 @@ public sealed partial class Scenery : Node3D
             DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits, ShadowBlur = 1.2f,
         };
         AddChild(_sun);
+        // At night there has to be enough light to play.
+        _moon = new DirectionalLight3D { RotationDegrees = new Vector3(-55, 140, 0), LightColor = new Color("9db8e8"), ShadowEnabled = false };
+        AddChild(_moon);
         AddHorizon();
         AddDust();
         AddRain();
-        UpdateMood((float)_state.Grid.ReclaimedPercent / 100);
+        _mood = (float)_state.Grid.ReclaimedPercent / 100;
+        _wet = _state.Rain.Active ? 1 : 0;
+        UpdateLight(sky: true);
     }
 
     public override void _Process(double delta)
     {
-        var target = (float)_state.Grid.ReclaimedPercent / 100;
-        var wet = Mathf.MoveToward(_wet, _state.Rain.Active ? 1 : 0, (float)delta * 0.4f);
-        if (Math.Abs(target - _mood) > 0.002f || wet != _wet)
-        {
-            _wet = wet;
-            UpdateMood(Mathf.MoveToward(_mood, target, (float)delta * 0.05f));
-        }
+        _mood = Mathf.MoveToward(_mood, (float)_state.Grid.ReclaimedPercent / 100, (float)delta * 0.05f);
+        _wet = Mathf.MoveToward(_wet, _state.Rain.Active ? 1 : 0, (float)delta * 0.4f);
+        _skyWait -= delta;
+        UpdateLight(sky: _skyWait <= 0);
+        if (_skyWait <= 0) _skyWait = 0.25;
         _rain.Emitting = _state.Rain.Active;
 
         var wind = _state.Wind;
@@ -72,21 +78,45 @@ public sealed partial class Scenery : Node3D
         _rain.Position = Focus.Position + Vector3.Up * 24;
     }
 
-    private void UpdateMood(float mood)
+    /// <summary>Light of the hour, of the weather and of how much of the zone has recovered.</summary>
+    /// <param name="sky">Repainting the sky costs more than moving the lights, so it is done less often.</param>
+    private void UpdateLight(bool sky)
     {
-        _mood = mood;
+        var sun = _state.Config.Balance.Sun;
+        var hour = (float)_state.Hour;
+        // How far into the day: below 0 and above 1 the sun is under the horizon.
+        var day = (hour - (float)sun.Sunrise) / (float)(sun.Sunset - sun.Sunrise);
+        var height = Mathf.Sin(Mathf.Pi * Mathf.Clamp(day, 0, 1));
+        // 1 in full day, 0 at night, with a dawn and a dusk of about an hour and a half.
+        var light = Mathf.SmoothStep(0, 0.32f, height);
+        var warm = light * (1 - Mathf.SmoothStep(0.15f, 0.75f, height));
+
         // Most of the change happens early, so that it is noticed.
-        var t = Mathf.Sqrt(Mathf.Clamp(mood, 0, 1));
-        _sky.SkyTopColor = new Color("7c868a").Lerp(new Color("4f8fc4"), t);
-        _sky.SkyHorizonColor = new Color("b0aca0").Lerp(new Color("cfe2ea"), t);
-        _sky.GroundHorizonColor = _sky.SkyHorizonColor;
-        _sky.GroundBottomColor = new Color("6b675f");
-        _environment.FogLightColor = new Color("a29d90").Lerp(new Color("c3d6dc"), t);
-        _sun.LightColor = new Color("ffe9cf").Lerp(new Color("fff3da"), t);
-        _sun.LightEnergy = Mathf.Lerp(1.0f, 1.45f, t) * (1 - 0.45f * _wet);
+        var t = Mathf.Sqrt(Mathf.Clamp(_mood, 0, 1));
+        _sun.RotationDegrees = new Vector3(-Mathf.Lerp(9, 58, height), Mathf.Lerp(70, -110, Mathf.Clamp(day, 0, 1)), 0);
+        _sun.LightColor = new Color("ffe9cf").Lerp(new Color("fff3da"), t).Lerp(new Color("ff9d5c"), 0.75f * warm);
+        _sun.LightEnergy = Mathf.Lerp(1.05f, 1.45f, t) * (1 - 0.45f * _wet) * light;
+        _sun.Visible = light > 0.005f;
+        _moon.LightEnergy = 0.34f * (1 - light) * (1 - 0.3f * _wet);
+        _moon.Visible = light < 0.995f;
+
+        var ambient = new Color("a9aca6").Lerp(new Color("b3c6d2"), t).Lerp(new Color("d6a98a"), 0.45f * warm);
+        _environment.AmbientLightColor = new Color("5c74a3").Lerp(ambient, light);
+        _environment.AmbientLightEnergy = Mathf.Lerp(0.5f, 0.85f, light);
+
         // Sickly and dark while the rain falls.
-        _environment.FogLightColor = _environment.FogLightColor.Lerp(new Color("6f7a63"), 0.7f * _wet);
+        var fog = new Color("a29d90").Lerp(new Color("c3d6dc"), t).Lerp(new Color("d89a6e"), 0.5f * warm).Lerp(new Color("6f7a63"), 0.7f * _wet);
+        _environment.FogLightColor = new Color("151d2c").Lerp(fog, light);
         _environment.FogDepthBegin = Mathf.Lerp(120, 55, _wet);
+        // The windows stand out in the dark.
+        LowPoly.LightOnMaterial.EmissionEnergyMultiplier = Mathf.Lerp(2.6f, 1.2f, light);
+        if (!sky) return;
+        var top = new Color("7c868a").Lerp(new Color("4f8fc4"), t);
+        var horizon = new Color("b0aca0").Lerp(new Color("cfe2ea"), t).Lerp(new Color("f0a26a"), 0.7f * warm);
+        _sky.SkyTopColor = new Color("0b1220").Lerp(top, light);
+        _sky.SkyHorizonColor = new Color("1c2740").Lerp(horizon, light);
+        _sky.GroundHorizonColor = _sky.SkyHorizonColor;
+        _sky.GroundBottomColor = new Color("12151b").Lerp(new Color("6b675f"), light);
     }
 
     /// <summary>An invented plant and town. They do not reproduce any real place.</summary>

@@ -11,7 +11,7 @@ namespace ZonaCero.Sim.Saving;
 public sealed record SaveData
 {
     /// <summary>Raise it when the format changes, and add the conversion in <see cref="SaveSerializer"/>.</summary>
-    public const int CurrentFormat = 4;
+    public const int CurrentFormat = 5;
 
     public required int Format { get; init; }
     public required DateTime SavedAtUtc { get; init; }
@@ -35,6 +35,7 @@ public sealed record SaveData
 
     public required Dictionary<ResourceType, double> Resources { get; init; }
     public required List<BuildingData> Buildings { get; init; }
+    public required List<Cable> Cables { get; init; }
     public required List<ColonistData> Colonists { get; init; }
     public required int NextBuildingId { get; init; }
     public required int NextColonistId { get; init; }
@@ -81,8 +82,10 @@ public sealed record SaveData
             Hotspots = [.. g.Hotspots.Select(h => new HotspotData(h.Cell, h.InitialStrength, h.Strength))],
             Resources = Economy.Types.ToDictionary(t => t, s.Economy.Stock),
             Buildings = [.. s.Buildings.Select(b => new BuildingData(
-                b.Id, b.Def.Id, b.X, b.Y, b.BuiltSeconds, b.Enabled, b.OutputBlocked, new(b.Paid),
-                b.Recipe, b.Condition, b.RepairProgress, b.Opened))],
+                b.Id, b.Def.Id, b.X, b.Y, b.Width, b.Height, b.BuiltSeconds, b.Enabled, b.OutputBlocked, new(b.Paid),
+                b.Condition, b.RepairProgress, b.Opened, b.AcceptsPeople, b.AcceptsTrade,
+                [.. b.Furniture.Select(f => new FurnitureData(f.Id, f.Def.Id, f.X, f.Y, f.Turn, new(f.Paid), f.Enabled, f.OutputBlocked, f.Attended, f.Growth))]))],
+            Cables = [.. s.Cables],
             Colonists = [.. s.Colonists.Select(c => new ColonistData(
                 c.Id, c.Name, c.X, c.Y, c.Job, c.Target, [.. c.Path.Skip(c.PathStep)], c.Health, c.Hydration, c.Nutrition,
                 c.Protein, c.Rest, c.Radiation, c.Oxygen, c.Illness, c.Healing, c.TreatmentProgress, c.Convalescence,
@@ -149,13 +152,34 @@ public sealed record SaveData
         foreach (var b in Buildings)
         {
             if (!config.HasBuilding(b.Def)) throw new SaveException($"Unknown building '{b.Def}'.");
-            state.Buildings.Add(new Building
+            var building = new Building
             {
-                Id = b.Id, Def = config.Building(b.Def), X = b.X, Y = b.Y, Paid = new(b.Paid),
+                Id = b.Id, Def = config.Building(b.Def), X = b.X, Y = b.Y, Width = b.Width, Height = b.Height, Paid = new(b.Paid),
                 BuiltSeconds = b.BuiltSeconds, Enabled = b.Enabled, OutputBlocked = b.OutputBlocked,
-                Recipe = b.Recipe, Condition = b.Condition, RepairProgress = b.RepairProgress, Opened = b.Opened,
-            });
+                Condition = b.Condition, RepairProgress = b.RepairProgress, Opened = b.Opened,
+                AcceptsPeople = b.AcceptsPeople, AcceptsTrade = b.AcceptsTrade,
+            };
+            state.Buildings.Add(building);
+            // From before there was anything inside the buildings.
+            if (b.Furniture is null)
+            {
+                Interior.AddStarter(building, config);
+                // Buildings used to do everything they could: they keep a machine of each kind, as long as it fits.
+                foreach (var machine in config.Furniture.Where(f => f.Workers > 0 && f.Rooms.Contains(b.Def) && building.Furniture.All(x => x.Def != f)))
+                    if (Interior.FindSpot(building, machine) is { } spot) Interior.Add(building, machine, spot.X, spot.Y, spot.Turn, []);
+            }
+            else
+                foreach (var f in b.Furniture)
+                {
+                    if (!config.HasFurniture(f.Def)) throw new SaveException($"Unknown furniture '{f.Def}'.");
+                    building.Furniture.Add(new Furniture
+                    {
+                        Id = f.Id, Def = config.FurnitureOf(f.Def), X = f.X, Y = f.Y, Turn = f.Turn, Paid = new(f.Paid),
+                        Enabled = f.Enabled, OutputBlocked = f.OutputBlocked, Attended = f.Attended, Growth = f.Growth,
+                    });
+                }
         }
+        state.Cables.AddRange(Cables);
         foreach (var c in Colonists)
             state.Colonists.Add(new Colonist
             {
@@ -185,8 +209,12 @@ public sealed record SaveData
 public sealed record HotspotData(int Cell, double InitialStrength, double Strength);
 
 public sealed record BuildingData(
-    int Id, string Def, int X, int Y, double BuiltSeconds, bool Enabled, bool OutputBlocked,
-    Dictionary<ResourceType, double> Paid, int Recipe, double Condition, double RepairProgress, bool Opened);
+    int Id, string Def, int X, int Y, int Width, int Height, double BuiltSeconds, bool Enabled, bool OutputBlocked,
+    Dictionary<ResourceType, double> Paid, double Condition, double RepairProgress, bool Opened,
+    bool AcceptsPeople, bool AcceptsTrade, List<FurnitureData>? Furniture);
+
+public sealed record FurnitureData(
+    int Id, string Def, int X, int Y, int Turn, Dictionary<ResourceType, double> Paid, bool Enabled, bool OutputBlocked, bool Attended, double Growth);
 
 public sealed record RaidData(double NextIn, int Size, int[] Path, double Progress, bool Leaving);
 

@@ -2,7 +2,7 @@
 
 Juego de gestión de colonias con progresión incremental, para PC. Diriges una expedición que devuelve la vida a una zona contaminada.
 
-**Estado:** prototipo jugable del primer sector (fase 1 de 5), con tres dificultades, llegada en helicóptero, científicos especializados, minas, enfermedades, lluvia radiactiva, saqueadores y refuerzos.
+**Estado:** prototipo jugable del primer sector (fase 1 de 5), con tres dificultades, llegada en helicóptero, científicos especializados, interiores que se amueblan, sol, viento y cables, minas, enfermedades, lluvia radiactiva, saqueadores y refuerzos.
 
 ## Jugar desde el código
 

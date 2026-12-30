@@ -17,6 +17,7 @@ public enum Refusal
     GameOver,
     AlreadyOpened,
     NoLandingPad,
+    PadClosed,
     FlightComing,
     FlightCooldown,
     EmptyRequest,
@@ -25,6 +26,10 @@ public enum Refusal
     NoBeds,
     LowWater,
     LowFood,
+    WrongRoom,
+    DoesNotFit,
+    NoCableThere,
+    TooFar,
 }
 
 public readonly record struct CommandResult(

@@ -57,7 +57,7 @@ public class EconomyTests
         var before = sim.State.Economy.Capacity(ResourceType.Water);
         var tank = sim.Finished("water_tank", 3, 1);
         Assert.Equal(before + 80, sim.State.Economy.Capacity(ResourceType.Water));
-        Assert.Empty(tank.Produces);
+        Assert.Empty(tank.Stations);
         Assert.All(new[] { "well", "water_tank" }, id => Assert.NotEmpty(TestGame.Config.Building(id).Cost));
     }
 
@@ -72,7 +72,7 @@ public class EconomyTests
         sim.State.Economy.SetStock(ResourceType.Water, 0);
         sim.State.Economy.SetStock(ResourceType.Energy, 0);
         sim.Run(15);
-        // 16 available out of 20 requested.
+        // 16 kW available out of 20 requested.
         Assert.All(wells, y => Assert.Equal(BuildingStatus.LowPower, y.Status));
         Assert.All(wells, y => Assert.Equal(0.8, y.Efficiency, 2));
     }
@@ -82,6 +82,8 @@ public class EconomyTests
     {
         var sim = TestGame.Clean();
         var well = sim.Finished("well", 8, 1);
+        sim.State.Cables.Clear();
+        sim.State.OnBuildingsChanged();
         sim.Run(1);
         Assert.Equal(BuildingStatus.Disconnected, well.Status);
 

@@ -36,7 +36,10 @@ public partial class TranslationTests
         AssertTranslated(Keys<RadiationLevel>("LEVEL_"));
         AssertTranslated(Keys<RadiationLevel>("LEVEL_SHIFT_"));
         AssertTranslated(Keys<DoseSource>("SOURCE_"));
+        AssertTranslated(Keys<ResourceType>("UNIT_"));
+        AssertTranslated(Keys<Config.PowerSource>("BUILDING_SOURCE_"));
         AssertTranslated(Keys<BuildingStatus>("STATUS_"));
+        AssertTranslated(Keys<BuildingStatus>("SHORT_STATUS_"));
         AssertTranslated(Keys<AlertType>("ALERT_"));
         AssertTranslated(Keys<StabilityLevel>("STABILITY_"));
         AssertTranslated(Keys<Difficulty>("DIFFICULTY_").SelectMany(k => new[] { k, k + "_DESC" }));
@@ -48,7 +51,7 @@ public partial class TranslationTests
         AssertTranslated(Keys<JobType>("DOING_"));
         AssertTranslated(["JOB_Build", "JOB_Operate", "JOB_Repair", "PRIORITY_0", "PRIORITY_1", "PRIORITY_2", "PRIORITY_3"]);
         AssertTranslated(["CAUSE_thirst", "CAUSE_hunger"]);
-        AssertTranslated(TestGame.Config.Buildings.SelectMany(b => b.Recipes).Select(r => "RECIPE_" + r.Id));
+        AssertTranslated(TestGame.Config.Furniture.Select(f => "FURNITURE_" + f.Id).SelectMany(k => new[] { k, k + "_DESC" }));
         AssertTranslated(Keys<Role>("ROLE_").SelectMany(k => new[] { k, k + "_DESC" }));
         AssertTranslated(TestGame.Config.Buildings.Select(b => "CATEGORY_" + b.Category));
     }

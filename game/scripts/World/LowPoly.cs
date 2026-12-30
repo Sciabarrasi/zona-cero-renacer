@@ -88,6 +88,45 @@ public sealed class LowPoly
         return this;
     }
 
+    /// <summary>Square bar between two points.</summary>
+    public LowPoly Beam(Vector3 from, Vector3 to, float thickness, string color, bool light = false)
+    {
+        var before = _transform;
+        _transform = before * Along(from, to, 1).ScaledLocal(new Vector3(1, 1 / Math.Max(0.001f, from.DistanceTo(to)), 1));
+        Box(0, 0, 0, thickness, from.DistanceTo(to), thickness, color, light);
+        _transform = before;
+        return this;
+    }
+
+    /// <summary>Turns a mesh one metre tall into a bar between two points.</summary>
+    public static Transform3D Along(Vector3 from, Vector3 to, float thickness)
+    {
+        var way = to - from;
+        var length = Math.Max(0.001f, way.Length());
+        var up = way / length;
+        var side = (Mathf.Abs(up.Y) > 0.999f ? Vector3.Right : Vector3.Up.Cross(up)).Normalized();
+        return new Transform3D(new Basis(side * thickness, way, side.Cross(up) * thickness), from);
+    }
+
+    /// <summary>Upright solid with any convex outline. Points are (X, Z).</summary>
+    public LowPoly Slab(Vector2[] outline, float y, float height, string color, float topScale = 1)
+    {
+        Prism(outline, y, height, topScale, color, false);
+        return this;
+    }
+
+    /// <summary>Sides between two outlines with the same number of points.</summary>
+    public LowPoly Loft(Vector2[] low, float y, Vector2[] high, float top, string color)
+    {
+        var inside = new Vector3(0, (y + top) / 2, 0);
+        for (var i = 0; i < low.Length; i++)
+        {
+            var next = (i + 1) % low.Length;
+            Face(inside, color, false, new(low[i].X, y, low[i].Y), new(low[next].X, y, low[next].Y), new(high[next].X, top, high[next].Y), new(high[i].X, top, high[i].Y));
+        }
+        return this;
+    }
+
     /// <summary>Half sphere resting on <paramref name="y"/>.</summary>
     public LowPoly Dome(float x, float y, float z, float radius, string color, int sides = 10, int rings = 3, bool light = false, float squash = 1)
     {

@@ -1,6 +1,8 @@
+using ZonaCero.Sim.World;
+
 namespace ZonaCero.Sim.Colony;
 
-public enum AlertType { NoWater, LowWater, NoFood, LowFood, LowPower, WasteOverflow, WasteHigh, Raid, Ill, NoMedicine, HighRadiation, LowProtein, Rain, Broken, NoSpares, NoWeapons, NoBeds, Disconnected, NoWorkers }
+public enum AlertType { NoWater, LowWater, NoFood, LowFood, LowPower, NightReserve, WasteOverflow, WasteHigh, Raid, Ill, NoMedicine, HighRadiation, LowProtein, Rain, Broken, NoSpares, NoWeapons, NoBeds, Disconnected, NoWorkers }
 
 public readonly record struct Alert(AlertType Type, bool Critical, int Count = 0);
 
@@ -38,6 +40,7 @@ public static class AlertSystem
         if (state.Colonists.Count > state.Beds) alerts.Add(new Alert(AlertType.NoBeds, false, state.Colonists.Count - state.Beds));
         if (waste is > 0.8 and <= 1) alerts.Add(new Alert(AlertType.WasteHigh, false));
 
+        if (NightIsShort(state)) alerts.Add(new Alert(AlertType.NightReserve, false));
         CountStatus(AlertType.LowPower, BuildingStatus.LowPower, BuildingStatus.NoPower);
         CountStatus(AlertType.Disconnected, BuildingStatus.Disconnected);
         var idle = state.Buildings.Count(b => b.Status == BuildingStatus.NoWorkers && !b.Def.Mine);
@@ -53,6 +56,19 @@ public static class AlertSystem
             // At the reserve the machines have already stopped, and that keeps the stock still.
             else if (stock < perColonist * state.Colonists.Count * WarnMinutes && economy.Flows.PerMinute(type) < 0 || stock <= ProductionSystem.ReserveFor(state, type) * 1.1)
                 alerts.Add(new Alert(low, false));
+        }
+
+        /// Night is near or here, and at this rate the energy stored will not last until dawn.
+        static bool NightIsShort(GameState state)
+        {
+            var hours = Daylight.IsDay(state) ? Daylight.HoursLeft(state) : 0;
+            if (hours > 2 || !state.Buildings.Any(b => b.Completed && b.Def.PowerSource == Config.PowerSource.Sun)) return false;
+            var sun = state.Config.Balance.Sun;
+            var night = Daylight.IsDay(state) ? 24 - sun.Sunset + sun.Sunrise : Daylight.HoursLeft(state);
+            // The panels do not count; the turbines and the generators, with the wind there is now.
+            var others = state.Buildings.Where(b => b.Def.PowerSource != Config.PowerSource.Sun)
+                .Sum(b => b.Stations.Sum(s => s.Efficiency * s.Produces.GetValueOrDefault(ResourceType.Energy)));
+            return state.Economy.Stock(ResourceType.Energy) < (state.PowerDemand - others) * night;
         }
 
         void CountStatus(AlertType type, params BuildingStatus[] statuses)

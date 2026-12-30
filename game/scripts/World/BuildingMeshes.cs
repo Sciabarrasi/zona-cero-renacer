@@ -11,6 +11,12 @@ public sealed record BuildingShape(Mesh Body, Mesh? Roof);
 
 public enum SpotKind { Bed, Seat, Work, Patient }
 
+/// <summary>Way through a wall. Sides: 0 = +X, 1 = −X, 2 = +Z, 3 = −Z. The offset is along the wall, from its middle.</summary>
+public readonly record struct Door(int Side, float Offset, bool Outside);
+
+/// <summary>What a corridor finds on one of its sides.</summary>
+public enum Link { None, Corridor, Room, Pipe }
+
 /// <summary>Place inside a building for one person, in metres from its centre. Yaw in radians.</summary>
 public readonly record struct Spot(Vector3 Position, float Yaw, bool Lying = false);
 
@@ -27,37 +33,88 @@ public static class BuildingMeshes
     /// <summary>Height at which the walls are cut when the roofs are hidden.</summary>
     private const float Cut = 1.0f, Low = 0.2f, High = 2.9f, Thick = 0.22f;
 
+    /// <summary>Front door of whatever has not been placed yet.</summary>
+    private static readonly Door[] FrontDoor = [new(2, 0, true)];
+
+    private static readonly HashSet<string> Rooms =
+        ["canteen", "housing", "greenhouse", "workshop", "factory", "infirmary", "airlock", "laboratory", "security_center", "depot"];
+
     private static readonly Dictionary<string, BuildingShape> Cache = [];
     private static readonly Dictionary<string, Mesh> Ghosts = [];
 
-    public static BuildingShape For(BuildingDef def)
+    /// <summary>Whether it is walked into: it has walls with doors, and corridors open into it.</summary>
+    public static bool IsRoom(BuildingDef def) => Rooms.Contains(def.Id);
+
+    public static BuildingShape For(BuildingDef def) => For(def, def.Width, def.Height, FrontDoor);
+
+    public static BuildingShape For(BuildingDef def, int width, int height, IReadOnlyList<Door> doors)
     {
-        if (Cache.TryGetValue(def.Id, out var shape)) return shape;
-        if (LoadModel(def.Id) is { } model) return Cache[def.Id] = new BuildingShape(model, LoadModel(def.Id + "_roof"));
+        var key = $"{def.Id} {width} {height} {(IsRoom(def) ? string.Join(' ', doors.Select(d => $"{d.Side}{d.Offset}{d.Outside}")) : "")}";
+        if (Cache.TryGetValue(key, out var shape)) return shape;
+        if (LoadModel(def.Id) is { } model) return Cache[key] = new BuildingShape(model, LoadModel(def.Id + "_roof"));
         LowPoly body = new(), roof = new();
-        Generate(def, body, roof);
+        Generate(def, width, height, doors, body, roof);
         var top = roof.Build();
-        return Cache[def.Id] = new BuildingShape(body.Build(), top.GetSurfaceCount() > 0 ? top : null);
+        return Cache[key] = new BuildingShape(body.Build(), top.GetSurfaceCount() > 0 ? top : null);
     }
 
     /// <summary>Everything in one piece, for the preview.</summary>
-    public static Mesh Ghost(BuildingDef def)
+    public static Mesh Ghost(BuildingDef def, int width, int height)
     {
-        if (Ghosts.TryGetValue(def.Id, out var mesh)) return mesh;
-        if (LoadModel(def.Id) is { } model) return Ghosts[def.Id] = model;
+        var key = $"{def.Id} {width} {height}";
+        if (Ghosts.TryGetValue(key, out var mesh)) return mesh;
+        if (LoadModel(def.Id) is { } model) return Ghosts[key] = model;
         var all = new LowPoly();
-        if (def.Corridor) Tunnel(0, all, all); else Generate(def, all, all);
-        return Ghosts[def.Id] = all.Build();
+        if (def.Corridor) Tunnel([Link.None, Link.None, Link.None, Link.None], all, all); else Generate(def, width, height, FrontDoor, all, all);
+        if (def.Id == "wind_turbine")
+        {
+            TurbineHead(all.At(new Vector3(0, HubHeight, 0)));
+            TurbineBlades(all.At(new Vector3(0, HubHeight, HubReach)));
+        }
+        return Ghosts[key] = all.Build();
     }
 
-    /// <summary>Corridor piece with an arm towards each linked neighbour: 1 = +X, 2 = −X, 4 = +Z, 8 = −Z.</summary>
-    public static BuildingShape Corridor(int arms)
+    /// <summary>Corridor piece. The sides go in the same order as those of the doors.</summary>
+    public static BuildingShape Corridor(Link[] sides)
     {
-        var key = "corridor_" + arms;
+        var key = "corridor " + string.Join(' ', sides);
         if (Cache.TryGetValue(key, out var shape)) return shape;
         LowPoly body = new(), roof = new();
-        Tunnel(arms, body, roof);
+        Tunnel(sides, body, roof);
         return Cache[key] = new BuildingShape(body.Build(), roof.Build());
+    }
+
+    /// <summary>Height of the axis of a wind turbine.</summary>
+    public const float HubHeight = 8.6f;
+    /// <summary>From the tower to the blades.</summary>
+    public const float HubReach = 0.75f;
+
+    /// <summary>What turns to face the wind, and the blades, which turn on their own axis.</summary>
+    public static (Mesh Head, Mesh Blades) Turbine()
+    {
+        if (_turbine is { } done) return done;
+        LowPoly head = new(), blades = new();
+        TurbineHead(head);
+        TurbineBlades(blades);
+        _turbine = (head.Build(), blades.Build());
+        return _turbine.Value;
+    }
+
+    private static (Mesh, Mesh)? _turbine;
+
+    private static void TurbineHead(LowPoly head) =>
+        head.Box(0, -0.28f, -0.25f, 0.62f, 0.6f, 1.7f, White).Box(0, 0.32f, -0.55f, 0.4f, 0.12f, 0.7f, Orange).Box(0, 0.05f, -1.35f, 0.08f, 0.75f, 0.6f, Orange);
+
+    private static void TurbineBlades(LowPoly blades)
+    {
+        blades.Cylinder(0, -0.22f, 0, 0.26f, 0.44f, Orange, 6);
+        for (var i = 0; i < 3; i++)
+        {
+            var angle = Mathf.Tau * i / 3;
+            Vector3 way = new(Mathf.Sin(angle), Mathf.Cos(angle), 0), side = new(way.Y, -way.X, 0);
+            // Two crossed bars make a blade that is wide at its root and thin at its tip.
+            blades.Beam(way * 0.15f, way * 3.5f, 0.13f, White).Beam(way * 0.3f + side * 0.16f, way * 2.6f, 0.13f, White).Beam(way * 3.0f, way * 3.52f, 0.15f, Orange);
+        }
     }
 
     /// <summary>Where people stand, sit or lie in a building.</summary>
@@ -69,14 +126,6 @@ public static class BuildingMeshes
         [("shelter", SpotKind.Patient)] = [.. ShelterBunks().Skip(10).Select(b => Lying(b.X, b.Z, b.Yaw))],
         [("shelter", SpotKind.Seat)] = [.. Enumerable.Range(0, 5).Select(i => Mathf.Tau * i / 5)
             .Select(a => new Spot(new Vector3(Mathf.Sin(a) * 1.45f, Low, Mathf.Cos(a) * 1.45f), a + Mathf.Pi))],
-        [("housing", SpotKind.Bed)] = [.. HousingBeds().Select(b => Lying(b.X, b.Z, b.Yaw))],
-        [("infirmary", SpotKind.Patient)] = [.. InfirmaryBeds().Select(x => Lying(x, -0.9f, 0))],
-        [("canteen", SpotKind.Seat)] = [.. CanteenSeats().Select(s => new Spot(new Vector3(s.X, Low, s.Z), s.Yaw))],
-        [("greenhouse", SpotKind.Work)] = [Standing(1.2f, 0.6f, 90)],
-        [("workshop", SpotKind.Work)] = [Standing(-1.9f, 0.1f, 180), Standing(1.7f, 0.1f, 180)],
-        [("factory", SpotKind.Work)] = [Standing(-1.8f, 1.1f, 180), Standing(1.6f, 1.1f, 180)],
-        [("laboratory", SpotKind.Work)] = [Standing(0.6f, 0.5f, 180)],
-        [("security_center", SpotKind.Work)] = [Standing(-1.3f, -0.9f, 180), Standing(1.3f, -0.9f, 180)],
         [("scrapyard", SpotKind.Work)] = [Standing(0.4f, 0.4f, 30)],
         [("mine", SpotKind.Work)] = [Standing(-1.3f, -0.7f, 200), Standing(1.3f, -0.7f, 160), Standing(-1.5f, 0.9f, 270), Standing(1.5f, 0.9f, 90)],
     };
@@ -90,24 +139,7 @@ public static class BuildingMeshes
     private static IEnumerable<(float X, float Z, float Yaw)> ShelterBunks() => Enumerable.Range(0, 12)
         .Select(i => Mathf.Tau * (i + 0.5f) / 12).Select(a => (Mathf.Sin(a) * 3.35f, Mathf.Cos(a) * 3.35f, a + Mathf.Pi));
 
-    private static IEnumerable<(float X, float Z, float Yaw)> HousingBeds()
-    {
-        for (var i = -1; i <= 1; i++) { yield return (i * 2.4f, -2.4f, 0); yield return (i * 2.4f, 2.4f, Mathf.Pi); }
-    }
-
-    private static IEnumerable<float> InfirmaryBeds() => [-2.7f, -0.9f, 0.9f, 2.7f];
-
-    private static IEnumerable<(float X, float Z, float Yaw)> CanteenSeats()
-    {
-        for (var table = -1; table <= 1; table++)
-            foreach (var z in new[] { 0.1f, 1.9f })
-            {
-                yield return (table * 2.4f - 0.78f, z, Mathf.Pi / 2);
-                yield return (table * 2.4f + 0.78f, z, -Mathf.Pi / 2);
-            }
-    }
-
-    private static Mesh? LoadModel(string id)
+    public static Mesh? LoadModel(string id)
     {
         var path = $"res://models/{id}.glb";
         if (!ResourceLoader.Exists(path)) return null;
@@ -117,41 +149,182 @@ public static class BuildingMeshes
         return mesh;
     }
 
-    private static void Tunnel(int arms, LowPoly body, LowPoly roof)
+    /// <summary>
+    /// One cell of a tunnel. Each piece ends exactly where the next one begins and with the same section, so that a row of
+    /// them looks like a single tube. The outer corners are cut.
+    /// </summary>
+    private static void Tunnel(Link[] sides, LowPoly body, LowPoly roof)
     {
-        body.Box(0, 0, 0, 1.7f, 0.16f, 1.7f, Dark);
-        (int Bit, float X, float Z)[] sides = [(1, 1, 0), (2, -1, 0), (4, 0, 1), (8, 0, -1)];
-        foreach (var (bit, x, z) in sides)
+        const float half = 0.86f, thick = 0.12f, cut = 0.5f, low = 0.16f, sill = 0.72f, eaves = 1.8f, top = 2.02f;
+        Vector2[] ways = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
+        bool Open(int side) => sides[side] is Link.Corridor or Link.Room;
+        // The corridor goes a little into the wall of the building, which has a doorway there.
+        float Reach(int side) => sides[side] == Link.Room ? 1.32f : 1;
+
+        // Corners in order around the cell: +X+Z, −X+Z, −X−Z, +X−Z.
+        (int X, int Z)[] corners = [(0, 2), (1, 2), (1, 3), (0, 3)];
+        var outline = new List<Vector2>();
+        for (var i = 0; i < 4; i++)
         {
-            var alongX = x != 0;
-            if ((arms & bit) == 0)
+            var (sx, sz) = corners[i];
+            Vector2 x = ways[sx], z = ways[sz], corner = (x + z) * half;
+            if (Open(sx) || Open(sz)) { outline.Add(corner); continue; }
+            Vector2 onX = corner - z * cut, onZ = corner - x * cut;
+            outline.AddRange(i % 2 == 0 ? [onX, onZ] : new[] { onZ, onX });
+            Wall(onX, onZ, (x + z).Normalized());
+        }
+        Vector2[] core = [.. outline];
+        body.Slab(core, 0, low, Dark).Slab(Shrink(core, 0.8f), low, 0.015f, Floor);
+        roof.Slab(core, top, 0.13f, White).Slab(Shrink(core, 0.62f), top + 0.13f, 0.09f, Orange);
+
+        for (var side = 0; side < 4; side++)
+        {
+            var way = ways[side];
+            var across = new Vector2(way.Y, way.X).Abs();
+            if (Open(side))
             {
-                // Closed side: a wall with a window band on top.
-                body.Box(x * 0.78f, 0.16f, z * 0.78f, alongX ? 0.12f : 1.68f, 0.75f, alongX ? 1.68f : 0.12f, White);
-                roof.Glass().Box(x * 0.78f, 0.91f, z * 0.78f, alongX ? 0.06f : 1.6f, 1.05f, alongX ? 1.6f : 0.06f, Glass).Glass(false);
+                float reach = Reach(side), length = reach - half, middle = (reach + half) / 2;
+                Vector2 at = way * middle, size = way.Abs() * length;
+                body.Box(at.X, 0, at.Y, size.X + across.X * half * 2, low, size.Y + across.Y * half * 2, Dark);
+                body.Box(at.X, low, at.Y, size.X + across.X * half * 1.6f, 0.015f, size.Y + across.Y * half * 1.6f, Floor);
+                roof.Box(at.X, top, at.Y, size.X + across.X * half * 2, 0.13f, size.Y + across.Y * half * 2, White);
+                roof.Box(at.X, top + 0.13f, at.Y, size.X + across.X * half * 1.24f, 0.09f, size.Y + across.Y * half * 1.24f, Orange);
+                // Only what the strip on top of the middle leaves uncovered.
+                var gap = way * (half * 0.81f);
+                roof.Box(gap.X, top + 0.13f, gap.Y, way.Abs().X * half * 0.38f + across.X * half * 1.24f, 0.09f, way.Abs().Y * half * 0.38f + across.Y * half * 1.24f, Orange);
+                foreach (var hand in new[] { -1, 1 })
+                    Wall(way * (half - (Open(Beside(side, hand)) ? thick : 0)) + across * hand * half, way * reach + across * hand * half, across * hand);
                 continue;
             }
-            body.Box(x * 0.92f, 0, z * 0.92f, alongX ? 0.16f : 1.7f, 0.17f, alongX ? 1.7f : 0.16f, Orange);
+            Vector2 from = -across * half, to = across * half;
+            if (!Open(Beside(side, -1))) from += across * cut;
+            if (!Open(Beside(side, 1))) to -= across * cut;
+            Wall(way * half + from, way * half + to, way);
+            if (sides[side] != Link.Pipe) continue;
+            // Something that is not walked into: only the pipes go through.
+            var pipe = way * 1.15f;
+            body.Box(pipe.X, 0.3f, pipe.Y, way.Abs().X * 0.7f + across.X * 0.16f, 0.16f, way.Abs().Y * 0.7f + across.Y * 0.16f, Blue);
         }
-        foreach (var x in new[] { -0.78f, 0.78f })
-            foreach (var z in new[] { -0.78f, 0.78f })
-                roof.Box(x, 0.16f, z, 0.16f, 1.85f, 0.16f, Grey);
-        roof.Box(0, 1.98f, 0, 1.72f, 0.14f, 1.72f, White).Box(0, 2.12f, 0, 0.6f, 0.07f, 0.6f, Orange);
+
+        // The side on the positive or negative end of a wall.
+        static int Beside(int side, int hand) => side < 2 ? hand > 0 ? 2 : 3 : hand > 0 ? 0 : 1;
+        static Vector2[] Shrink(Vector2[] points, float by) => [.. points.Select(p => p * by)];
+
+        // Sill, window and eaves between two points of the outline, inwards from it.
+        void Wall(Vector2 a, Vector2 b, Vector2 outwards)
+        {
+            var length = a.DistanceTo(b);
+            if (length < 0.02f) return;
+            var at = (a + b) / 2 - outwards * thick / 2;
+            var yaw = Mathf.RadToDeg(Mathf.Atan2(outwards.X, outwards.Y));
+            body.At(new Vector3(at.X, 0, at.Y), yaw).Box(0, low, 0, length, sill - low, thick, White).Origin();
+            roof.At(new Vector3(at.X, 0, at.Y), yaw).Box(0, eaves, 0, length, top - eaves, thick, White).Glass().Box(0, sill, 0, length, eaves - sill, 0.04f, Glass).Glass(false).Origin();
+        }
     }
 
-    /// <summary>Floor, cut walls and, in the roof, the rest of the walls with a lit window band and the ceiling.</summary>
-    private static void Room(LowPoly body, LowPoly roof, float width, float depth, string wall, string top)
+    private const float DoorWidth = 1.3f, DoorHeight = 2.15f;
+
+    /// <summary>Walls of a room, leaving out the doorways.</summary>
+    private static void Walls(LowPoly s, float width, float depth, float y, float height, string color, IReadOnlyList<Door> doors, bool light = false)
+    {
+        for (var side = 0; side < 4; side++)
+        {
+            var alongX = side >= 2;
+            var length = alongX ? width : depth - 2 * Thick;
+            var at = ((alongX ? depth : width) - Thick) / 2 * (side % 2 == 0 ? 1 : -1);
+            var from = -length / 2;
+            foreach (var door in doors.Where(d => d.Side == side).OrderBy(d => d.Offset))
+            {
+                Piece(from, door.Offset - DoorWidth / 2);
+                from = Math.Max(from, door.Offset + DoorWidth / 2);
+            }
+            Piece(from, length / 2);
+
+            void Piece(float a, float b)
+            {
+                if (b - a < 0.01f) return;
+                if (alongX) s.Box((a + b) / 2, y, at, b - a, height, Thick, color, light);
+                else s.Box(at, y, (a + b) / 2, Thick, height, b - a, color, light);
+            }
+        }
+    }
+
+    /// <summary>Runs a drawing with the door at its origin and the outside towards +Z.</summary>
+    private static void At(LowPoly s, float width, float depth, Door door, Action draw)
+    {
+        var (position, yaw) = door.Side switch
+        {
+            0 => (new Vector3(width / 2, 0, door.Offset), 90f),
+            1 => (new Vector3(-width / 2, 0, door.Offset), -90f),
+            2 => (new Vector3(door.Offset, 0, depth / 2), 0f),
+            _ => (new Vector3(door.Offset, 0, -depth / 2), 180f),
+        };
+        s.At(position, yaw);
+        draw();
+        s.Origin();
+    }
+
+    /// <summary>Frame of each doorway and, if it leads outside, its two leaves, half open. The part above the cut goes with the roof.</summary>
+    private static void Doors(LowPoly body, LowPoly roof, float width, float depth, IReadOnlyList<Door> doors, string frame)
+    {
+        const float jamb = 0.16f, inside = Thick / 2 + 0.1f;
+        foreach (var door in doors)
+        {
+            var color = door.Outside ? frame : Grey;
+            At(body, width, depth, door, () =>
+            {
+                body.Box(0, Low, -inside, DoorWidth + 0.1f, 0.035f, Thick + 0.3f, door.Outside ? Yellow : Grey);
+                foreach (var x in new[] { -1, 1 })
+                {
+                    body.Box(x * (DoorWidth + jamb) / 2, Low, -inside, jamb, Cut - Low, Thick + 0.14f, color);
+                    if (door.Outside) body.Box(x * 0.44f, Low, -inside, 0.4f, Cut - Low, 0.08f, Dark);
+                }
+                if (door.Outside) body.Box(0, 0, 0.18f, DoorWidth + 0.3f, 0.1f, 0.5f, Grey);
+            });
+            At(roof, width, depth, door, () =>
+            {
+                foreach (var x in new[] { -1, 1 })
+                {
+                    roof.Box(x * (DoorWidth + jamb) / 2, Cut, -inside, jamb, DoorHeight - Cut, Thick + 0.14f, color);
+                    if (!door.Outside) continue;
+                    roof.Box(x * 0.44f, Cut, -inside, 0.4f, DoorHeight - Cut, 0.08f, Dark).Box(x * 0.44f, 1.35f, -inside + 0.05f, 0.2f, 0.45f, 0.02f, Glass, light: true);
+                }
+                if (!door.Outside) return;
+                roof.Box(0, DoorHeight, 0, DoorWidth + 2 * jamb + 0.2f, 0.16f, 0.75f, color).Box(0, DoorHeight - 0.09f, 0.1f, 0.5f, 0.09f, 0.16f, Glass, light: true);
+            });
+        }
+    }
+
+    /// <summary>Floor, cut walls with their doors and, in the roof, the rest of the walls with a lit window band and the ceiling.</summary>
+    private static void Room(LowPoly body, LowPoly roof, float width, float depth, string wall, string top, IReadOnlyList<Door> doors, string frame = Orange)
     {
         body.Box(0, 0, 0, width, Low, depth, Dark).Box(0, Low, 0, width - 0.5f, 0.02f, depth - 0.5f, Floor);
-        body.Walls(width - 0.2f, depth - 0.2f, Low, Cut - Low, Thick, wall);
-        roof.Walls(width - 0.2f, depth - 0.2f, Cut, High - Cut, Thick, wall);
-        roof.Walls(width - 0.14f, depth - 0.14f, 1.45f, 0.65f, Thick, Glass, light: true);
+        float w = width - 0.2f, d = depth - 0.2f;
+        Walls(body, w, d, Low, Cut - Low, wall, doors);
+        Walls(roof, w, d, Cut, DoorHeight - Cut, wall, doors);
+        Walls(roof, w + 0.06f, d + 0.06f, 1.45f, 0.6f, Glass, doors, light: true);
+        Walls(roof, w, d, DoorHeight, High - DoorHeight, wall, []);
         roof.Box(0, High, 0, width, 0.22f, depth, top);
         foreach (var x in new[] { -1, 1 })
             foreach (var z in new[] { -1, 1 })
-                roof.Box(x * (width / 2 - 0.2f), Cut, z * (depth / 2 - 0.2f), 0.45f, High - Cut, 0.45f, Grey);
-        // The doorway.
-        roof.Box(0, Low, depth / 2 - 0.05f, 1.5f, 2.1f, 0.35f, Orange).Box(0, 0.3f, depth / 2 + 0.13f, 0.95f, 1.8f, 0.05f, Dark);
+            {
+                body.Box(x * (width / 2 - 0.2f), Low, z * (depth / 2 - 0.2f), 0.4f, Cut - Low, 0.4f, Grey);
+                roof.Box(x * (width / 2 - 0.2f), Cut, z * (depth / 2 - 0.2f), 0.4f, High - Cut, 0.4f, Grey);
+            }
+        Doors(body, roof, width, depth, doors, frame);
+    }
+
+    private static Vector2[] CutCorners(float halfWidth, float halfDepth, float cut) =>
+    [
+        new(halfWidth, halfDepth - cut), new(halfWidth - cut, halfDepth), new(-halfWidth + cut, halfDepth), new(-halfWidth, halfDepth - cut),
+        new(-halfWidth, -halfDepth + cut), new(-halfWidth + cut, -halfDepth), new(halfWidth - cut, -halfDepth), new(halfWidth, -halfDepth + cut),
+    ];
+
+    /// <summary>How many repeated elements about that size fit, and where they go.</summary>
+    private static IEnumerable<float> Spread(float length, float each)
+    {
+        var count = Math.Max(1, Mathf.RoundToInt(length / each));
+        for (var i = 0; i < count; i++) yield return (i - (count - 1) / 2f) * length / count;
     }
 
     private static void Bed(LowPoly s, float x, float z, float yaw, string blanket)
@@ -161,9 +334,9 @@ public static class BuildingMeshes
     }
 
     /// <summary>Centred on its footprint. One cell is 2 × 2 metres.</summary>
-    private static void Generate(BuildingDef def, LowPoly s, LowPoly roof)
+    private static void Generate(BuildingDef def, int width, int height, IReadOnlyList<Door> doors, LowPoly s, LowPoly roof)
     {
-        float w = def.Width * Space.Cell - 0.3f, d = def.Height * Space.Cell - 0.3f;
+        float w = width * Space.Cell - 0.3f, d = height * Space.Cell - 0.3f;
         switch (def.Id)
         {
             case "shelter":
@@ -219,31 +392,30 @@ public static class BuildingMeshes
                 s.Dome(0, 3.25f, 0, 1.65f, White, 14, 3, squash: 0.45f).Box(1.45f, 0.25f, 1.0f, 0.5f, 0.9f, 0.5f, Grey).Box(0, 0.6f, 1.66f, 0.5f, 2.2f, 0.1f, Glass, light: true);
                 break;
             case "greenhouse":
-                s.Cylinder(0, 0, 0, 4.85f, Low, White, 18).Cylinder(0, Low, 0, 4.4f, 0.02f, Floor, 18).Ring(4.6f, Low, 0.6f, 0.25f, 18, White);
-                foreach (var x in new[] { -2.5f, 0f, 2.5f })
+                s.Box(0, 0, 0, w, Low, d, White).Box(0, Low, 0, w - 0.5f, 0.02f, d - 0.5f, Floor);
+                Walls(s, w - 0.2f, d - 0.2f, Low, Cut - Low, White, doors);
+                roof.Glass();
+                Walls(roof, w - 0.3f, d - 0.3f, Cut, DoorHeight - Cut, Glass, doors);
+                roof.Glass(false);
+                Walls(roof, w - 0.16f, d - 0.16f, DoorHeight, 0.2f, White, []);
+                Doors(s, roof, w, d, doors, Orange);
                 {
-                    var length = x == 0 ? 7.2f : 5.4f;
-                    s.Box(x, Low, 0, 1.35f, 0.4f, length, Wood).Box(x, 0.55f, 0, 1.15f, 0.08f, length - 0.2f, "5a4632");
-                    for (var i = 0; i < (x == 0 ? 8 : 6); i++)
+                    // A glass vault with cut corners: each ring is smaller than the previous one, and the ridge follows the long side.
+                    const int rings = 5;
+                    const float rise = 2.6f, foot = DoorHeight + 0.2f;
+                    float halfW = w / 2 - 0.15f, halfD = d / 2 - 0.15f, small = Math.Min(halfW, halfD);
+                    Vector2[] RingAt(float a) => CutCorners(halfW - small * (1 - Mathf.Cos(a)), halfD - small * (1 - Mathf.Cos(a)), small * 0.42f * Mathf.Cos(a));
+                    for (var i = 0; i < rings; i++)
                     {
-                        var z = (i + 0.5f) * 0.88f - (x == 0 ? 3.5f : 2.64f);
-                        s.Cylinder(x - 0.3f, 0.6f, z, 0.26f, 0.7f, i % 2 == 0 ? Green : "8ab857", 5, 0.2f).Cylinder(x + 0.3f, 0.6f, z + 0.2f, 0.24f, 0.55f, "7da648", 5, 0.3f);
-                        if (i % 3 == 0) s.Box(x + 0.3f, 1.05f, z + 0.2f, 0.16f, 0.16f, 0.16f, "d9553b");
+                        float a = Mathf.Pi / 2 * 0.86f * i / rings, b = Mathf.Pi / 2 * 0.86f * (i + 1) / rings;
+                        Vector2[] low = RingAt(a), high = RingAt(b);
+                        float y = foot + rise * Mathf.Sin(a), top = foot + rise * Mathf.Sin(b);
+                        roof.Glass().Loft(low, y, high, top, Glass).Glass(false);
+                        for (var j = 0; j < low.Length; j++) roof.Beam(new(low[j].X, y, low[j].Y), new(high[j].X, top, high[j].Y), 0.1f, White);
+                        if (i < rings - 1) continue;
+                        roof.Slab(high, top, 0.14f, White).Box(0, top + 0.14f, 0, 1.2f, 0.25f, 0.9f, Orange);
                     }
                 }
-                roof.Glass().Dome(0, 0.8f, 0, 4.6f, Glass, 18, 5, squash: 0.85f).Glass(false).Cylinder(0, 4.6f, 0, 0.75f, 0.3f, White, 9);
-                // Ribs, from the wall to the top.
-                for (var i = 0; i < 6; i++)
-                    for (var step = 0; step < 5; step++)
-                    {
-                        float a = Mathf.Pi / 2 * step / 5, b = Mathf.Pi / 2 * (step + 1) / 5;
-                        Vector2 from = new(Mathf.Cos(a) * 4.62f, Mathf.Sin(a) * 3.93f), to = new(Mathf.Cos(b) * 4.62f, Mathf.Sin(b) * 3.93f);
-                        var lean = Mathf.RadToDeg(Mathf.Atan2(to.X - from.X, to.Y - from.Y));
-                        var yaw = 60 * i + 10;
-                        var foot = new Vector3(0, 0.8f + from.Y, from.X).Rotated(Vector3.Up, Mathf.DegToRad(yaw));
-                        roof.At(foot, yaw, lean).Box(0, 0, 0, 0.12f, from.DistanceTo(to) + 0.03f, 0.12f, White).Origin();
-                    }
-                roof.Box(0, 0.1f, 4.6f, 1.7f, 2.2f, 0.9f, White).Box(0, 0.3f, 5.07f, 1.0f, 1.7f, 0.06f, Glass, light: true);
                 break;
             case "solar_panel":
                 s.Box(0, 0, 0, w, 0.15f, d, Dark);
@@ -256,6 +428,18 @@ public static class BuildingMeshes
                 }
                 s.Box(2.4f, 0.15f, 2.4f, 0.6f, 0.9f, 0.5f, White).Box(2.4f, 0.6f, 2.66f, 0.3f, 0.2f, 0.04f, Glass, light: true);
                 break;
+            case "wind_turbine":
+                s.Box(0, 0, 0, w, 0.2f, d, Dark).Cylinder(0, 0.2f, 0, 0.95f, 0.35f, Grey, 10, 0.8f).Cylinder(0, 0.5f, 0, 0.42f, HubHeight - 0.75f, White, 10, 0.5f).Cylinder(0, 3.4f, 0, 0.35f, 0.4f, Orange, 10, 0.95f);
+                s.Box(1.25f, 0.2f, 1.2f, 0.7f, 1.0f, 0.6f, Grey).Box(1.25f, 0.7f, 1.51f, 0.4f, 0.3f, 0.03f, Glass, light: true).Box(0.8f, 0.25f, 0.7f, 0.9f, 0.12f, 0.12f, Black).Box(0, 0.5f, 0.42f, 0.4f, 0.9f, 0.1f, Dark);
+                break;
+            case "energy_collector":
+                // Four accumulators around a mast; the gauge of the front is drawn apart, because it moves.
+                s.Box(0, 0, 0, w, 0.22f, d, Dark).Box(0, 0.22f, 0, 3.3f, 0.14f, 3.3f, Grey);
+                foreach (var (x, z) in Quarters(0.88f))
+                    s.Cylinder(x, 0.36f, z, 0.66f, 1.9f, White, 10).Cylinder(x, 0.6f, z, 0.69f, 0.22f, Yellow, 10).Cylinder(x, 1.75f, z, 0.69f, 0.22f, Yellow, 10).Cylinder(x, 2.26f, z, 0.4f, 0.22f, Dark, 8).Beam(new(x, 2.4f, z), new(0, 2.95f, 0), 0.09f, Orange);
+                s.Cylinder(0, 0.36f, 0, 0.24f, 2.5f, Dark, 8).Cylinder(0, 2.8f, 0, 0.42f, 0.3f, Orange, 8);
+                s.Box(0, 0.36f, 1.62f, 0.62f, 1.75f, 0.2f, Black);
+                break;
             case "scrapyard":
                 s.Box(0, 0, 0, w, 0.2f, d, Earth).Box(-2.1f, 0.2f, -2.1f, 2.9f, 2.4f, 2.9f, Rust).Box(-2.1f, 2.6f, -2.1f, 3.2f, 0.2f, 3.2f, Dark).Box(-2.1f, 1.2f, -0.62f, 1.6f, 0.6f, 0.06f, Glass, light: true);
                 s.At(new Vector3(2.0f, 0.2f, 1.6f), 25).Box(0, 0, 0, 2.0f, 1.0f, 1.5f, Grey).At(new Vector3(1.5f, 1.1f, 1.9f), 60, 12).Box(0, 0, 0, 1.6f, 0.6f, 0.9f, Rust);
@@ -264,43 +448,33 @@ public static class BuildingMeshes
                 s.Box(-0.5f, 3.4f, -0.1f, 0.07f, 1.9f, 0.07f, Dark).Cylinder(-0.5f, 3.1f, -0.1f, 0.45f, 0.3f, Dark, 8);
                 break;
             case "workshop":
-                Room(s, roof, w, d, White, Dark);
-                s.Box(-1.9f, Low, -1.1f, 2.4f, 0.85f, 1.0f, Wood).Box(-2.3f, 1.05f, -1.1f, 0.6f, 0.45f, 0.6f, Blue).Box(1.7f, Low, -1.1f, 2.4f, 0.85f, 1.0f, Grey).Box(1.9f, 1.05f, -1.1f, 0.8f, 0.3f, 0.6f, "cfd8e6");
-                s.Cylinder(2.6f, Low, -2.8f, 0.75f, 1.9f, Rust, 9).Box(2.6f, 0.5f, -2.08f, 0.6f, 0.5f, 0.08f, Orange, light: true);
-                s.Box(-2.9f, Low, 2.4f, 1.0f, 0.9f, 1.0f, "c9a06a").Box(-1.7f, Low, 2.7f, 0.9f, 0.6f, 0.9f, "efd9b4").Box(2.9f, Low, 2.4f, 1.0f, 1.2f, 1.6f, Dark);
-                for (var i = -1; i <= 1; i++) roof.At(new Vector3(i * 2.4f, High + 0.2f, 0), 90).Roof(0, 0, 0, 7.0f, 1.1f, 2.4f, Orange).Origin();
-                roof.Cylinder(2.7f, High, -2.8f, 0.35f, 3.0f, Grey, 8);
+                Room(s, roof, w, d, White, Dark, doors);
+                foreach (var x in Spread(w - 0.6f, 2.5f)) roof.At(new Vector3(x, High + 0.2f, 0), 90).Roof(0, 0, 0, d - 0.9f, 1.1f, 2.4f, Orange).Origin();
+                roof.Cylinder(w / 2 - 1.3f, High, -d / 2 + 1.3f, 0.35f, 3.0f, Grey, 8);
                 break;
             case "factory":
-                Room(s, roof, w, d, Grey, Dark);
-                s.Box(0, Low, 0, 7.6f, 0.75f, 1.1f, Dark).Box(0, 0.95f, 0, 7.6f, 0.05f, 0.9f, Blue);
-                for (var i = -3; i <= 3; i++) s.Box(i * 1.05f, 1.0f, 0, 0.42f, 0.32f, 0.42f, i % 2 == 0 ? "9fc4c9" : Orange);
-                s.Box(-3.6f, Low, -2.3f, 1.6f, 1.7f, 1.5f, Yellow).Box(-1.2f, Low, -2.5f, 1.8f, 1.2f, 1.1f, White).Box(1.4f, Low, -2.4f, 1.7f, 1.6f, 1.3f, Rust).Box(3.7f, Low, -2.4f, 1.2f, 1.0f, 1.2f, Blue);
-                s.Box(3.7f, Low, 2.5f, 1.3f, 0.8f, 1.1f, Wood).Box(-3.6f, Low, 2.5f, 1.3f, 1.1f, 1.1f, Wood);
-                for (var i = -1; i <= 1; i++) roof.Box(i * 3.0f, High + 0.2f, 0.6f, 1.9f, 0.5f, 4.2f, Glass, light: true).Box(i * 3.0f, High + 0.7f, 0.6f, 2.1f, 0.12f, 4.4f, Orange);
-                roof.Cylinder(-3.4f, High, -2.6f, 0.55f, 3.6f, White, 10, 0.8f).Cylinder(-3.4f, High + 2.6f, -2.6f, 0.52f, 0.5f, Orange, 10).Cylinder(-1.7f, High, -2.6f, 0.45f, 2.6f, White, 10, 0.8f);
+                Room(s, roof, w, d, Grey, Dark, doors);
+                foreach (var x in Spread(w - 1.6f, 3)) roof.Box(x, High + 0.2f, 0.7f, 1.9f, 0.5f, d - 3.2f, Glass, light: true).Box(x, High + 0.7f, 0.7f, 2.1f, 0.12f, d - 3.0f, Orange);
+                roof.Cylinder(-w / 2 + 1.4f, High, -d / 2 + 1.2f, 0.55f, 3.6f, White, 10, 0.8f).Cylinder(-w / 2 + 1.4f, High + 2.6f, -d / 2 + 1.2f, 0.52f, 0.5f, Orange, 10).Cylinder(-w / 2 + 3.0f, High, -d / 2 + 1.2f, 0.45f, 2.6f, White, 10, 0.8f);
                 break;
             case "canteen":
-                Room(s, roof, w, d, "e2d3b4", Rust);
-                for (var table = -1; table <= 1; table++) s.Box(table * 2.4f, Low, 1.0f, 0.75f, 0.72f, 3.3f, Wood).Box(table * 2.4f, 0.92f, 1.0f, 0.9f, 0.08f, 3.4f, White);
-                foreach (var seat in CanteenSeats()) s.Cylinder(seat.X, Low, seat.Z, 0.24f, 0.35f, Orange, 6);
-                s.Box(0, Low, -2.9f, 6.2f, 0.95f, 0.9f, Grey).Box(-1.8f, 1.15f, -2.9f, 0.8f, 0.4f, 0.6f, Dark).Cylinder(0.2f, 1.15f, -2.9f, 0.3f, 0.4f, White, 8).Cylinder(1.4f, 1.15f, -2.9f, 0.26f, 0.3f, Orange, 8);
-                roof.Roof(0, High + 0.2f, 0, w - 0.4f, 1.7f, d - 0.4f, Orange).Cylinder(2.4f, High, -2.2f, 0.32f, 2.3f, Grey, 7);
+                Room(s, roof, w, d, "e2d3b4", Rust, doors);
+                roof.Roof(0, High + 0.2f, 0, w - 0.4f, 1.7f, d - 0.4f, Orange).Cylinder(w / 2 - 2.2f, High, -d / 2 + 2.4f, 0.32f, 2.3f, Grey, 7);
                 break;
             case "housing":
-                Room(s, roof, w, d, White, Green);
-                foreach (var (i, b) in HousingBeds().Index()) Bed(s, b.X, b.Z, b.Yaw, i % 2 == 0 ? Blue : Orange);
-                foreach (var x in new[] { -1.2f, 1.2f }) s.Box(x, Low, -3.0f, 0.5f, 0.6f, 0.5f, Wood).Box(x, Low, 3.0f, 0.5f, 0.6f, 0.5f, Wood);
-                s.Box(0, Low, 0, 2.6f, 0.03f, 1.3f, Rust);
-                roof.Box(0, High + 0.2f, -0.6f, 4.8f, 1.9f, 4.4f, White).Box(0, High + 2.1f, -0.6f, 5.1f, 0.2f, 4.7f, Green).Walls(4.86f, 4.46f, High + 0.9f, 0.6f, 0.2f, Glass, light: true);
-                foreach (var x in new[] { -3f, 3f }) roof.Box(x, High + 0.2f, 2.6f, 1.0f, 0.4f, 1.6f, Wood).Cylinder(x, High + 0.6f, 2.6f, 0.45f, 0.7f, "7da648", 6, 0.4f);
+                Room(s, roof, w, d, White, Green, doors);
+                {
+                    float upW = w - 3, upD = d - 3.6f;
+                    roof.Box(0, High + 0.2f, -0.6f, upW, 1.9f, upD, White).Box(0, High + 2.1f, -0.6f, upW + 0.3f, 0.2f, upD + 0.3f, Green);
+                    roof.At(new Vector3(0, 0, -0.6f)).Walls(upW + 0.06f, upD + 0.06f, High + 0.9f, 0.6f, 0.2f, Glass, light: true).Origin();
+                }
+                foreach (var x in new[] { -w / 2 + 1.4f, w / 2 - 1.4f }) roof.Box(x, High + 0.2f, d / 2 - 1.2f, 1.6f, 0.4f, 1.0f, Wood).Cylinder(x, High + 0.6f, d / 2 - 1.2f, 0.45f, 0.7f, "7da648", 6, 0.4f);
                 break;
             case "infirmary":
-                Room(s, roof, w, d, White, White);
-                foreach (var x in InfirmaryBeds()) Bed(s, x, -0.9f, 0, Teal);
-                s.Box(-2.6f, Low, 2.0f, 1.8f, 1.0f, 0.7f, Glass).Box(0.2f, Low, 2.0f, 1.4f, 0.85f, 0.7f, Wood).Box(2.8f, Low, 2.0f, 1.0f, 1.4f, 0.7f, Teal);
+                Room(s, roof, w, d, White, White, doors);
                 roof.Box(0, High + 0.22f, 0, 2.6f, 0.12f, 0.85f, Teal).Box(0, High + 0.22f, 0, 0.85f, 0.13f, 2.6f, Teal);
-                roof.Box(0, 2.35f, d / 2 + 0.05f, 0.7f, 0.22f, 0.1f, Teal).Box(0, 2.11f, d / 2 + 0.05f, 0.22f, 0.7f, 0.11f, Teal);
+                foreach (var door in doors.Where(x => x.Outside))
+                    At(roof, w, d, door, () => roof.Box(0, 2.62f, 0.02f, 0.7f, 0.22f, 0.1f, Teal).Box(0, 2.38f, 0.02f, 0.22f, 0.7f, 0.11f, Teal));
                 break;
             case "supply_crate":
                 s.Box(0, 0, 0, 3.0f, 0.18f, 2.6f, Wood).Box(0, 0.18f, 0, 2.8f, 0.06f, 2.4f, Dark).Walls(2.9f, 2.5f, 0.18f, 1.75f, 0.16f, "66704e");
@@ -309,13 +483,20 @@ public static class BuildingMeshes
                 roof.Box(0, 1.93f, 0, 3.06f, 0.24f, 2.66f, "59633f").Box(-1.0f, 2.17f, 0, 0.24f, 0.05f, 2.7f, Dark).Box(1.0f, 2.17f, 0, 0.24f, 0.05f, 2.7f, Dark).Box(0, 2.17f, 0, 0.5f, 0.16f, 0.5f, Grey);
                 break;
             case "airlock":
-                Room(s, roof, w, d, White, Orange);
-                // Lockers, two benches and hanging suits.
-                s.Box(-2.0f, Low, -1.9f, 1.1f, 1.9f, 0.7f, Teal).Box(-0.7f, Low, -1.9f, 1.1f, 1.9f, 0.7f, Teal).Box(0.6f, Low, -1.9f, 1.1f, 1.9f, 0.7f, Teal);
-                s.Box(-2.1f, Low, 0.4f, 0.5f, 0.45f, 2.0f, Wood).Box(2.1f, Low, 0.9f, 0.5f, 0.45f, 1.6f, Wood);
-                foreach (var z in new[] { -1.9f, -1.3f, -0.7f }) s.Cylinder(2.1f, Low, z, 0.24f, 1.4f, Glass, 7).Cylinder(2.1f, 1.6f, z, 0.1f, 0.2f, Orange, 6);
-                roof.Box(0, 0.1f, d / 2 + 0.25f, 2.3f, 2.5f, 0.8f, Yellow).Box(0, 0.3f, d / 2 + 0.68f, 1.4f, 1.9f, 0.05f, Dark).Box(0, 2.35f, d / 2 + 0.68f, 0.5f, 0.18f, 0.06f, Glass, light: true);
-                roof.Cylinder(-1.5f, High + 0.2f, -1.2f, 0.5f, 0.7f, Grey, 8).Cylinder(1.5f, High + 0.2f, -1.2f, 0.5f, 0.7f, Grey, 8);
+                // Just the chamber: a decontamination arch over the grille, and suits on the walls without doors.
+                Room(s, roof, w, d, White, Orange, doors, Yellow);
+                s.Cylinder(0, Low, 0, 0.72f, 0.045f, Yellow, 16).Cylinder(0, Low, 0, 0.6f, 0.06f, Dark, 16);
+                for (var i = -2; i <= 2; i++) s.Box(i * 0.2f, Low + 0.06f, 0, 0.05f, 0.015f, 0.9f, Grey);
+                for (var side = 0; side < 4; side++)
+                    if (!doors.Any(x => x.Side == side))
+                        At(s, w, d, new Door(side, 0, false), () =>
+                        {
+                            s.Box(0, 0.45f, -0.6f, 1.9f, 0.07f, 0.36f, Wood).Box(-0.8f, Low, -0.6f, 0.08f, 0.26f, 0.3f, Dark).Box(0.8f, Low, -0.6f, 0.08f, 0.26f, 0.3f, Dark);
+                            foreach (var x in new[] { -0.6f, 0f, 0.6f }) s.Box(x, 0.6f, -0.45f, 0.34f, 0.62f, 0.14f, Orange).Box(x, 1.22f, -0.45f, 0.24f, 0.2f, 0.16f, White);
+                        });
+                foreach (var door in doors.Where(x => x.Outside))
+                    At(roof, w, d, door, () => roof.Box(0, DoorHeight + 0.16f, 0.05f, 1.9f, 0.4f, 0.55f, Yellow).Box(0, DoorHeight + 0.24f, 0.34f, 0.7f, 0.2f, 0.03f, Glass, light: true));
+                roof.Cylinder(0, High + 0.22f, 0, 0.75f, 0.3f, Grey, 10).Cylinder(0, High + 0.52f, 0, 0.5f, 0.18f, Orange, 10);
                 break;
             case "oxygen_pump":
                 s.Box(0, 0, 0, w, 0.25f, d, Dark);
@@ -326,30 +507,19 @@ public static class BuildingMeshes
                 s.Box(-0.8f, 0.25f, 1.3f, 2.3f, 0.2f, 1.0f, Yellow).Box(0.2f, 0.5f, 0.1f, 3.0f, 0.22f, 0.22f, Teal).Box(1.75f, 0.4f, 1.6f, 0.22f, 0.22f, 2.0f, Teal);
                 break;
             case "security_center":
-                Room(s, roof, w, d, "aab2a8", Dark);
-                s.Box(0, Low, -2.0f, 5.2f, 0.8f, 0.9f, Dark);
-                for (var i = -2; i <= 2; i++) s.Box(i * 1.0f, 1.05f, -2.2f, 0.85f, 0.6f, 0.1f, Black).Box(i * 1.0f, 1.12f, -2.14f, 0.72f, 0.45f, 0.03f, Glass, light: true);
-                // Rack with the weapons, lockers and a table with the map.
-                s.Box(-3.1f, Low, 1.2f, 0.4f, 1.6f, 2.6f, Wood);
-                for (var i = 0; i < 5; i++) s.Box(-2.86f, 0.5f, 0.3f + i * 0.45f, 0.1f, 1.15f, 0.12f, Black);
-                s.Box(3.0f, Low, 1.4f, 0.7f, 1.8f, 2.4f, Blue).Box(0.3f, Low, 1.4f, 1.8f, 0.75f, 1.2f, Wood).Box(0.3f, 0.96f, 1.4f, 1.5f, 0.03f, 0.9f, "cfd8e6");
-                // Watchtower.
-                roof.Box(-1.6f, High + 0.2f, -1.4f, 2.4f, 2.2f, 2.4f, "aab2a8").Box(-1.6f, High + 2.4f, -1.4f, 3.0f, 0.2f, 3.0f, Orange);
-                roof.Box(-1.6f, High + 1.1f, -0.16f, 1.7f, 0.7f, 0.06f, Glass, light: true).Box(-0.36f, High + 1.1f, -1.4f, 0.06f, 0.7f, 1.7f, Glass, light: true);
-                roof.Cylinder(2.2f, High + 0.2f, 1.6f, 0.07f, 3.4f, Dark, 5).Box(2.2f, High + 3.5f, 1.6f, 0.6f, 0.35f, 0.35f, Glass, light: true);
+                Room(s, roof, w, d, "aab2a8", Dark, doors);
+                {
+                    // Watchtower and searchlight.
+                    float x = -w / 2 + 2.3f, z = -d / 2 + 2.0f;
+                    roof.Box(x, High + 0.2f, z, 2.4f, 2.2f, 2.4f, "aab2a8").Box(x, High + 2.4f, z, 3.0f, 0.2f, 3.0f, Orange);
+                    roof.Box(x, High + 1.1f, z + 1.24f, 1.7f, 0.7f, 0.06f, Glass, light: true).Box(x + 1.24f, High + 1.1f, z, 0.06f, 0.7f, 1.7f, Glass, light: true);
+                }
+                roof.Cylinder(w / 2 - 1.7f, High + 0.2f, d / 2 - 1.8f, 0.07f, 3.4f, Dark, 5).Box(w / 2 - 1.7f, High + 3.5f, d / 2 - 1.8f, 0.6f, 0.35f, 0.35f, Glass, light: true);
                 break;
             case "laboratory":
-                Room(s, roof, w, d, White, Teal);
-                // Culture tanks with the meat growing inside, benches and a fridge.
-                for (var i = -1; i <= 1; i++)
-                {
-                    s.Cylinder(i * 1.7f, Low, -2.4f, 0.62f, 0.4f, Grey, 10).Cylinder(i * 1.7f, 0.75f, -2.4f, 0.34f, 0.75f, "c9635a", 7, 0.7f).Cylinder(i * 1.7f, 1.9f, -2.4f, 0.62f, 0.25f, Grey, 10);
-                    s.Glass().Cylinder(i * 1.7f, 0.6f, -2.4f, 0.56f, 1.3f, Glass, 10).Glass(false);
-                }
-                s.Box(0.6f, Low, -0.4f, 3.0f, 0.85f, 0.9f, White).Cylinder(0, 1.05f, -0.4f, 0.13f, 0.3f, Blue, 6, 0.5f).Cylinder(0.5f, 1.05f, -0.4f, 0.13f, 0.3f, Orange, 6, 0.5f).Box(1.4f, 1.05f, -0.4f, 0.4f, 0.45f, 0.4f, Dark);
-                s.Box(-2.9f, Low, 1.4f, 0.9f, 1.8f, 1.8f, "cfd8e6").Box(-2.42f, 1.0f, 1.4f, 0.05f, 0.5f, 0.08f, Dark).Box(2.7f, Low, 2.0f, 1.2f, 0.85f, 1.6f, Wood).Box(2.7f, 1.05f, 2.0f, 0.7f, 0.1f, 1.0f, "c9635a");
-                roof.Dome(1.3f, High + 0.2f, -0.8f, 1.7f, White, 12, 3, squash: 0.7f).Ring(1.75f, High + 0.2f, 0.45f, 0.1f, 12, Teal);
-                roof.Cylinder(-2.2f, High + 0.2f, 1.6f, 0.4f, 1.6f, Grey, 8).Cylinder(-1.1f, High + 0.2f, 1.6f, 0.4f, 1.2f, Grey, 8).Box(-1.6f, High + 0.2f, -1.6f, 1.6f, 0.7f, 1.3f, Blue);
+                Room(s, roof, w, d, White, Teal, doors);
+                roof.Dome(w / 2 - 2.7f, High + 0.2f, -0.8f, 1.7f, White, 12, 3, squash: 0.7f);
+                roof.Cylinder(-w / 2 + 1.7f, High + 0.2f, d / 2 - 1.8f, 0.4f, 1.6f, Grey, 8).Cylinder(-w / 2 + 2.8f, High + 0.2f, d / 2 - 1.8f, 0.4f, 1.2f, Grey, 8).Box(-w / 2 + 2.2f, High + 0.2f, -d / 2 + 1.8f, 1.6f, 0.7f, 1.3f, Blue);
                 break;
             case "landing_pad":
                 s.Box(0, 0, 0, w, 0.3f, d, "5a6062").Cylinder(0, 0.3f, 0, 4.3f, 0.05f, White, 28).Cylinder(0, 0.31f, 0, 3.95f, 0.05f, "4b5455", 28);
@@ -358,11 +528,9 @@ public static class BuildingMeshes
                 s.Cylinder(-4.4f, 0.3f, 0, 0.06f, 2.6f, Grey, 5).At(new Vector3(-4.0f, 2.7f, 0), 0, 0, -90).Cylinder(0, -0.4f, 0, 0.3f, 1.3f, Orange, 7, 0.45f).Origin();
                 break;
             case "depot":
-                Room(s, roof, w, d, Blue, Orange);
-                foreach (var z in new[] { -1.7f, 1.7f })
-                    for (var i = -1; i <= 1; i++)
-                        s.Box(i * 1.6f, Low, z, 1.2f, 0.8f + 0.25f * ((i + 4) % 3), 1.1f, i == 0 ? Yellow : i < 0 ? "c9a06a" : Grey);
-                s.Box(0.3f, Low, 0, 1.0f, 0.5f, 0.9f, "efd9b4");
+                Room(s, roof, w, d, Blue, Orange, doors);
+                // The doors may be in the middle of any side, so the shelves are in the corners.
+                foreach (var (x, z) in Quarters(1.6f)) s.Box(x, Low, z, 1.2f, x < 0 ? 1.0f : 0.75f, 1.1f, x * z > 0 ? Yellow : "c9a06a").Box(x, x < 0 ? 1.2f : 0.95f, z, 0.7f, 0.3f, 0.7f, x * z > 0 ? Grey : "efd9b4");
                 roof.Cylinder(-1.4f, High + 0.2f, 0, 0.5f, 0.5f, Grey, 8).Cylinder(1.4f, High + 0.2f, 0, 0.5f, 0.5f, Grey, 8);
                 break;
             case "pine":
