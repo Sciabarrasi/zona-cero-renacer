@@ -10,13 +10,20 @@ public sealed partial class ToolBar : VBoxContainer
     {
         ["corridor"] = "corridor", ["waste_store"] = "waste", ["compactor"] = "press", ["well"] = "water", ["greenhouse"] = "food",
         ["solar_panel"] = "sun", ["scrapyard"] = "scrap", ["workshop"] = "gear", ["housing"] = "home", ["depot"] = "store",
-        ["pine"] = "tree", ["berm"] = "berm",
+        ["pine"] = "tree", ["berm"] = "berm", ["water_tank"] = "tank", ["canteen"] = "canteen", ["factory"] = "factory", ["infirmary"] = "infirmary",
+        ["airlock"] = "airlock", ["oxygen_pump"] = "oxygen", ["security_center"] = "shield", ["laboratory"] = "lab", ["landing_pad"] = "helicopter",
     };
 
+    /// <summary>Sections of the building menu.</summary>
+    private static readonly (string Id, string Icon)[] Categories =
+        [("utilities", "energy"), ("common", "home"), ("extraction", "scrap"), ("terrain", "tree")];
+
     private readonly Dictionary<Tool, Button> _tools = [];
+    private readonly Dictionary<string, (Button Tab, Control Cards)> _sections = [];
     private readonly List<(BuildingDef Def, Button Button, Dictionary<Sim.ResourceType, Label> Cost)> _cards = [];
     private GameSession _session = null!;
-    private Button _heat = null!, _colony = null!;
+    private string _section = Categories[0].Id;
+    private Button _heat = null!, _colony = null!, _roofs = null!;
     private PanelContainer _menu = null!, _legend = null!;
 
     public bool MenuOpen { get => _menu.Visible; set { _menu.Visible = value; Refresh(); } }
@@ -31,25 +38,35 @@ public sealed partial class ToolBar : VBoxContainer
         _menu = Make.Panel().Into(this);
         _menu.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         _menu.Visible = false;
-        var grid = new GridContainer { Columns = 6 }.Into(_menu);
-        grid.AddThemeConstantOverride("h_separation", 6);
-        grid.AddThemeConstantOverride("v_separation", 6);
-        foreach (var def in session.Sim.State.Config.Buildings.Where(b => b.Buildable)) AddCard(grid, def);
+        var menu = new VBoxContainer().Into(_menu);
+        menu.AddThemeConstantOverride("separation", 8);
+        var tabs = new HBoxContainer().Into(menu);
+        foreach (var (id, icon) in Categories)
+        {
+            var tab = Make.Button(Text.T("CATEGORY_" + id), () => { _section = id; Refresh(); }, icon, Text.T("CATEGORY_" + id + "_HINT")).Into(tabs);
+            tab.ToggleMode = true;
+            tab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var grid = new GridContainer { Columns = 5 }.Into(menu);
+            grid.AddThemeConstantOverride("h_separation", 6);
+            grid.AddThemeConstantOverride("v_separation", 6);
+            foreach (var def in session.Sim.State.Config.Buildings.Where(b => b.Buildable && b.Category == id)) AddCard(grid, def);
+            _sections[id] = (tab, grid);
+        }
 
         // The empty space on the right leaves room for the speed controls on narrow screens.
         var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore }.Into(this);
         var panel = Make.Panel().Into(row);
-        new Control { CustomMinimumSize = new Vector2(170, 0), MouseFilter = MouseFilterEnum.Ignore }.Into(row);
+        new Control { CustomMinimumSize = new Vector2(232, 0), MouseFilter = MouseFilterEnum.Ignore }.Into(row);
         panel.AddThemeStyleboxOverride("panel", ThemeFactory.Box(ThemeFactory.Panel, 10, ThemeFactory.Line, 1, 8, 7));
         var bar = new HBoxContainer().Into(panel);
         AddTool(bar, Tool.Select, "select", "TOOL_SELECT", () => session.Tools.Use(Tool.Select));
         AddTool(bar, Tool.Measure, "geiger", "TOOL_MEASURE", () => session.Tools.Use(Tool.Measure));
         AddTool(bar, Tool.Clean, "clean", "TOOL_CLEAN", () => session.Tools.Use(Tool.Clean));
-        AddTool(bar, Tool.Mark, "mark", "TOOL_MARK", () => session.Tools.Use(Tool.Mark));
         AddTool(bar, Tool.Build, "build", "TOOL_BUILD", () => MenuOpen = !MenuOpen);
         AddTool(bar, Tool.Demolish, "demolish", "TOOL_DEMOLISH", () => session.Tools.Use(Tool.Demolish));
         new VSeparator().Into(bar);
         _heat = AddButton(bar, "heat", "TOOL_HEAT", session.ToggleHeatMap);
+        _roofs = AddButton(bar, "roof", "TOOL_ROOFS", session.ToggleRoofs);
         _colony = AddButton(bar, "colony", "TOOL_COLONY", () => session.Hud.ToggleColony());
         session.Tools.Changed += Refresh;
     }
@@ -62,7 +79,13 @@ public sealed partial class ToolBar : VBoxContainer
         _heat.SetPressedNoSignal(_session.Terrain.HeatMap);
         _colony.SetPressedNoSignal(_session.Hud.ColonyOpen);
         _legend.Visible = _session.Terrain.HeatMap;
+        _roofs.SetPressedNoSignal(_session.BuildingsView.RoofsHidden);
         if (!MenuOpen) return;
+        foreach (var (id, (tab, cards)) in _sections)
+        {
+            tab.SetPressedNoSignal(id == _section);
+            cards.Visible = id == _section;
+        }
         foreach (var (def, button, cost) in _cards)
         {
             var price = _session.Sim.CostOf(def);
@@ -97,7 +120,7 @@ public sealed partial class ToolBar : VBoxContainer
             Refresh();
         }).Into(grid);
         button.ToggleMode = true;
-        button.CustomMinimumSize = new Vector2(180, 62);
+        button.CustomMinimumSize = new Vector2(200, 62);
         button.TooltipText = Describe(def);
         var line = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }.Into(button);
         line.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, 7);
@@ -124,7 +147,15 @@ public sealed partial class ToolBar : VBoxContainer
         if (def.Produces.Count > 0) lines.Add($"{Text.T("BUILDING_PRODUCES")}: {Rates(def.Produces)}");
         if (def.Consumes.Count > 0) lines.Add($"{Text.T("BUILDING_CONSUMES")}: {Rates(def.Consumes)}");
         if (def.Storage.Count > 0) lines.Add($"{Text.T("BUILDING_STORES")}: {ToolController.CostText(def.Storage)}");
-        if (def.Workers > 0) lines.Add(Text.T("BUILDING_NEEDS_WORKERS", def.Workers));
+        foreach (var recipe in def.Recipes)
+            lines.Add($"• {Text.T("RECIPE", Text.T("RECIPE_" + recipe.Id), Rates(recipe.Consumes), Rates(recipe.Produces), Text.T("ROLE_" + recipe.Role))}");
+        if (def.Workers > 0) lines.Add(Text.T("BUILDING_NEEDS_WORKERS", def.Workers, def.Recipes.Count > 0 ? "" : $" ({Text.T("ROLE_" + def.Role)})"));
+        if (def.Seats > 0) lines.Add(Text.T("BUILDING_SEATS", def.Seats));
+        if (def.Patients > 0) lines.Add(Text.T("BUILDING_PATIENTS", def.Patients));
+        if (def.OxygenFor > 0) lines.Add(Text.T("BUILDING_OXYGEN", Text.Number(def.OxygenFor)));
+        if (def.RefillSpeed > 1) lines.Add(Text.T("BUILDING_REFILL", Text.Number(def.RefillSpeed)));
+        if (def.Electrical) lines.Add(Text.T("BUILDING_ELECTRICAL"));
+        lines.Add(Text.T("BUILDING_SIZE", def.Width, def.Height));
         if (def.Beds > 0) lines.Add(Text.T("BUILDING_BEDS", def.Beds));
         if (def.WasteEmission > 0) lines.Add(Text.T("BUILDING_EMITS", Text.Number(def.WasteEmission)));
         if (def.Fixation > 0) lines.Add(Text.T("BUILDING_FIXATION", Text.Number(def.FixationRadius)));

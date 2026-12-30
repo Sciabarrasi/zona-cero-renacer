@@ -72,5 +72,5 @@ public static class DustSystem
         return Math.Min(config.MaxFixation, 1 - (1 - plants) * (1 - state.Grid.FixationField[cell]));
     }
 
-    private static bool IsSealed(GameState state, int cell) => state.BuildingAt(cell) is { Def.Seals: true };
+    private static bool IsSealed(GameState state, int cell) => state.Grid.Rock[cell] || state.BuildingAt(cell) is { Def.Seals: true };
 }

@@ -7,7 +7,7 @@ using ZonaCero.Sim.World;
 
 namespace ZonaCero.Game;
 
-public enum Tool { Select, Measure, Clean, Mark, Build, Demolish }
+public enum Tool { Select, Measure, Clean, Build, Demolish }
 
 /// <summary>Line shown next to the pointer. Bad = the action is not possible.</summary>
 public readonly record struct Tip(string Text, bool Bad);
@@ -19,7 +19,6 @@ public sealed partial class ToolController : Node3D
 
     private GameSession _session = null!;
     private Vector2I? _dragStart;
-    private bool _cleaning;
 
     public Tool Current { get; private set; }
     public BuildingDef? Blueprint { get; private set; }
@@ -37,7 +36,6 @@ public sealed partial class ToolController : Node3D
         Current = tool;
         Blueprint = blueprint;
         _dragStart = null;
-        _cleaning = false;
         Changed?.Invoke();
     }
 
@@ -57,9 +55,6 @@ public sealed partial class ToolController : Node3D
     public override void _Process(double delta)
     {
         Hovered = CellUnderMouse(out var point);
-        if (_cleaning && !Input.IsMouseButtonPressed(MouseButton.Left)) _cleaning = false;
-        if (_cleaning && Hovered is { } cell && !_session.Paused && Sim.CleanManually(cell.X, cell.Y).Ok)
-            _session.OnTerrainTouched(cell);
         ShowPreview(point);
     }
 
@@ -71,13 +66,7 @@ public sealed partial class ToolController : Node3D
             case Tool.Select:
                 _session.SelectAt(cell, MousePoint());
                 break;
-            case Tool.Measure:
-                if (Sim.Measure(cell.X, cell.Y).Ok) _session.OnTerrainTouched(cell);
-                break;
-            case Tool.Clean:
-                _cleaning = true;
-                break;
-            case Tool.Mark:
+            case Tool.Measure or Tool.Clean:
                 _dragStart = cell;
                 break;
             case Tool.Build when Blueprint is { DragPlace: true }:
@@ -98,11 +87,15 @@ public sealed partial class ToolController : Node3D
 
     private void Release()
     {
-        _cleaning = false;
         if (_dragStart is not { } start) return;
         _dragStart = null;
         if (Hovered is not { } end) return;
-        if (Current == Tool.Mark)
+        if (Current == Tool.Measure)
+        {
+            Sim.OrderSurvey(start.X, start.Y, end.X, end.Y, !Input.IsKeyPressed(Key.Shift));
+            _session.OnTerrainTouched(end);
+        }
+        else if (Current == Tool.Clean)
         {
             Sim.MarkForCleaning(start.X, start.Y, end.X, end.Y, !Input.IsKeyPressed(Key.Shift));
             _session.OnTerrainTouched(end);
@@ -118,7 +111,7 @@ public sealed partial class ToolController : Node3D
     {
         Tips.Clear();
         var terrain = _session.Terrain;
-        terrain.GridLines = Current is Tool.Build or Tool.Mark;
+        terrain.GridLines = Current is Tool.Build or Tool.Clean;
         var ghosts = new List<(int, int, bool)>();
 
         if (Hovered is not { } cell)
@@ -134,23 +127,15 @@ public sealed partial class ToolController : Node3D
         switch (Current)
         {
             case Tool.Measure:
-                var radius = Sim.State.Config.Balance.Tools.MeasureRadius;
-                rect = new Rect2I(cell - Vector2I.One * radius, Vector2I.One * (2 * radius + 1));
+                rect = Blocks(_dragStart ?? cell, cell);
                 color = Blue;
-                Tips.Add(new(Text.T("MEASURE_TIP"), false));
+                AddOrder("MEASURE_TIP", "UNMEASURE_TIP", Role.Dosimetrist);
                 AddDose(index);
                 break;
             case Tool.Clean:
-                AddDose(index);
-                var check = Sim.CanClean(cell.X, cell.Y);
-                color = check.Ok ? Good : Bad;
-                Tips.Add(_session.Paused && check.Ok ? new(Text.T("PLACE_PAUSED"), true)
-                    : new(check.Ok ? Text.T("CLEAN_TIP") : Reason(check), !check.Ok));
-                break;
-            case Tool.Mark:
                 rect = Between(_dragStart ?? cell, cell);
-                color = Blue;
-                Tips.Add(new(Text.T(Input.IsKeyPressed(Key.Shift) ? "UNMARK_TIP" : "MARK_TIP"), false));
+                color = Good;
+                AddOrder("CLEAN_TIP", "UNCLEAN_TIP", Role.Decontaminator);
                 AddDose(index);
                 break;
             case Tool.Demolish:
@@ -158,16 +143,16 @@ public sealed partial class ToolController : Node3D
                 if (Sim.State.BuildingAt(index) is { } building)
                 {
                     rect = new Rect2I(building.X, building.Y, building.Def.Width, building.Def.Height);
-                    Tips.Add(building.Def.Demolishable
-                        ? new(Text.T("DEMOLISH_TIP", Text.BuildingName(building.Def.Id)), false)
-                        : new(Text.T("REASON_NotDemolishable"), true));
+                    Tips.Add(!building.Def.Demolishable || building.Def is { Crate: true } && !building.Opened ? new(Text.T("REASON_NotDemolishable"), true)
+                        : building.Def.Crate && !Sim.CanRecycleCrate(building) ? new(Text.T("REASON_StillNeeded"), true)
+                        : new(Text.T("DEMOLISH_TIP", Text.BuildingName(building.Def.Id)), false));
                 }
                 break;
             case Tool.Build when Blueprint is { } def:
                 (rect, color) = PreviewBuilding(def, cell, ghosts);
                 break;
             default:
-                if (_session.ColonistsView.At(point) is { } colonist) Tips.Add(new(colonist.Name, false));
+                if (_session.ColonistsView.At(point) is { } colonist) Tips.Add(new($"{colonist.Name} · {Text.T("ROLE_" + colonist.Role)}", false));
                 else if (Sim.State.BuildingAt(index) is { } b)
                 {
                     rect = new Rect2I(b.X, b.Y, b.Def.Width, b.Def.Height);
@@ -223,6 +208,8 @@ public sealed partial class ToolController : Node3D
 
     private bool TouchesNetwork(BuildingDef def, int x, int y)
     {
+        // The first one is already a base.
+        if (!Sim.State.Buildings.Any(b => b.Def.NeedsConnection)) return true;
         for (var cy = y - 1; cy <= y + def.Height; cy++)
             for (var cx = x - 1; cx <= x + def.Width; cx++)
             {
@@ -234,8 +221,27 @@ public sealed partial class ToolController : Node3D
         return false;
     }
 
+    /// <summary>What dragging does, and who will do the work.</summary>
+    private void AddOrder(string order, string withdraw, Role role)
+    {
+        Tips.Add(new(Text.T(Input.IsKeyPressed(Key.Shift) ? withdraw : order), false));
+        var workers = Sim.State.Colonists.Count(c => c.Role == role);
+        Tips.Add(new($"{Text.T("ROLE_" + role)}: {workers}", workers == 0));
+    }
+
+    /// <summary>The rectangle of whole blocks that a survey would cover.</summary>
+    private Rect2I Blocks(Vector2I a, Vector2I b)
+    {
+        var size = Sim.State.Config.Balance.Survey.BlockCells;
+        var r = Between(a, b);
+        var first = r.Position / size * size;
+        var last = (r.End - Vector2I.One) / size * size + Vector2I.One * size;
+        return new Rect2I(first, last.Min(new Vector2I(Grid.Width, Grid.Height)) - first);
+    }
+
     private void AddDose(int cell)
     {
+        if (Grid.Rock[cell]) { Tips.Add(new(Text.T("CELL_ROCK"), false)); return; }
         if (!Grid.Measured[cell]) Tips.Add(new(Text.T("LEVEL_UNKNOWN"), false));
         else Tips.Add(new($"{Text.Dose(Grid.Dose[cell])} · {Text.T("LEVEL_" + LevelOf(Grid.Dose[cell]))}", false));
     }

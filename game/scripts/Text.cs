@@ -37,6 +37,9 @@ public static class Text
     public static string Dose(double value) => T("DOSE_VALUE", value < 0.05 ? "0" : Number(value, value < 1 ? 2 : 1));
     public static string Whole(double value) => Math.Floor(value + 1e-6).ToString("0", CultureInfo.InvariantCulture);
 
+    /// <summary>In steps of ten minutes: faster than that nobody can read it.</summary>
+    public static string HourOfDay(double hour) => $"{(int)hour:00}:{(int)(hour % 1 * 6) * 10:00}";
+
     public static string Clock(double seconds)
     {
         var span = TimeSpan.FromSeconds(seconds);

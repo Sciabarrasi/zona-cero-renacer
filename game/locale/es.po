@@ -37,10 +37,7 @@ msgid "MENU_SLOT_DAMAGED"
 msgstr "Archivo dañado, no se puede cargar"
 
 msgid "MENU_SLOT_INFO"
-msgstr "Zona recuperada: {0} %\nColonos: {1}   Tiempo: {2}\n{3}"
-
-msgid "MENU_GEIGER_VOLUME"
-msgstr "Volumen del Geiger"
+msgstr "Zona recuperada: {0} %\nCientíficos: {1}   Tiempo: {2}\nDificultad: {4}\n{3}"
 
 msgid "MENU_MASTER_VOLUME"
 msgstr "Volumen general"
@@ -73,7 +70,7 @@ msgid "PAUSE_CONTROLS"
 msgstr "Controles"
 
 msgid "CONTROLS_TEXT"
-msgstr "WASD o flechas: mover la cámara\nQ y E, o botón derecho y arrastrar: girar\nRueda: acercar y alejar\nBotón central y arrastrar: desplazar\n\nG: medir   L: limpiar   M: marcar zona\nB: construir   X: demoler   H: mapa de calor\nC: colonia   Espacio: pausa   1, 2, 3: velocidad\nF5: guardar   F11: pantalla completa\nEsc o clic derecho: soltar la herramienta"
+msgstr "WASD o flechas: mover la cámara\nQ y E, o botón derecho y arrastrar: girar\nRueda: acercar y alejar\nBotón central y arrastrar: desplazar\n\nTab: ver el interior de los edificios\nG: pedir medición   L: pedir limpieza\nB: construir   X: demoler   H: mapa de calor\nC: colonia   Espacio: pausa   1, 2, 3: velocidad\nF5: guardar   F11: pantalla completa\nEsc o clic derecho: soltar la herramienta"
 
 msgid "SAVED"
 msgstr "Partida guardada"
@@ -93,35 +90,20 @@ msgstr "No queda nadie en el puesto avanzado.\nLa Zona recuperó un {0} % de su 
 msgid "GAMEOVER_MENU"
 msgstr "Volver al menú"
 
-msgid "RECLAIMED"
-msgstr "Zona recuperada: {0} %"
-
 msgid "RECLAIMED_HINT"
-msgstr "Celdas con el suelo limpio.\nUna celda se pierde si el polvo la vuelve a ensuciar."
+msgstr "Zona recuperada: celdas con el suelo limpio.\nUna celda se pierde si el polvo la vuelve a ensuciar."
 
 msgid "POPULATION"
-msgstr "Colonos"
+msgstr "Científicos"
 
 msgid "POPULATION_HINT"
-msgstr "{0} colonos, {1} camas"
+msgstr "{0} científicos, {1} camas"
 
 msgid "ARRIVAL_IN"
 msgstr "Llega un grupo en {0} s"
 
 msgid "ARRIVAL_COOLDOWN"
-msgstr "Próximo grupo: en {0} s como mínimo"
-
-msgid "ARRIVAL_BLOCKED_Beds"
-msgstr "Para recibir colonos hacen falta camas libres."
-
-msgid "ARRIVAL_BLOCKED_Water"
-msgstr "Para recibir colonos hacen falta {0} de agua almacenada."
-
-msgid "ARRIVAL_BLOCKED_Food"
-msgstr "Para recibir colonos hacen falta {0} de comida almacenada."
-
-msgid "ARRIVAL_BLOCKED_None"
-msgstr "Condiciones listas para recibir colonos."
+msgstr "El helicóptero está repostando: {0} s"
 
 msgid "RESOURCE_Energy"
 msgstr "Energía"
@@ -134,9 +116,6 @@ msgstr "Comida"
 
 msgid "RESOURCE_Scrap"
 msgstr "Chatarra"
-
-msgid "RESOURCE_Materials"
-msgstr "Materiales"
 
 msgid "RESOURCE_Waste"
 msgstr "Residuos"
@@ -154,7 +133,7 @@ msgid "PER_MINUTE"
 msgstr "{0}/min"
 
 msgid "FLOW_colonists"
-msgstr "Colonos"
+msgstr "Científicos"
 
 msgid "FLOW_cleaning"
 msgstr "Limpieza"
@@ -178,16 +157,16 @@ msgid "LEVEL_UNKNOWN"
 msgstr "Sin medir"
 
 msgid "LEVEL_SHIFT_Safe"
-msgstr "Se puede trabajar sin límite."
+msgstr "El oxígeno del traje dura {0} s aquí."
 
 msgid "LEVEL_SHIFT_Caution"
-msgstr "Turnos de hasta {0} s."
+msgstr "El oxígeno del traje dura {0} s aquí."
 
 msgid "LEVEL_SHIFT_Danger"
-msgstr "Turnos de hasta {0} s."
+msgstr "El oxígeno del traje dura {0} s aquí."
 
 msgid "LEVEL_SHIFT_Lethal"
-msgstr "Los colonos no entran a trabajar."
+msgstr "Los científicos no entran a trabajar."
 
 msgid "DOSE_VALUE"
 msgstr "{0} µSv/h"
@@ -217,7 +196,7 @@ msgid "CELL_TITLE"
 msgstr "Terreno"
 
 msgid "CELL_UNMEASURED"
-msgstr "Zona sin medir. Usa el contador Geiger (G) para conocer su radiación."
+msgstr "Zona sin medir. Pide una medición (G) y los dosimetristas irán a explorarla."
 
 msgid "CELL_DEBRIS"
 msgstr "Hay escombros: al limpiar la celda se recupera chatarra."
@@ -226,7 +205,7 @@ msgid "CELL_HOTSPOT"
 msgstr "Foco enterrado: {0} % restante. Limpia la celda para extraerlo."
 
 msgid "CELL_MARKED"
-msgstr "Marcada para que la limpien los colonos."
+msgstr "Marcada para limpiar."
 
 msgid "CELL_VEGETATION"
 msgstr "Vegetación: {0} %"
@@ -244,10 +223,10 @@ msgid "STATUS_Disabled"
 msgstr "Apagado"
 
 msgid "STATUS_Disconnected"
-msgstr "Sin conexión: únelo al refugio con pasillos"
+msgstr "Sin conexión: únelo a la base con pasillos"
 
 msgid "STATUS_NoWorkers"
-msgstr "Falta personal"
+msgstr "Falta su especialista"
 
 msgid "STATUS_NoPower"
 msgstr "Sin energía"
@@ -295,7 +274,7 @@ msgid "BUILDING_FIXATION"
 msgstr "Retiene el polvo en {0} celdas a la redonda"
 
 msgid "BUILDING_NEEDS_WORKERS"
-msgstr "Necesita {0} trabajador"
+msgstr "Puestos de trabajo: {0}{1}"
 
 msgid "BUILDING_MAX_LEVEL"
 msgstr "Se construye en terreno hasta nivel: {0}"
@@ -330,9 +309,6 @@ msgstr "Medir"
 msgid "TOOL_CLEAN"
 msgstr "Limpiar"
 
-msgid "TOOL_MARK"
-msgstr "Marcar"
-
 msgid "TOOL_BUILD"
 msgstr "Construir"
 
@@ -346,16 +322,13 @@ msgid "TOOL_COLONY"
 msgstr "Colonia"
 
 msgid "TOOL_MEASURE_HINT"
-msgstr "Contador Geiger (G)\nMide la radiación de una zona. Sin medir no se puede limpiar ni construir."
+msgstr "Pedir medición (G)\nArrastra sobre el terreno oscuro. Van los dosimetristas; cuantos más, más rápido.\nCon Mayús, retira la orden."
 
 msgid "TOOL_CLEAN_HINT"
-msgstr "Limpieza manual (L)\nMantén pulsado sobre una celda. Genera residuos y recupera chatarra."
-
-msgid "TOOL_MARK_HINT"
-msgstr "Marcar zona (M)\nArrastra para que los colonos la limpien. Con Mayús, desmarca."
+msgstr "Pedir limpieza (L)\nArrastra sobre una zona medida. Van los descontaminadores.\nCon Mayús, retira la orden."
 
 msgid "TOOL_BUILD_HINT"
-msgstr "Construir (B)"
+msgstr "Construir (B)\nEdificios agrupados por secciones."
 
 msgid "TOOL_DEMOLISH_HINT"
 msgstr "Demoler (X)\nDevuelve la mitad del coste."
@@ -364,46 +337,31 @@ msgid "TOOL_HEAT_HINT"
 msgstr "Mapa de calor (H)\nColor y trama según el nivel de radiación."
 
 msgid "TOOL_COLONY_HINT"
-msgstr "Colonia (C)\nPrioridades de trabajo y estado de cada colono."
+msgstr "Colonia (C)\nEstabilidad, prioridades y estado de cada científico."
 
 msgid "TOOL_SELECT_HINT"
-msgstr "Seleccionar (Esc)\nPulsa sobre el terreno, un edificio o un colono."
-
-msgid "MARK_TIP"
-msgstr "Arrastra para marcar"
-
-msgid "UNMARK_TIP"
-msgstr "Arrastra para desmarcar"
+msgstr "Seleccionar (Esc)\nPulsa sobre el terreno, un edificio o un científico."
 
 msgid "CLEAN_TIP"
-msgstr "Mantén pulsado para limpiar"
+msgstr "Arrastra para pedir la limpieza"
 
 msgid "DEMOLISH_TIP"
 msgstr "Demoler: {0}"
 
 msgid "MEASURE_TIP"
-msgstr "Pulsa para medir"
+msgstr "Arrastra para pedir la medición"
 
 msgid "REASON_OutOfMap"
 msgstr "Fuera del mapa"
 
-msgid "REASON_TooSoon"
-msgstr "Espera un momento"
-
 msgid "REASON_NotMeasured"
 msgstr "Zona sin medir"
-
-msgid "REASON_AlreadyClean"
-msgstr "Ya está limpia"
-
-msgid "REASON_WasteFull"
-msgstr "No caben más residuos: construye un almacén"
 
 msgid "REASON_Occupied"
 msgstr "Ya hay algo construido"
 
 msgid "REASON_Debris"
-msgstr "Hay escombros: limpia la celda primero"
+msgstr "Hay escombros: pide que limpien la zona primero"
 
 msgid "REASON_Hotspot"
 msgstr "Hay un foco enterrado: extráelo primero"
@@ -424,10 +382,7 @@ msgid "PLACE_OK"
 msgstr "Se puede construir"
 
 msgid "PLACE_NOT_CONNECTED"
-msgstr "Quedará sin conexión con el refugio"
-
-msgid "PLACE_PAUSED"
-msgstr "En pausa no se puede limpiar"
+msgstr "Quedará sin conexión con la base"
 
 msgid "SPEED_PAUSE"
 msgstr "Pausa (Espacio)"
@@ -469,16 +424,10 @@ msgid "OBJECTIVES_ALL_DONE"
 msgstr "Has completado todo lo que incluye este prototipo."
 
 msgid "OBJECTIVE_measure"
-msgstr "Mide los alrededores"
+msgstr "Explora los alrededores"
 
 msgid "OBJECTIVE_measure_HINT"
-msgstr "Elige Medir (G) y pulsa sobre el terreno oscuro que rodea el campamento."
-
-msgid "OBJECTIVE_clean_five"
-msgstr "Limpia 5 celdas a mano"
-
-msgid "OBJECTIVE_clean_five_HINT"
-msgstr "Elige Limpiar (L) y mantén pulsado sobre una celda sucia cerca del refugio."
+msgstr "Elige Medir (G) y arrastra sobre el terreno oscuro. Los dosimetristas van en equipo."
 
 msgid "OBJECTIVE_store_waste"
 msgstr "Construye un almacén de residuos"
@@ -490,46 +439,34 @@ msgid "OBJECTIVE_secure_water"
 msgstr "Pon en marcha un extractor de agua"
 
 msgid "OBJECTIVE_secure_water_HINT"
-msgstr "Debe tocar el refugio, otro edificio conectado o un pasillo."
+msgstr "Está en la misma sección. Debe tocar otro edificio de la base o un pasillo."
 
 msgid "OBJECTIVE_secure_food"
-msgstr "Pon en marcha un invernadero"
+msgstr "Pon en marcha una cúpula botánica"
 
 msgid "OBJECTIVE_secure_food_HINT"
-msgstr "Necesita terreno seguro (menos de 2 µSv/h), agua y energía."
+msgstr "Necesita terreno seguro (menos de 2 µSv/h), agua, energía y un botánico."
 
 msgid "OBJECTIVE_secure_power"
 msgstr "Construye un panel solar"
 
 msgid "OBJECTIVE_secure_power_HINT"
-msgstr "El generador inicial pronto se quedará corto."
-
-msgid "OBJECTIVE_make_materials"
-msgstr "Pon en marcha un taller"
-
-msgid "OBJECTIVE_make_materials_HINT"
-msgstr "Convierte chatarra en materiales para seguir construyendo."
+msgstr "Está en Construir (B), sección Energía y servicios. Los edificios siguientes deben tocarlo o unirse con pasillos."
 
 msgid "OBJECTIVE_build_housing"
-msgstr "Construye una vivienda"
+msgstr "Construye unos dormitorios"
 
 msgid "OBJECTIVE_build_housing_HINT"
-msgstr "Con camas libres, agua y comida llegarán nuevos colonos."
+msgstr "Al raso descansan la mitad de bien y no bajan la radiación del cuerpo. Necesita terreno seguro."
 
 msgid "OBJECTIVE_first_group"
-msgstr "Recibe al primer grupo de colonos"
+msgstr "Recibe a los primeros refuerzos"
 
 msgid "OBJECTIVE_first_group_HINT"
-msgstr "Mantén agua y comida almacenadas. El grupo avisa antes de llegar."
-
-msgid "OBJECTIVE_mark_cleaning"
-msgstr "Haz que los colonos limpien 10 celdas"
-
-msgid "OBJECTIVE_mark_cleaning_HINT"
-msgstr "Elige Marcar (M) y arrastra sobre una zona ya medida."
+msgstr "Selecciona la pista, elige especialidades y llama al helicóptero. Hace falta estabilidad «Buena»."
 
 msgid "OBJECTIVE_plant_pines"
-msgstr "Planta 10 pinos"
+msgstr "Planta 20 pinos"
 
 msgid "OBJECTIVE_plant_pines_HINT"
 msgstr "Retienen el polvo que arrastra el viento y aceleran la recuperación."
@@ -540,56 +477,26 @@ msgstr "Pon en marcha un compactador"
 msgid "OBJECTIVE_compact_waste_HINT"
 msgstr "Reduce los residuos para no depender solo de más almacenes."
 
-msgid "OBJECTIVE_grow_colony"
-msgstr "Llega a 11 colonos"
-
-msgid "OBJECTIVE_grow_colony_HINT"
-msgstr "Más viviendas, y agua y comida para todos."
-
-msgid "OBJECTIVE_reclaim_10"
-msgstr "Recupera el 10 % de la zona"
-
-msgid "OBJECTIVE_reclaim_10_HINT"
-msgstr "Cada celda limpia cuenta."
-
 msgid "OBJECTIVE_first_hotspot"
 msgstr "Extrae un foco enterrado"
 
 msgid "OBJECTIVE_first_hotspot_HINT"
 msgstr "Búscalos con el mapa de calor (H). Irradian todo su entorno."
 
-msgid "OBJECTIVE_reclaim_25"
-msgstr "Recupera el 25 % de la zona"
-
-msgid "OBJECTIVE_reclaim_25_HINT"
-msgstr "Marca zonas amplias y vigila los residuos."
-
-msgid "OBJECTIVE_three_hotspots"
-msgstr "Extrae 3 focos"
-
-msgid "OBJECTIVE_three_hotspots_HINT"
-msgstr "Los más intensos están lejos del campamento."
-
-msgid "OBJECTIVE_reclaim_60"
-msgstr "Recupera el 60 % de la zona"
-
-msgid "OBJECTIVE_reclaim_60_HINT"
-msgstr "Los pinos protegen lo que ya has limpiado."
-
 msgid "OBJECTIVE_reclaim_sector"
-msgstr "Recupera el 90 % del sector"
+msgstr "Recupera el 80 % del sector"
 
 msgid "OBJECTIVE_reclaim_sector_HINT"
-msgstr "Devuelve la vida a todo el puesto avanzado."
+msgstr "Devuelve la vida a todo el valle."
 
 msgid "ALERT_NoWater"
-msgstr "¡Sin agua! Los colonos se deshidratan"
+msgstr "¡Sin agua! Los científicos se deshidratan"
 
 msgid "ALERT_LowWater"
 msgstr "Queda poca agua"
 
 msgid "ALERT_NoFood"
-msgstr "¡Sin comida! Los colonos pasan hambre"
+msgstr "¡Sin comida! Los científicos pasan hambre"
 
 msgid "ALERT_LowFood"
 msgstr "Queda poca comida"
@@ -603,29 +510,23 @@ msgstr "¡Residuos desbordados! Contaminan junto al almacén"
 msgid "ALERT_WasteHigh"
 msgstr "Los residuos están casi al límite"
 
-msgid "ALERT_Sick"
-msgstr "Colonos enfermos por radiación: {0}"
-
 msgid "ALERT_Disconnected"
 msgstr "Edificios sin conexión: {0}"
 
 msgid "ALERT_NoWorkers"
-msgstr "Edificios sin personal: {0}"
+msgstr "Edificios sin su especialista: {0}"
 
 msgid "EVENT_ArrivalAnnounced"
-msgstr "Un grupo de colonos llegará en {0} s"
+msgstr "Refuerzos en camino: llegan en {0} s"
 
 msgid "EVENT_ColonistsArrived"
-msgstr "Llegan nuevos colonos: {0}"
+msgstr "Llegan nuevos científicos: {0}"
 
 msgid "EVENT_ColonistDied"
 msgstr "{0} ha muerto por {1}"
 
 msgid "EVENT_BuildingCompleted"
 msgstr "Obra terminada: {0}"
-
-msgid "CAUSE_radiation"
-msgstr "la radiación"
 
 msgid "CAUSE_thirst"
 msgstr "falta de agua"
@@ -637,13 +538,13 @@ msgid "COLONY_TITLE"
 msgstr "Colonia"
 
 msgid "COLONY_PRIORITIES"
-msgstr "Prioridades"
+msgstr "Prioridades de los técnicos"
 
 msgid "COLONY_PRIORITIES_HINT"
-msgstr "Los colonos eligen solos su tarea, empezando por la prioridad más alta."
+msgstr "Empiezan por lo más alto. Todos los demás ayudan a construir cuando no tienen tarea propia."
 
 msgid "COLONY_LIST"
-msgstr "Colonos"
+msgstr "Científicos"
 
 msgid "PRIORITY_0"
 msgstr "Nunca"
@@ -657,23 +558,11 @@ msgstr "Media"
 msgid "PRIORITY_3"
 msgstr "Alta"
 
-msgid "JOB_None"
-msgstr "Libre"
-
-msgid "JOB_Wander"
-msgstr "Libre"
-
 msgid "JOB_Build"
 msgstr "Construir"
 
 msgid "JOB_Operate"
 msgstr "Operar edificios"
-
-msgid "JOB_Clean"
-msgstr "Limpiar zonas"
-
-msgid "JOB_Rest"
-msgstr "Descansar"
 
 msgid "DOING_None"
 msgstr "Sin tarea"
@@ -682,7 +571,7 @@ msgid "DOING_Wander"
 msgstr "Sin tarea"
 
 msgid "DOING_Build"
-msgstr "Construyendo"
+msgstr "Construyendo: {0}"
 
 msgid "DOING_Operate"
 msgstr "Trabajando en: {0}"
@@ -699,12 +588,6 @@ msgstr "De camino"
 msgid "RESTING_Tired"
 msgstr "Durmiendo"
 
-msgid "RESTING_Sick"
-msgstr "Recuperándose de la radiación"
-
-msgid "RESTING_ShiftOver"
-msgstr "Descontaminándose tras el turno"
-
 msgid "NEED_Health"
 msgstr "Salud"
 
@@ -716,24 +599,6 @@ msgstr "Alimentación"
 
 msgid "NEED_Rest"
 msgstr "Descanso"
-
-msgid "NEED_Dose"
-msgstr "Dosis acumulada"
-
-msgid "NEED_Shift"
-msgstr "Turno en radiación"
-
-msgid "DOSE_MSV"
-msgstr "{0} mSv"
-
-msgid "DOSE_STATE_OK"
-msgstr "Sin efectos"
-
-msgid "DOSE_STATE_WEAK"
-msgstr "Rinde menos"
-
-msgid "DOSE_STATE_SICK"
-msgstr "Enfermo"
 
 msgid "BUILDING_SHELTER"
 msgstr "Refugio"
@@ -769,13 +634,13 @@ msgid "BUILDING_WELL"
 msgstr "Extractor de agua"
 
 msgid "BUILDING_WELL_DESC"
-msgstr "Bombea y filtra agua del subsuelo."
+msgstr "Bombea y filtra agua del subsuelo sin personal. Para guardar más, construye tanques."
 
 msgid "BUILDING_GREENHOUSE"
-msgstr "Invernadero"
+msgstr "Cúpula botánica"
 
 msgid "BUILDING_GREENHOUSE_DESC"
-msgstr "Cultiva alimentos en un ambiente aislado."
+msgstr "Cultiva alimentos bajo un domo sellado. La atiende un botánico."
 
 msgid "BUILDING_SOLAR_PANEL"
 msgstr "Panel solar"
@@ -790,22 +655,22 @@ msgid "BUILDING_SCRAPYARD_DESC"
 msgstr "Recupera chatarra de los restos de la zona."
 
 msgid "BUILDING_WORKSHOP"
-msgstr "Taller"
+msgstr "Taller de recursos"
 
 msgid "BUILDING_WORKSHOP_DESC"
-msgstr "Convierte chatarra en materiales de construcción."
+msgstr "Procesa mineral en circonio, cultiva micelio prensado o prepara suministros médicos. Selecciónalo para elegir."
 
 msgid "BUILDING_HOUSING"
-msgstr "Vivienda"
+msgstr "Dormitorios"
 
 msgid "BUILDING_HOUSING_DESC"
-msgstr "Camas para nuevos colonos y un lugar protegido donde recuperarse."
+msgstr "Camas para nuevos científicos y un lugar protegido donde recuperarse."
 
 msgid "BUILDING_DEPOT"
 msgstr "Depósito"
 
 msgid "BUILDING_DEPOT_DESC"
-msgstr "Amplía la capacidad de todos los recursos básicos."
+msgstr "Más espacio para casi todo, salvo agua y residuos."
 
 msgid "BUILDING_PINE"
 msgstr "Pino"
@@ -819,56 +684,866 @@ msgstr "Berma de tierra"
 msgid "BUILDING_BERM_DESC"
 msgstr "Montículo que protege las celdas vecinas de la radiación."
 
-msgid "OBJECTIVE_build_depot"
-msgstr "Construye un depósito"
-
-msgid "OBJECTIVE_build_depot_HINT"
-msgstr "Con más espacio podrás guardar chatarra y materiales."
-
-msgid "OBJECTIVE_more_power"
-msgstr "Construye 3 paneles solares"
-
-msgid "OBJECTIVE_more_power_HINT"
-msgstr "Cada edificio nuevo gasta energía: adelántate."
-
-msgid "OBJECTIVE_population_15"
-msgstr "Llega a 15 colonos"
-
-msgid "OBJECTIVE_population_15_HINT"
-msgstr "Antes de crecer, comprueba el balance de agua y comida."
-
-msgid "OBJECTIVE_plant_forest"
-msgstr "Planta 30 pinos"
-
-msgid "OBJECTIVE_plant_forest_HINT"
-msgstr "Arrastra para plantar varios a la vez, sobre todo junto a zonas sucias."
-
 msgid "OBJECTIVE_population_20"
-msgstr "Llega a 20 colonos"
+msgstr "Llega a 20 científicos"
 
 msgid "OBJECTIVE_population_20_HINT"
 msgstr "Una colonia grande limpia mucho más deprisa."
 
 msgid "OBJECTIVE_all_hotspots"
-msgstr "Extrae los 5 focos del sector"
+msgstr "Extrae los 8 focos del sector"
 
 msgid "OBJECTIVE_all_hotspots_HINT"
-msgstr "El último es el más fuerte. Usa turnos cortos y vigila las dosis."
-
-msgid "OBJECTIVE_reclaim_80"
-msgstr "Recupera el 80 % de la zona"
-
-msgid "OBJECTIVE_reclaim_80_HINT"
-msgstr "Marca los bordes que faltan. El viento aún puede ensuciar lo limpio."
-
-msgid "OBJECTIVE_second_workshop"
-msgstr "Pon en marcha un segundo taller"
-
-msgid "OBJECTIVE_second_workshop_HINT"
-msgstr "Los materiales son lo que más frena a la colonia; chatarra suele sobrar."
+msgstr "Los últimos son los más fuertes. Vigila la radiación del equipo."
 
 msgid "OBJECTIVE_population_30"
-msgstr "Llega a 30 colonos"
+msgstr "Llega a 30 científicos"
 
 msgid "OBJECTIVE_population_30_HINT"
 msgstr "Con tantas manos, el sector entero queda a tu alcance."
+
+msgid "MENU_SLOT_OUTDATED"
+msgstr "Partida del primer prototipo. No es compatible con el mapa nuevo: bórrala para empezar otra."
+
+msgid "MENU_AMBIENT_VOLUME"
+msgstr "Sonido ambiente"
+
+msgid "RESOURCE_Ore"
+msgstr "Mineral"
+
+msgid "RESOURCE_Zirconium"
+msgstr "Circonio"
+
+msgid "RESOURCE_Mycelium"
+msgstr "Micelio"
+
+msgid "RESOURCE_Spares"
+msgstr "Repuestos"
+
+msgid "RESOURCE_Medicine"
+msgstr "Suministros médicos"
+
+msgid "RESOURCE_Energy_DESC"
+msgstr "La producen el generador y los paneles solares."
+
+msgid "RESOURCE_Water_DESC"
+msgstr "La bombean los extractores y se guarda en los tanques de agua."
+
+msgid "RESOURCE_Food_DESC"
+msgstr "Se cultiva en las cúpulas botánicas. Los científicos van a comer a la cantina."
+
+msgid "RESOURCE_Scrap_DESC"
+msgstr "Se recupera al limpiar y en el desguace."
+
+msgid "RESOURCE_Ore_DESC"
+msgstr "Los mineros lo sacan de las minas de las montañas y lo llevan al taller."
+
+msgid "RESOURCE_Zirconium_DESC"
+msgstr "Metal ligero que resiste la radiación. El taller lo obtiene del mineral."
+
+msgid "RESOURCE_Mycelium_DESC"
+msgstr "Hongo prensado, ligero y aislante. El taller lo cultiva con comida y agua."
+
+msgid "RESOURCE_Spares_DESC"
+msgstr "Los monta la fábrica. Reparan los edificios de energía y servicios."
+
+msgid "RESOURCE_Medicine_DESC"
+msgstr "Curan fracturas, infecciones y el síndrome por radiación, que necesita 3. Los fabrican los médicos."
+
+msgid "RESOURCE_Waste_DESC"
+msgstr "Quedan al limpiar el terreno. Irradian allí donde se guardan."
+
+msgid "FLOW_mines"
+msgstr "Minas"
+
+msgid "FLOW_repairs"
+msgstr "Reparaciones"
+
+msgid "FLOW_treatments"
+msgstr "Tratamientos"
+
+msgid "CELL_SURVEY"
+msgstr "Medición pedida. Equipo: {0} de {1}"
+
+msgid "CELL_ROCK"
+msgstr "Montaña"
+
+msgid "CELL_ROCK_DESC"
+msgstr "No se puede cruzar ni construir encima. Algunas esconden una mina natural."
+
+msgid "STATUS_Broken"
+msgstr "Averiado: hace falta un repuesto"
+
+msgid "STATUS_Unexplored"
+msgstr "Sin explorar: mide sus alrededores"
+
+msgid "BUILDING_SEATS"
+msgstr "Asientos para comer: {0}"
+
+msgid "BUILDING_PATIENTS"
+msgstr "Camillas: {0}"
+
+msgid "BUILDING_ELECTRICAL"
+msgstr "Equipo eléctrico: se desgasta y se arregla con repuestos"
+
+msgid "BUILDING_SIZE"
+msgstr "Tamaño: {0} × {1} celdas"
+
+msgid "BUILDING_CONDITION"
+msgstr "Estado del equipo"
+
+msgid "BUILDING_REPAIRING"
+msgstr "Reparación en curso"
+
+msgid "BUILDING_WHO"
+msgstr "Especialidad"
+
+msgid "RECIPE"
+msgstr "{0} ({3}): {1} → {2}"
+
+msgid "RECIPES"
+msgstr "Qué se fabrica aquí"
+
+msgid "RECIPE_zirconium"
+msgstr "Circonio"
+
+msgid "RECIPE_mycelium"
+msgstr "Micelio prensado"
+
+msgid "RECIPE_medicine"
+msgstr "Suministros médicos"
+
+msgid "CARRYING"
+msgstr "Carga {0} de mineral"
+
+msgid "TREATMENT"
+msgstr "Tratamiento médico"
+
+msgid "CATEGORY_utilities"
+msgstr "Energía y servicios"
+
+msgid "CATEGORY_utilities_HINT"
+msgstr "Energía, agua, oxígeno y residuos."
+
+msgid "CATEGORY_common"
+msgstr "Comunes"
+
+msgid "CATEGORY_common_HINT"
+msgstr "Vivienda, comida, salud, seguridad y producción."
+
+msgid "CATEGORY_extraction"
+msgstr "Extracción y almacén"
+
+msgid "CATEGORY_extraction_HINT"
+msgstr "Materias primas y espacio para guardarlas."
+
+msgid "CATEGORY_terrain"
+msgstr "Terreno y pasillos"
+
+msgid "CATEGORY_terrain_HINT"
+msgstr "Conexiones, plantas y protección."
+
+msgid "ROLE_Technician"
+msgstr "Técnico"
+
+msgid "ROLE_Dosimetrist"
+msgstr "Dosimetrista"
+
+msgid "ROLE_Decontaminator"
+msgstr "Descontaminador"
+
+msgid "ROLE_Botanist"
+msgstr "Botánico"
+
+msgid "ROLE_Miner"
+msgstr "Minero"
+
+msgid "ROLE_Medic"
+msgstr "Médico"
+
+msgid "ROLE_Technician_DESC"
+msgstr "Construye al doble de velocidad, atiende talleres y fábrica, y repara equipos. Cubre a medio ritmo cualquier especialidad que falte."
+
+msgid "ROLE_Dosimetrist_DESC"
+msgstr "Mide la radiación del terreno. En equipo de hasta 4 va mucho más rápido."
+
+msgid "ROLE_Decontaminator_DESC"
+msgstr "Limpia las zonas que marques y extrae los focos enterrados."
+
+msgid "ROLE_Botanist_DESC"
+msgstr "Cultiva la comida en las cúpulas y la carne en el laboratorio."
+
+msgid "ROLE_Miner_DESC"
+msgstr "Extrae mineral de las minas y lo lleva a la base. Puede romperse un hueso."
+
+msgid "ROLE_Medic_DESC"
+msgstr "Cura a heridos y enfermos, y fabrica suministros médicos."
+
+msgid "TOOL_ROOFS"
+msgstr "Interiores"
+
+msgid "TOOL_ROOFS_HINT"
+msgstr "Ver interiores (Tab)\nMuestra u oculta los techos para ver qué hacen los científicos dentro."
+
+msgid "UNMEASURE_TIP"
+msgstr "Arrastra para retirar la medición"
+
+msgid "UNCLEAN_TIP"
+msgstr "Arrastra para retirar la limpieza"
+
+msgid "REASON_Rock"
+msgstr "Hay una montaña"
+
+msgid "ALERT_NoMedicine"
+msgstr "¡Faltan suministros médicos para curar!"
+
+msgid "ALERT_Rain"
+msgstr "Lluvia radiactiva: ensucia el suelo y daña los equipos"
+
+msgid "ALERT_Broken"
+msgstr "Equipos deteriorados: {0}"
+
+msgid "ALERT_NoSpares"
+msgstr "No quedan repuestos: monta una fábrica"
+
+msgid "EVENT_ColonistTreated"
+msgstr "{0} ya está fuera de peligro"
+
+msgid "EVENT_RainAnnounced"
+msgstr "Se acerca lluvia radiactiva: llegará en {0} s"
+
+msgid "EVENT_RainStarted"
+msgstr "Empieza la lluvia radiactiva"
+
+msgid "EVENT_RainEnded"
+msgstr "Ha dejado de llover. Revisa los equipos eléctricos"
+
+msgid "COLONY_ROLES"
+msgstr "Especialidades"
+
+msgid "JOB_Repair"
+msgstr "Reparar equipos"
+
+msgid "DOING_Repair"
+msgstr "Reparando: {0}"
+
+msgid "DOING_Measure"
+msgstr "Midiendo"
+
+msgid "DOING_Mine"
+msgstr "En la mina"
+
+msgid "DOING_Haul"
+msgstr "Llevando mineral"
+
+msgid "DOING_Treat"
+msgstr "Atendiendo a {0}"
+
+msgid "DOING_Eat"
+msgstr "Comiendo"
+
+msgid "BUILDING_MINE"
+msgstr "Mina natural"
+
+msgid "BUILDING_MINE_DESC"
+msgstr "Los mineros sacan mineral de aquí. El trabajo es duro: a veces alguien se rompe un hueso."
+
+msgid "BUILDING_WATER_TANK"
+msgstr "Tanque de agua"
+
+msgid "BUILDING_WATER_TANK_DESC"
+msgstr "Guarda el agua que sacan los extractores. No produce por sí solo."
+
+msgid "BUILDING_CANTEEN"
+msgstr "Cantina"
+
+msgid "BUILDING_CANTEEN_DESC"
+msgstr "Los científicos comen aquí, sentados y con menos desperdicio que en el campamento."
+
+msgid "BUILDING_FACTORY"
+msgstr "Fábrica"
+
+msgid "BUILDING_FACTORY_DESC"
+msgstr "Tiene dos máquinas: una de repuestos y otra de armas. Selecciónala para elegir cuál funciona."
+
+msgid "BUILDING_INFIRMARY"
+msgstr "Enfermería"
+
+msgid "BUILDING_INFIRMARY_DESC"
+msgstr "Los heridos y enfermos se curan aquí el doble de rápido."
+
+msgid "OBJECTIVE_clean_first"
+msgstr "Limpia 40 celdas"
+
+msgid "OBJECTIVE_clean_first_HINT"
+msgstr "Elige Limpiar (L) y arrastra alrededor de la caja. Retira escombros y árboles y baja la radiación para poder construir."
+
+msgid "OBJECTIVE_store_water"
+msgstr "Construye un tanque de agua"
+
+msgid "OBJECTIVE_store_water_HINT"
+msgstr "El extractor saca el agua; el tanque la guarda."
+
+msgid "OBJECTIVE_first_ore"
+msgstr "Trae el primer mineral"
+
+msgid "OBJECTIVE_first_ore_HINT"
+msgstr "Mide hasta encontrar una mina al pie de una montaña. Los mineros irán solos."
+
+msgid "OBJECTIVE_make_zirconium"
+msgstr "Procesa circonio en el taller"
+
+msgid "OBJECTIVE_make_zirconium_HINT"
+msgstr "Un técnico convierte el mineral en circonio, el metal de la colonia."
+
+msgid "OBJECTIVE_build_infirmary"
+msgstr "Construye una enfermería"
+
+msgid "OBJECTIVE_build_infirmary_HINT"
+msgstr "Los mineros pueden romperse un hueso. Aquí se curan el doble de rápido."
+
+msgid "OBJECTIVE_make_mycelium"
+msgstr "Cultiva micelio prensado"
+
+msgid "OBJECTIVE_make_mycelium_HINT"
+msgstr "Selecciona un taller y cambia lo que fabrica. Hace falta para cantina, dormitorios, repuestos y carne."
+
+msgid "OBJECTIVE_build_canteen"
+msgstr "Construye una cantina"
+
+msgid "OBJECTIVE_build_canteen_HINT"
+msgstr "Más asientos y menos comida gastada en cada plato."
+
+msgid "OBJECTIVE_make_spares"
+msgstr "Fabrica 3 repuestos"
+
+msgid "OBJECTIVE_make_spares_HINT"
+msgstr "La radiación y la lluvia desgastan los edificios de energía y servicios. Hace falta una fábrica."
+
+msgid "OBJECTIVE_make_medicine"
+msgstr "Fabrica 3 suministros médicos"
+
+msgid "OBJECTIVE_make_medicine_HINT"
+msgstr "Elige esa receta en un taller. Solo la preparan los médicos."
+
+msgid "OBJECTIVE_second_mine"
+msgstr "Descubre 2 minas"
+
+msgid "OBJECTIVE_second_mine_HINT"
+msgstr "Las montañas se ven de lejos: mide a su alrededor."
+
+msgid "OBJECTIVE_population_45"
+msgstr "Llega a 45 científicos"
+
+msgid "OBJECTIVE_population_45_HINT"
+msgstr "Mira en el panel Colonia (C) qué especialidades faltan y pídelas."
+
+msgid "OBJECTIVE_pines_60"
+msgstr "Planta 60 pinos"
+
+msgid "OBJECTIVE_pines_60_HINT"
+msgstr "Un cinturón de árboles frena el polvo y la lluvia sobre lo ya limpio."
+
+msgid "OBJECTIVE_population_60"
+msgstr "Llega a 60 científicos"
+
+msgid "OBJECTIVE_population_60_HINT"
+msgstr "Agua, comida y repuestos tienen que crecer a la vez."
+
+msgid "OBJECTIVE_population_80"
+msgstr "Llega a 80 científicos"
+
+msgid "OBJECTIVE_population_80_HINT"
+msgstr "Una pequeña ciudad en mitad de la Zona."
+
+msgid "OBJECTIVE_reclaim_5"
+msgstr "Recupera el 5 % de la zona"
+
+msgid "OBJECTIVE_reclaim_5_HINT"
+msgstr "Cada celda limpia cuenta."
+
+msgid "OBJECTIVE_reclaim_15"
+msgstr "Recupera el 15 % de la zona"
+
+msgid "OBJECTIVE_reclaim_15_HINT"
+msgstr "Marca zonas amplias y vigila los residuos."
+
+msgid "OBJECTIVE_all_mines"
+msgstr "Descubre las 4 minas"
+
+msgid "OBJECTIVE_all_mines_HINT"
+msgstr "Tener varias evita que los mineros se estorben."
+
+msgid "OBJECTIVE_reclaim_30"
+msgstr "Recupera el 30 % de la zona"
+
+msgid "OBJECTIVE_reclaim_30_HINT"
+msgstr "Más descontaminadores, compactadores y espacio para residuos."
+
+msgid "OBJECTIVE_four_hotspots"
+msgstr "Extrae 4 focos"
+
+msgid "OBJECTIVE_four_hotspots_HINT"
+msgstr "Los más intensos están lejos del campamento."
+
+msgid "OBJECTIVE_reclaim_50"
+msgstr "Recupera el 50 % de la zona"
+
+msgid "OBJECTIVE_reclaim_50_HINT"
+msgstr "Los pinos protegen lo que ya has limpiado."
+
+msgid "SCIENTIST_CLASS"
+msgstr "Científico · {0}"
+
+msgid "INTRO_1"
+msgstr "Último vuelo de la expedición. Abajo, la Zona lleva años en silencio."
+
+msgid "INTRO_2"
+msgstr "{0} científicos, cada uno con su oficio. Nadie los obligó a venir."
+
+msgid "INTRO_3"
+msgstr "Una caja de suministros. Ningún edificio: hay que limpiar y construirlo todo."
+
+msgid "INTRO_4"
+msgstr "El resto depende de ellos. Y de ti."
+
+msgid "INTRO_SKIP"
+msgstr "Saltar (Espacio)"
+
+msgid "CRATE_OPEN"
+msgstr "Abrir la caja"
+
+msgid "CRATE_CLOSED"
+msgstr "Cerrada"
+
+msgid "CRATE_OPENED"
+msgstr "Abierta: sirve de almacén"
+
+msgid "CRATE_CONTENTS"
+msgstr "Contenido"
+
+msgid "CRATE_RECYCLE"
+msgstr "Reciclar la caja (chatarra)"
+
+msgid "EVENT_CrateOpened"
+msgstr "Suministros listos. La caja sirve de almacén"
+
+msgid "RECLAIMED_SHORT"
+msgstr "Zona: {0} %"
+
+msgid "DAY_CLOCK"
+msgstr "Día {0}, {1}"
+
+msgid "DAY_HINT"
+msgstr "Un día dura {0} minutos a velocidad normal.\nTiempo de partida: {1}"
+
+msgid "DAYS_LEFT"
+msgstr "{0} días"
+
+msgid "RESOURCE_Meat"
+msgstr "Carne de laboratorio"
+
+msgid "RESOURCE_Meat_DESC"
+msgstr "La cultiva el laboratorio. Sin ella, a la larga aparece la malnutrición."
+
+msgid "RESOURCE_Weapons"
+msgstr "Armas"
+
+msgid "RESOURCE_Weapons_DESC"
+msgstr "Las monta la fábrica. Cada guardia de seguridad necesita la suya."
+
+msgid "FLOW_security"
+msgstr "Centro de seguridad"
+
+msgid "BUILDING_OXYGEN"
+msgstr "Oxígeno puro para {0} personas"
+
+msgid "BUILDING_REFILL"
+msgstr "Recarga los trajes {0} veces más rápido"
+
+msgid "OXYGEN_COVERAGE"
+msgstr "Oxígeno puro en interiores: {0} %"
+
+msgid "OXYGEN_NONE"
+msgstr "Sin oxígeno puro en interiores"
+
+msgid "SECURITY_READY"
+msgstr "Guardias armados"
+
+msgid "SECURITY_LIMIT"
+msgstr "Se retira a quien llega al {0} % de radiación"
+
+msgid "RECIPE_spares"
+msgstr "Máquina de repuestos"
+
+msgid "RECIPE_weapons"
+msgstr "Máquina de armas"
+
+msgid "ROLE_Guard"
+msgstr "Seguridad"
+
+msgid "ROLE_Guard_DESC"
+msgstr "Vigila desde el centro de seguridad. Con un arma, ahuyenta a los saqueadores sin disparar."
+
+msgid "STABILITY"
+msgstr "Estabilidad"
+
+msgid "STABILITY_HINT"
+msgstr "Desde «Buena» se pueden pedir refuerzos en la pista de aterrizaje."
+
+msgid "STABILITY_Bad"
+msgstr "Mala"
+
+msgid "STABILITY_Unstable"
+msgstr "Inestable"
+
+msgid "STABILITY_Fair"
+msgstr "Regular"
+
+msgid "STABILITY_Good"
+msgstr "Buena"
+
+msgid "STABILITY_Excellent"
+msgstr "Excelente"
+
+msgid "STABILITY_UP"
+msgstr "mejorando"
+
+msgid "STABILITY_DOWN"
+msgstr "empeorando"
+
+msgid "STABILITY_STEADY"
+msgstr "sin cambios"
+
+msgid "STABILITY_POINTS"
+msgstr "{0} de {1}"
+
+msgid "STABILITY_SHOCK"
+msgstr "Muertes y robos recientes"
+
+msgid "FACTOR_Water"
+msgstr "Reserva de agua"
+
+msgid "FACTOR_Food"
+msgstr "Reserva de comida"
+
+msgid "FACTOR_Health"
+msgstr "Salud del equipo"
+
+msgid "FACTOR_Power"
+msgstr "Energía"
+
+msgid "FACTOR_Radiation"
+msgstr "Radiación acumulada"
+
+msgid "FACTOR_Equipment"
+msgstr "Estado de los equipos"
+
+msgid "FACTOR_Housing"
+msgstr "Camas"
+
+msgid "FACTOR_Medicine"
+msgstr "Suministros médicos"
+
+msgid "PAD_REQUEST"
+msgstr "Pedir refuerzos: {0} de {1} plazas"
+
+msgid "PAD_CALL"
+msgstr "Llamar al helicóptero"
+
+msgid "PAD_READY"
+msgstr "Todo listo. Tardará {0} s en llegar."
+
+msgid "REASON_AlreadyOpened"
+msgstr "Ya está abierta"
+
+msgid "REASON_NoLandingPad"
+msgstr "Hace falta una pista de aterrizaje conectada"
+
+msgid "REASON_FlightComing"
+msgstr "El helicóptero llega en {0} s"
+
+msgid "REASON_FlightCooldown"
+msgstr "El helicóptero está repostando: {0} s"
+
+msgid "REASON_EmptyRequest"
+msgstr "Elige a quién necesitas"
+
+msgid "REASON_TooManyRequested"
+msgstr "Solo hay {0} plazas"
+
+msgid "REASON_LowStability"
+msgstr "La estabilidad es «{0}». Tiene que ser al menos «{1}» (panel Colonia, C)"
+
+msgid "REASON_NoBeds"
+msgstr "Faltan camas libres: construye dormitorios"
+
+msgid "REASON_LowWater"
+msgstr "Hacen falta {0} de agua almacenada"
+
+msgid "REASON_LowFood"
+msgstr "Hacen falta {0} de comida almacenada"
+
+msgid "EVENT_ArrivalCancelled"
+msgstr "El helicóptero ha dado media vuelta: no hay pista donde aterrizar"
+
+msgid "EVENT_ColonistFellIll"
+msgstr "{0}: {1}"
+
+msgid "EVENT_RaidSpotted"
+msgstr "¡Saqueadores! Se acerca un grupo de {0}"
+
+msgid "EVENT_RaidRepelled"
+msgstr "Los guardias han hecho retroceder a los saqueadores"
+
+msgid "EVENT_RaidStole"
+msgstr "Los saqueadores se han llevado el {0} % de comida, chatarra, medicinas y repuestos"
+
+msgid "ALERT_Raid"
+msgstr "¡Saqueadores a la vista! Son {0}"
+
+msgid "ALERT_Ill"
+msgstr "Esperan a un médico: {0}"
+
+msgid "ALERT_HighRadiation"
+msgstr "Científicos con mucha radiación: {0}"
+
+msgid "ALERT_LowProtein"
+msgstr "Les falta carne en la dieta: {0}"
+
+msgid "ALERT_NoWeapons"
+msgstr "Faltan armas para los guardias"
+
+msgid "NEED_Protein"
+msgstr "Proteínas"
+
+msgid "NEED_Oxygen"
+msgstr "Oxígeno del traje"
+
+msgid "NEED_Radiation"
+msgstr "Radiación"
+
+msgid "RADIATION_SHORT"
+msgstr "Rad. {0} %"
+
+msgid "RADIATION_OK"
+msgstr "sin efectos"
+
+msgid "RADIATION_WEAK"
+msgstr "rinde menos"
+
+msgid "RADIATION_HIGH"
+msgstr "en peligro"
+
+msgid "HEALING"
+msgstr "Recuperación"
+
+msgid "CONVALESCENCE"
+msgstr "Convalecencia"
+
+msgid "ILLNESS_MEDICINE"
+msgstr "Suministros médicos necesarios"
+
+msgid "RESTING_WaitingMedic"
+msgstr "En cama, espera al médico"
+
+msgid "RESTING_Recovering"
+msgstr "En cama, recuperándose"
+
+msgid "RESTING_Withdrawn"
+msgstr "En reposo por radiación"
+
+msgid "RESTING_OutOfOxygen"
+msgstr "Recargando el oxígeno del traje"
+
+msgid "ILLNESS_Cold"
+msgstr "Resfriado"
+
+msgid "ILLNESS_Cold_DESC"
+msgstr "Rinde menos. Se pasa solo."
+
+msgid "ILLNESS_Sprain"
+msgstr "Esguince"
+
+msgid "ILLNESS_Sprain_DESC"
+msgstr "Necesita reposo. Se cura solo en cama."
+
+msgid "ILLNESS_Fracture"
+msgstr "Hueso quebrado"
+
+msgid "ILLNESS_Fracture_DESC"
+msgstr "Accidente en la mina. Hace falta un médico."
+
+msgid "ILLNESS_Malnutrition"
+msgstr "Malnutrición"
+
+msgid "ILLNESS_Malnutrition_DESC"
+msgstr "Lleva demasiado sin comer carne. Se cura al recuperar una dieta variada."
+
+msgid "ILLNESS_LungInfection"
+msgstr "Infección pulmonar"
+
+msgid "ILLNESS_LungInfection_DESC"
+msgstr "Por respirar aire radiactivo. La cura un médico o, despacio, el oxígeno puro."
+
+msgid "ILLNESS_SkinInfection"
+msgstr "Infección cutánea"
+
+msgid "ILLNESS_SkinInfection_DESC"
+msgstr "El polvo radiactivo irritó la piel. La cura un médico o, despacio, el oxígeno puro."
+
+msgid "ILLNESS_AcuteRadiation"
+msgstr "Síndrome agudo por radiación"
+
+msgid "ILLNESS_AcuteRadiation_DESC"
+msgstr "Mortal sin tratamiento. Después, 2 días completos en cama."
+
+msgid "CAUSE_Cold"
+msgstr "un resfriado"
+
+msgid "CAUSE_Sprain"
+msgstr "un esguince"
+
+msgid "CAUSE_Fracture"
+msgstr "sus heridas"
+
+msgid "CAUSE_Malnutrition"
+msgstr "malnutrición"
+
+msgid "CAUSE_LungInfection"
+msgstr "una infección pulmonar"
+
+msgid "CAUSE_SkinInfection"
+msgstr "una infección cutánea"
+
+msgid "CAUSE_AcuteRadiation"
+msgstr "la radiación"
+
+msgid "BUILDING_SUPPLY_CRATE"
+msgstr "Caja de suministros"
+
+msgid "BUILDING_SUPPLY_CRATE_DESC"
+msgstr "La dejó el helicóptero. Abierta, sirve de almacén mientras no haya otros. A su lado está el campamento."
+
+msgid "BUILDING_AIRLOCK"
+msgstr "Exclusa"
+
+msgid "BUILDING_AIRLOCK_DESC"
+msgstr "Recarga el oxígeno de los trajes mucho más rápido. Ponla cerca de donde se trabaja fuera."
+
+msgid "BUILDING_OXYGEN_PUMP"
+msgstr "Bomba de oxígeno puro"
+
+msgid "BUILDING_OXYGEN_PUMP_DESC"
+msgstr "Respirar oxígeno puro en interiores baja la radiación del cuerpo y ayuda a curar infecciones."
+
+msgid "BUILDING_SECURITY_CENTER"
+msgstr "Centro de seguridad"
+
+msgid "BUILDING_SECURITY_CENTER_DESC"
+msgstr "Los guardias armados ahuyentan a los saqueadores y retiran a tiempo a quien acumula radiación."
+
+msgid "BUILDING_LABORATORY"
+msgstr "Laboratorio"
+
+msgid "BUILDING_LABORATORY_DESC"
+msgstr "Un botánico cultiva carne a partir de micelio. Evita la malnutrición."
+
+msgid "BUILDING_LANDING_PAD"
+msgstr "Pista de aterrizaje"
+
+msgid "BUILDING_LANDING_PAD_DESC"
+msgstr "Pide refuerzos con la especialidad que elijas, si la estabilidad es buena."
+
+msgid "OBJECTIVE_open_crate"
+msgstr "Abre la caja de suministros"
+
+msgid "OBJECTIVE_open_crate_HINT"
+msgstr "El helicóptero la dejó junto al campamento. Selecciónala y pulsa «Abrir la caja»."
+
+msgid "OBJECTIVE_secure_oxygen"
+msgstr "Pon en marcha una bomba de oxígeno puro"
+
+msgid "OBJECTIVE_secure_oxygen_HINT"
+msgstr "Fuera sube la radiación del cuerpo. El oxígeno puro la baja al volver a casa."
+
+msgid "OBJECTIVE_build_pad"
+msgstr "Construye una pista de aterrizaje"
+
+msgid "OBJECTIVE_build_pad_HINT"
+msgstr "Es la única forma de recibir más científicos."
+
+msgid "OBJECTIVE_build_airlock"
+msgstr "Construye una exclusa"
+
+msgid "OBJECTIVE_build_airlock_HINT"
+msgstr "Con ella los trajes se recargan antes y se trabaja más tiempo fuera."
+
+msgid "OBJECTIVE_build_security"
+msgstr "Pon en marcha un centro de seguridad"
+
+msgid "OBJECTIVE_build_security_HINT"
+msgstr "Los saqueadores vendrán por tus reservas. Pide personal de Seguridad en la pista."
+
+msgid "OBJECTIVE_make_weapons"
+msgstr "Fabrica 2 armas"
+
+msgid "OBJECTIVE_make_weapons_HINT"
+msgstr "Selecciona la fábrica y pon en marcha la máquina de armas. Con enseñarlas basta."
+
+msgid "OBJECTIVE_make_meat"
+msgstr "Cultiva carne de laboratorio"
+
+msgid "OBJECTIVE_make_meat_HINT"
+msgstr "Construye un laboratorio. Sin carne, a la larga llega la malnutrición."
+
+msgid "OBJECTIVE_stability_excellent"
+msgstr "Alcanza una estabilidad excelente"
+
+msgid "OBJECTIVE_stability_excellent_HINT"
+msgstr "El panel Colonia (C) dice qué la frena. Con ella vienen 6 personas por vuelo."
+
+msgid "OBJECTIVE_beds_12"
+msgstr "Ten 12 camas"
+
+msgid "OBJECTIVE_beds_12_HINT"
+msgstr "Una para cada científico, y camas libres para poder pedir refuerzos."
+
+msgid "REASON_StillNeeded"
+msgstr "Todavía es el único almacén de algo. Construye antes un depósito, un tanque de agua y un almacén de residuos."
+
+msgid "ALERT_NoBeds"
+msgstr "Científicos sin cama: {0}"
+
+msgid "CAMPING_Rest"
+msgstr "Descansando al raso"
+
+msgid "CAMPING_WaitingMedic"
+msgstr "Al raso, espera al médico"
+
+msgid "MENU_START"
+msgstr "Empezar"
+
+msgid "MENU_BACK"
+msgstr "Volver"
+
+msgid "DIFFICULTY_Easy"
+msgstr "Fácil"
+
+msgid "DIFFICULTY_Normal"
+msgstr "Normal"
+
+msgid "DIFFICULTY_Hard"
+msgstr "Difícil"
+
+msgid "DIFFICULTY_PEOPLE"
+msgstr "{0} científicos"
+
+msgid "DIFFICULTY_Easy_DESC"
+msgstr "Un equipo completo. Si alguien enferma, casi siempre hay quien lo cubra."
+
+msgid "DIFFICULTY_Normal_DESC"
+msgstr "Menos manos para medir y construir. Hay que elegir qué va primero."
+
+msgid "DIFFICULTY_Hard_DESC"
+msgstr "Solo los esenciales, uno por oficio. Perder a uno pesa mucho hasta que lleguen refuerzos."

@@ -1,6 +1,7 @@
 using Godot;
 using ZonaCero.Sim;
 using ZonaCero.Sim.Automation;
+using ZonaCero.Sim.Colony;
 using ZonaCero.Sim.Saving;
 
 namespace ZonaCero.Game;
@@ -53,6 +54,8 @@ public sealed partial class DevTools : Node
         for (var i = 0; i < count; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
 
+    private async Task Seconds(double seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+
     private static void Advance(Simulation sim, double seconds)
     {
         var pilot = new Autopilot(sim);
@@ -67,9 +70,11 @@ public sealed partial class DevTools : Node
     {
         _main.ShowMenu();
         await Frames(5);
-        _main.NewGame(1, seed: 42);
+        await ChooseDifficulty();
+        _main.NewGame(1, Difficulty.Easy, seed: 42);
         await Frames(10);
         var session = _main.Session!;
+        await WatchIntro(session);
         await PlayWithMouseAndKeyboard(session);
         Advance(session.Sim, 420);
         foreach (var tool in Enum.GetValues<Tool>())
@@ -80,8 +85,11 @@ public sealed partial class DevTools : Node
         session.ToggleHeatMap();
         session.Hud.ToggleColony();
         session.Hud.ToggleBuildMenu();
-        session.Select(new(SelectionKind.Building, 0));
-        await Frames(15);
+        foreach (var building in session.Sim.State.Buildings.DistinctBy(b => b.Def.Id).ToList())
+        {
+            session.Select(new(SelectionKind.Building, building.Id));
+            await Frames(2);
+        }
         session.Select(new(SelectionKind.Colonist, session.Sim.State.Colonists[0].Id));
         await Frames(15);
         session.Select(new(SelectionKind.Cell, 100));
@@ -106,44 +114,77 @@ public sealed partial class DevTools : Node
         GD.Print($"SMOKE_OK colonists={loaded.Colonists.Count} buildings={loaded.Buildings.Count} reclaimed={loaded.Grid.ReclaimedPercent:0.0} time={loaded.Seconds:0}");
     }
 
+    /// <summary>From the menu, with the mouse: new game, difficulty and start.</summary>
+    private async Task ChooseDifficulty()
+    {
+        async Task Press(string key, int which)
+        {
+            await Frames(3);
+            await Click(FindButtons(_main).Where(b => b.Text == Text.T(key) && b.IsVisibleInTree()).ElementAt(which).GetGlobalRect().GetCenter());
+        }
+        await Press("MENU_NEW", 0);
+        await Press("MENU_BACK", 0);
+        await Press("MENU_NEW", 0);
+        await Press("MENU_START", 2);
+        Check(_main.Session?.Sim.State is { Difficulty: Difficulty.Hard, Colonists.Count: 6 }, "start a game choosing the difficulty");
+    }
+
+    /// <summary>The whole cinematic in a few frames, its end, and the crate opened with its button.</summary>
+    private async Task WatchIntro(GameSession session)
+    {
+        var state = session.Sim.State;
+        Check(session.Intro is not null && session.Paused && !session.Hud.Visible, "start with the arrival of the helicopter");
+        for (var t = 0f; t < session.Intro!.Length; t += 1.5f)
+        {
+            session.Intro.Seek(t);
+            await Frames(1);
+        }
+        Check(state.Tick == 0, "hold the game during the cinematic");
+        await Key(Godot.Key.Space);
+        Check(session.Intro is null && !session.Interrupted && !state.IntroPending && session.Hud.Visible, "skip the cinematic");
+        Check(!session.Paused, "not to pause with the key that skips the cinematic");
+        await Frames(20);
+        await Click(FindButtons(session.Hud).First(b => b.Text == Text.T("CRATE_OPEN") && b.IsVisibleInTree()).GetGlobalRect().GetCenter());
+        Check(state.Buildings.Any(b => b.Opened) && state.Economy.Stock(ResourceType.Scrap) >= 150, "open the supply crate");
+    }
+
     /// <summary>The same events a mouse and a keyboard would send, through the real interface.</summary>
     private async Task PlayWithMouseAndKeyboard(GameSession session)
     {
         var state = session.Sim.State;
         var (x, y) = (state.Sector.StartX, state.Sector.StartY);
 
-        await Key(Godot.Key.G);
-        await Click(Screen(x + 8, y));
-        Check(state.Grid.Measured[state.Grid.Index(x + 11, y)], "measure");
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 60, 0);
+        await Frames(3);
 
+        await Key(Godot.Key.G);
+        await Drag(x + 15, y, x + 16, y + 1);
+        Check(state.Surveys.Count > 0, "order a survey by dragging");
         await Key(Godot.Key.L);
-        var dirty = Enumerable.Range(0, state.Grid.Count)
-            .Where(c => state.Grid.Ground[c] is > 1 and < 9 && state.Grid.Measured[c]).MinBy(c => state.Grid.Distance(c, state.Grid.Index(x, y)));
-        var before = state.Grid.Ground[dirty];
-        await Move(Screen(state.Grid.X(dirty), state.Grid.Y(dirty)));
-        Button(true, MouseButton.Left);
-        await Seconds(1.2);
-        Button(false, MouseButton.Left);
-        await Frames(2);
-        Check(state.Grid.Ground[dirty] < before * 0.5, "clean by holding the button");
+        await Drag(x + 3, y - 6, x + 7, y - 2);
+        Check(state.Grid.Marked.Any(m => m), "order a cleaning by dragging");
 
         await Click(Center("TOOL_BUILD"));
         await Frames(15);
-        var card = FindButtons(session.Hud).First(b => b.IsVisibleInTree() && b.TooltipText.StartsWith(Text.BuildingDescription("well")));
-        await Click(card.GetGlobalRect().GetCenter());
+        await Click(Center("CATEGORY_common"));
+        await Frames(15);
+        Check(Card("canteen") is not null && Card("well") is null, "change the section of the building menu");
+        await Click(Center("CATEGORY_utilities"));
+        await Frames(15);
+        await Click(Card("well")!.GetGlobalRect().GetCenter());
         Check(session.Tools.Blueprint?.Id == "well", "choose a building");
-        await Click(Screen(x + 2, y + 2));
+        var spot = state.Grid.CellsWithin(state.Grid.Index(x, y), 8).OrderBy(c => state.Grid.Distance(c, state.Grid.Index(x, y)))
+            .First(c => session.Sim.CanPlace(_main.Config.Building("well"), state.Grid.X(c) - 1, state.Grid.Y(c) - 1).Ok);
+        await Click(Screen(state.Grid.X(spot), state.Grid.Y(spot)));
         Check(state.CountOf("well") == 1, "place a building");
         await Click(Center("TOOL_BUILD"));
 
-        await Key(Godot.Key.M);
-        await Move(Screen(x - 5, y - 2));
-        Button(true, MouseButton.Left);
-        await Move(Screen(x - 3, y + 1));
-        Button(false, MouseButton.Left);
-        await Frames(2);
-        Check(state.Grid.Marked.Any(m => m), "mark an area by dragging");
+        await Key(Godot.Key.Tab);
+        Check(session.BuildingsView.RoofsHidden && session.ColonistsView.ShowIndoors, "hide the roofs");
+        await Key(Godot.Key.Tab);
+        Check(!session.BuildingsView.RoofsHidden, "show the roofs");
 
+        await Key(Godot.Key.G);
         await Key(Godot.Key.Escape);
         Check(session.Tools.Current == Tool.Select, "drop the tool");
         await Click(Screen(x, y));
@@ -163,6 +204,16 @@ public sealed partial class DevTools : Node
         GD.Print("INPUT_OK");
 
         Vector2 Screen(int cx, int cy) => session.CameraRig.Camera.UnprojectPosition(World.Space.ToWorld(cx, cy));
+        async Task Drag(int fromX, int fromY, int toX, int toY)
+        {
+            await Move(Screen(fromX, fromY));
+            Button(true, MouseButton.Left);
+            await Move(Screen(toX, toY));
+            Button(false, MouseButton.Left);
+            await Frames(2);
+        }
+
+        Button? Card(string id) => FindButtons(session.Hud).FirstOrDefault(b => b.IsVisibleInTree() && b.TooltipText.StartsWith(Text.BuildingDescription(id)));
         Vector2 Center(string key) => FindButtons(session.Hud).First(b => b.Text == Text.T(key)).GetGlobalRect().GetCenter();
     }
 
@@ -208,8 +259,6 @@ public sealed partial class DevTools : Node
         }
     }
 
-    private async Task Seconds(double seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
-
     private async Task Shots(string folder)
     {
         System.IO.Directory.CreateDirectory(folder);
@@ -218,13 +267,36 @@ public sealed partial class DevTools : Node
         DisplayServer.WindowSetSize(new Vector2I(1280, 800));
         _main.ShowMenu();
         await Shot("0-menu", 20);
-        _main.NewGame(1, seed: 42);
+        await Click(FindButtons(_main).First(b => b.Text == Text.T("MENU_NEW")).GetGlobalRect().GetCenter());
+        await Shot("0-dificultad", 20);
+        _main.NewGame(1, Difficulty.Easy, seed: 42);
         var session = _main.Session!;
         session.SetSpeed(1);
+        await Frames(20);
+        for (var (i, intro) = (0, session.Intro!); i < 8; i++)
+        {
+            float[] times = [2.5f, 5.2f, 9.5f, 15, intro.DropTime - 2.2f, intro.DropTime + 0.6f, intro.DropTime + 3, intro.Length - 1];
+            intro.Seek(times[i] - 0.5f);
+            await Seconds(0.5);
+            await Shot("0-intro-" + (i + 1), 1);
+        }
+        session.Intro!.Skip();
+        var state0 = session.Sim.State;
         await Shot("1-inicio", 60);
+        session.Sim.OpenCrate(session.Selection.Id);
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(state0.Sector.StartX, state0.Sector.StartY + 6), 16, 0.6f);
+        await Shot("1-caja-abierta", 60);
 
-        var (x, y) = (session.Sim.State.Sector.StartX, session.Sim.State.Sector.StartY);
-        Advance(session.Sim, 75);
+        var state = session.Sim.State;
+        var (x, y) = (state.Sector.StartX, state.Sector.StartY);
+        // The first night in the open.
+        session.SetSpeed(0);
+        foreach (var c in state.Colonists.Take(6)) (c.Rest, c.Tired, c.Job) = (0.1, true, JobType.None);
+        for (var t = 0; t < 12 * state.Config.Balance.TicksPerSecond; t++) session.Sim.Tick();
+        await Seconds(3);
+        await Shot("1-campamento", 1);
+        session.SetSpeed(1);
+        Advance(session.Sim, 100);
         session.Hud.ToggleBuildMenu();
         session.Tools.Use(Tool.Build, _main.Config.Building("well"));
         await Shot("2-construir", 60);
@@ -232,27 +304,58 @@ public sealed partial class DevTools : Node
         session.Tools.Use(Tool.Select);
 
         session.ToggleHeatMap();
-        session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 62, 0.5f);
-        session.Select(new(SelectionKind.Cell, session.Sim.State.Grid.Index(x + 5, y - 4)));
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 80, 0.5f);
+        session.Select(new(SelectionKind.Cell, state.Grid.Index(x + 5, y - 4)));
         await Shot("3-calor", 60);
         session.ToggleHeatMap();
         session.Select(Selection.None);
 
-        Advance(session.Sim, 800);
-        session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 40, 0.5f);
+        Advance(session.Sim, 1500);
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 50, 0.5f);
         await Shot("4-colonia", 90);
-        session.CameraRig.LookAtPoint(World.Space.ToWorld(x + 2, y + 2), 17, 0.9f);
-        session.Select(new(SelectionKind.Building, session.Sim.State.Buildings.First(b => b.Def.Id == "well").Id));
-        await Shot("5-cerca", 60);
+        session.ToggleRoofs();
+        await Shot("5-interiores", 60);
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 20, 0.5f);
+        session.Select(new(SelectionKind.Building, state.Buildings.First(b => b.Def.Id == "workshop").Id));
+        await Shot("6-taller", 60);
+        foreach (var id in new[] { "airlock", "oxygen_pump", "security_center", "laboratory", "factory", "landing_pad", "canteen" })
+        {
+            if (state.Buildings.Find(b => b.Def.Id == id) is not { } building) { GD.Print("MISSING " + id); continue; }
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(building.CenterX, building.CenterY), 19, 0.5f);
+            session.Select(new(SelectionKind.Building, building.Id));
+            await Shot("12-" + id, 40);
+        }
+        session.ToggleRoofs();
+        session.Select(new(SelectionKind.Colonist, state.Colonists[0].Id));
         session.Hud.ToggleColony();
-        await Shot("6-colonos", 20);
+        await Shot("7-cientificos", 120);
         session.Hud.ToggleColony();
-        Advance(session.Sim, 2400);
         session.Select(Selection.None);
-        session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 80, 0.5f);
-        await Shot("7-avanzado", 90);
+        var mine = state.Buildings.Where(b => b.Def.Mine).MinBy(b => state.Grid.Distance(state.Grid.Index(b.X, b.Y), state.Grid.Index(x, y)))!;
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(mine.CenterX, mine.CenterY), 34, 0.5f);
+        await Shot("8-mina", 60);
+        while (!state.Rain.Active) Advance(session.Sim, 5);
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 34, 0.9f);
+        await Shot("9-lluvia", 150);
+        Advance(session.Sim, 2400);
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 120, 0.5f);
+        await Shot("10-avanzado", 90);
+        // Reinforcements on the pad and looters on their way.
+        var pad = state.Buildings.First(b => b.Def.LandingPad);
+        (state.ArrivalIn, state.Raid.NextIn) = (9, 0);
+        session.SetSpeed(1);
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(pad.CenterX, pad.CenterY), 38, 0.4f);
+        await Seconds(5.5);
+        await Shot("13-refuerzos", 1);
+        await Seconds(5);
+        await Shot("14-aterriza", 1);
+        session.SetSpeed(0);
+        var (rx, ry) = Sim.Colony.RaidSystem.Position(state);
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(rx, ry), 26, 0.4f);
+        await Shot("15-saqueadores", 40);
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 34, 0.9f);
         session.Hud.OpenPauseMenu();
-        await Shot("8-pausa", 20);
+        await Shot("11-pausa", 20);
         GD.Print("SHOTS_OK");
 
         async Task Shot(string name, int frames)
@@ -265,8 +368,9 @@ public sealed partial class DevTools : Node
 
     private async Task Stress()
     {
-        _main.NewGame(1, seed: 42);
+        _main.NewGame(1, Difficulty.Easy, seed: 42);
         var session = _main.Session!;
+        session.Intro!.Skip();
         var state = session.Sim.State;
         Array.Clear(state.Grid.Ground);
         Array.Clear(state.Grid.Debris);
@@ -276,19 +380,19 @@ public sealed partial class DevTools : Node
         Advance(session.Sim, 1);
         foreach (var type in Enum.GetValues<ResourceType>())
             if (type != ResourceType.Waste) state.Economy.SetStock(type, 1e9);
-        string[] ids = ["housing", "well", "workshop", "depot", "scrapyard", "solar_panel"];
+        string[] ids = ["housing", "well", "workshop", "depot", "scrapyard", "solar_panel", "greenhouse", "canteen", "factory", "airlock", "oxygen_pump", "security_center", "laboratory", "landing_pad"];
         for (var i = 0; state.Buildings.Count < 200 && i < state.Grid.Count; i++)
-            if (state.Grid.X(i) % 3 == 0 && state.Grid.Y(i) % 3 == 0)
+            if (state.Grid.X(i) % 5 == 0 && state.Grid.Y(i) % 5 == 0 && state.Grid.Distance(i, state.Grid.Index(state.Sector.StartX, state.Sector.StartY)) < 45)
             {
-                var def = _main.Config.Building(ids[i % ids.Length]);
-                state.Economy.SetStock(ResourceType.Scrap, 1e9);
-                state.Economy.SetStock(ResourceType.Materials, 1e9);
+                var def = _main.Config.Building(ids[state.Buildings.Count % ids.Length]);
+                foreach (var paid in session.Sim.CostOf(def).Keys) state.Economy.SetStock(paid, 1e9);
                 if (session.Sim.Place(def, state.Grid.X(i), state.Grid.Y(i)).Ok) state.Buildings[^1].BuiltSeconds = def.BuildSeconds;
             }
         state.OnBuildingsChanged();
-        while (state.Colonists.Count < 150) Sim.Colony.ArrivalSystem.AddColonist(state, 5 + state.Colonists.Count % 35, 10 + state.Colonists.Count % 30);
+        while (state.Colonists.Count < 150) Sim.Colony.ArrivalSystem.AddColonist(state, state.Sector.StartX - 8 + state.Colonists.Count % 16, state.Sector.StartY + 5 + state.Colonists.Count % 9,
+            (Role)(state.Colonists.Count % Enum.GetValues<Role>().Length));
         session.SetSpeed(4);
-        session.CameraRig.LookAtPoint(World.Space.ToWorld(24, 24), 85, 0.5f);
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(state.Sector.StartX, state.Sector.StartY), 110, 0.5f);
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         await Frames(120);
         var clock = System.Diagnostics.Stopwatch.StartNew();

@@ -38,12 +38,19 @@ public partial class TranslationTests
         AssertTranslated(Keys<DoseSource>("SOURCE_"));
         AssertTranslated(Keys<BuildingStatus>("STATUS_"));
         AssertTranslated(Keys<AlertType>("ALERT_"));
-        AssertTranslated(Keys<ArrivalBlocker>("ARRIVAL_BLOCKED_"));
+        AssertTranslated(Keys<StabilityLevel>("STABILITY_"));
+        AssertTranslated(Keys<Difficulty>("DIFFICULTY_").SelectMany(k => new[] { k, k + "_DESC" }));
+        AssertTranslated(Keys<StabilityFactor>("FACTOR_"));
+        AssertTranslated(Keys<Illness>("ILLNESS_").Where(k => k != "ILLNESS_None").SelectMany(k => new[] { k, k + "_DESC" }));
+        AssertTranslated(Keys<Illness>("CAUSE_").Where(k => k != "CAUSE_None"));
         AssertTranslated(Keys<Refusal>("REASON_").Where(k => k != "REASON_None"));
         AssertTranslated(Keys<Config.ObjectiveTrack>("TRACK_"));
         AssertTranslated(Keys<JobType>("DOING_"));
-        AssertTranslated(["JOB_Build", "JOB_Operate", "JOB_Clean", "PRIORITY_0", "PRIORITY_1", "PRIORITY_2", "PRIORITY_3"]);
-        AssertTranslated(["CAUSE_radiation", "CAUSE_thirst", "CAUSE_hunger"]);
+        AssertTranslated(["JOB_Build", "JOB_Operate", "JOB_Repair", "PRIORITY_0", "PRIORITY_1", "PRIORITY_2", "PRIORITY_3"]);
+        AssertTranslated(["CAUSE_thirst", "CAUSE_hunger"]);
+        AssertTranslated(TestGame.Config.Buildings.SelectMany(b => b.Recipes).Select(r => "RECIPE_" + r.Id));
+        AssertTranslated(Keys<Role>("ROLE_").SelectMany(k => new[] { k, k + "_DESC" }));
+        AssertTranslated(TestGame.Config.Buildings.Select(b => "CATEGORY_" + b.Category));
     }
 
     [Fact]
@@ -52,7 +59,7 @@ public partial class TranslationTests
     private static IEnumerable<string> Keys<T>(string prefix) where T : struct, Enum => Enum.GetNames<T>().Select(name => prefix + name);
 
     private static void AssertTranslated(IEnumerable<string> keys) =>
-        Assert.Empty(keys.Distinct().Where(key => !Texts.ContainsKey(key)));
+        Assert.All(keys.Distinct(), key => Assert.Contains(key, Texts.Keys));
 
     private static Dictionary<string, string> ReadTexts()
     {

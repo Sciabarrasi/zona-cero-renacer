@@ -4,9 +4,9 @@ render_mode diffuse_burley, specular_disabled;
 // R = ground contamination, G = vegetation, B = dose, A = 1 when measured. One texel per cell.
 uniform sampler2D state_smooth : filter_linear, repeat_disable;
 uniform sampler2D state_cells : filter_nearest, repeat_disable;
-// R = marked for cleaning, G = covered by a building.
+// R = order of the player: 1 = to be cleaned, 0.5 = to be measured.
 uniform sampler2D flags : filter_nearest, repeat_disable;
-uniform vec2 map_size = vec2(48.0);
+uniform vec2 map_size = vec2(120.0);
 uniform float cell_size = 2.0;
 uniform float heat = 0.0;
 uniform float grid_lines = 0.0;
@@ -75,10 +75,18 @@ void fragment() {
 		color = mix(dead, scorched, 0.45 + 0.3 * broad) * 0.62;
 	}
 
+	// Only the mountains rise inside the map.
+	bool rock = inside && world.y > 0.12;
+	if (rock) {
+		vec3 stone = mix(vec3(0.36, 0.335, 0.31), vec3(0.50, 0.475, 0.44), fine * 0.55 + broad * 0.45);
+		color = mix(stone * 0.82, stone * 1.12, smoothstep(1.0, 9.0, world.y));
+		color = mix(color, grass, 0.55 * smoothstep(0.3, 0.9, state.g));
+	}
+
 	vec2 in_cell = fract(cells);
 	float edge = max(step(0.965, in_cell.x) + step(in_cell.x, 0.035), step(0.965, in_cell.y) + step(in_cell.y, 0.035));
 
-	if (inside) {
+	if (inside && !rock) {
 		if (heat > 0.0) {
 			vec2 dots = abs(fract(cells * 3.0) - 0.5);
 			vec3 unknown = vec3(0.16, 0.18, 0.19) + 0.14 * step(length(dots), 0.12);
@@ -87,10 +95,15 @@ void fragment() {
 			color *= 1.0 - 0.16 * edge * heat;
 		}
 		color = mix(color, vec3(0.92), edge * grid_lines * 0.10);
-		vec4 flag = texture(flags, uv);
-		if (flag.r > 0.5) {
+		float order = texture(flags, uv).r;
+		if (order > 0.75) {
 			float band = step(0.5, fract((cells.x + cells.y) * 1.5 - TIME * 0.25));
-			color = mix(color, vec3(0.35, 0.72, 0.95), 0.08 + 0.26 * band);
+			color = mix(color, vec3(0.72, 0.92, 0.45), 0.08 + 0.26 * band);
+		} else if (order > 0.25) {
+			// Rings instead of stripes: the two orders differ in more than the colour.
+			vec2 middle = fract(cells / 3.0) - 0.5;
+			float ring = step(0.5, fract(length(middle) * 4.0 - TIME * 0.4));
+			color = mix(color, vec3(0.35, 0.72, 0.95), 0.12 + 0.24 * ring);
 		}
 	}
 

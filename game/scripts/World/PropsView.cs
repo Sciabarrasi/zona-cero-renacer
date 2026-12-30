@@ -3,33 +3,38 @@ using ZonaCero.Sim;
 
 namespace ZonaCero.Game.World;
 
-/// <summary>Repeated small things: grass, trees, rubble and buried hotspots. All drawn with MultiMesh.</summary>
+/// <summary>Repeated small things: grass, trees, rubble and buried hotspots. All drawn with MultiMesh,
+/// split into squares so that only what is on screen is drawn and each frame updates just one.</summary>
 public sealed partial class PropsView : Node3D
 {
-    private const int TuftsPerCell = 5;
-    private const double RefreshSeconds = 1;
+    private const int TuftsPerCell = 4;
+    private const int ChunkCells = 20;
+
+    private sealed record Chunk(int X, int Y, MultiMeshInstance3D Grass, MultiMeshInstance3D Flowers, MultiMeshInstance3D DeadTrees,
+        MultiMeshInstance3D LiveTrees, MultiMeshInstance3D Rubble);
 
     private GameState _state = null!;
-    private MultiMeshInstance3D _grass = null!, _flowers = null!, _deadTrees = null!, _liveTrees = null!, _rubble = null!, _hotspots = null!;
-    private double _refresh;
+    private readonly List<Chunk> _chunks = [];
+    private MultiMeshInstance3D _hotspots = null!;
+    private int _next;
 
     public void Setup(GameState state)
     {
         _state = state;
-        _grass = Add(new LowPoly()
+        var grass = (new LowPoly()
             .Cylinder(-0.12f, 0, 0, 0.09f, 0.42f, "6d9440", 3, 0).Cylinder(0.1f, 0, 0.08f, 0.08f, 0.55f, "7da648", 3, 0)
-            .Cylinder(0.05f, 0, -0.13f, 0.08f, 0.36f, "5d8638", 3, 0).Build(), shadows: false);
-        _flowers = Add(new LowPoly()
-            .Cylinder(0, 0, 0, 0.03f, 0.35f, "6d9440", 3).Cylinder(0, 0.33f, 0, 0.1f, 0.09f, "f0e3a2", 5).Build(), shadows: false);
-        _deadTrees = Add(new LowPoly()
+            .Cylinder(0.05f, 0, -0.13f, 0.08f, 0.36f, "5d8638", 3, 0).Build());
+        var flowers = (new LowPoly()
+            .Cylinder(0, 0, 0, 0.03f, 0.35f, "6d9440", 3).Cylinder(0, 0.33f, 0, 0.1f, 0.09f, "f0e3a2", 5).Build());
+        var deadTrees = (new LowPoly()
             .Cylinder(0, 0, 0, 0.16f, 2.3f, "57504a", 5, 0.35f)
             .At(new Vector3(0, 1.2f, 0), 20, 0, 48).Cylinder(0, 0, 0, 0.07f, 1.0f, "57504a", 4, 0.3f)
             .At(new Vector3(0, 1.5f, 0), 140, 0, 42).Cylinder(0, 0, 0, 0.06f, 0.9f, "5f5750", 4, 0.3f)
             .At(new Vector3(0, 1.0f, 0), 250, 0, 55).Cylinder(0, 0, 0, 0.06f, 0.8f, "5f5750", 4, 0.3f).Build());
-        _liveTrees = Add(new LowPoly()
+        var liveTrees = (new LowPoly()
             .Cylinder(0, 0, 0, 0.16f, 1.2f, "6b4f38", 5, 0.7f)
             .Dome(0, 1.05f, 0, 0.95f, "5f8f3e", 8, 3).Dome(0.35f, 1.6f, 0.2f, 0.7f, "74a549", 7, 3).Build());
-        _rubble = Add(new LowPoly()
+        var rubble = (new LowPoly()
             .At(new Vector3(-0.3f, 0, 0.1f), 20, 0, 8).Box(0, 0, 0, 0.9f, 0.4f, 0.7f, "7d7a73")
             .At(new Vector3(0.4f, 0, -0.3f), 55, 12, 0).Box(0, 0, 0, 0.7f, 0.3f, 0.5f, "8f5a40")
             .At(new Vector3(0.2f, 0.25f, 0.2f), 100, 0, 25).Box(0, 0, 0, 1.1f, 0.12f, 0.14f, "5c605f")
@@ -41,22 +46,43 @@ public sealed partial class PropsView : Node3D
             .Cylinder(0.75f, 0, 0.75f, 0.04f, 1.7f, "c9c4b6", 4)
             .At(new Vector3(0.75f, 1.45f, 0.79f), 0, 90).Cylinder(0, 0, 0, 0.42f, 0.05f, "e0b43f", 3)
             .At(new Vector3(0.75f, 1.45f, 0.85f), 0, 90).Cylinder(0, 0, 0, 0.17f, 0.03f, "2c2a2b", 3).Build());
-        Refresh();
+        for (var y = 0; y < state.Grid.Height; y += ChunkCells)
+            for (var x = 0; x < state.Grid.Width; x += ChunkCells)
+                _chunks.Add(new Chunk(x, y, Add(grass, false), Add(flowers, false), Add(deadTrees), Add(liveTrees), Add(rubble)));
+        foreach (var chunk in _chunks) Refresh(chunk);
+        RefreshHotspots();
     }
 
     public override void _Process(double delta)
     {
-        _refresh -= delta;
-        if (_refresh <= 0) Refresh();
+        Refresh(_chunks[_next]);
+        _next = (_next + 1) % _chunks.Count;
+        if (_next == 0) RefreshHotspots();
     }
 
-    public void Refresh()
+    /// <summary>So that an order of the player is seen at once.</summary>
+    public void RefreshAround(Vector2I cell)
     {
-        _refresh = RefreshSeconds;
+        foreach (var chunk in _chunks)
+            if (Math.Abs(chunk.X + ChunkCells / 2 - cell.X) <= ChunkCells && Math.Abs(chunk.Y + ChunkCells / 2 - cell.Y) <= ChunkCells) Refresh(chunk);
+    }
+
+    private void RefreshHotspots()
+    {
         var grid = _state.Grid;
-        List<Transform3D> grass = [], flowers = [], dead = [], live = [], rubble = [], hotspots = [];
-        for (var cell = 0; cell < grid.Count; cell++)
+        Fill(_hotspots, [.. grid.Hotspots.Where(h => h.Active && grid.Measured[h.Cell]).Select(h => new Transform3D(Basis.Identity, Space.ToWorld(grid, h.Cell)))]);
+    }
+
+    private void Refresh(Chunk chunk)
+    {
+        var grid = _state.Grid;
+        List<Transform3D> grass = [], flowers = [], dead = [], live = [], rubble = [];
+        for (var i0 = 0; i0 < ChunkCells * ChunkCells; i0++)
         {
+            int cellX = chunk.X + i0 % ChunkCells, cellY = chunk.Y + i0 / ChunkCells;
+            if (!grid.Contains(cellX, cellY)) continue;
+            var cell = grid.Index(cellX, cellY);
+            if (grid.Rock[cell]) continue;
             if (grid.Debris[cell]) rubble.Add(Placed(cell, 1, 0.35f, 0.8f + 0.4f * Space.Hash(cell, 2)));
 
             var green = (float)grid.Vegetation[cell];
@@ -78,16 +104,12 @@ public sealed partial class PropsView : Node3D
             }
             if (green > 0.85f && Space.Hash(cell, 60) < 0.22f) flowers.Add(Placed(cell, 61, 0.8f, (green - 0.85f) / 0.15f));
         }
-        foreach (var h in grid.Hotspots)
-            if (h.Active && grid.Measured[h.Cell])
-                hotspots.Add(new Transform3D(Basis.Identity, Space.ToWorld(grid, h.Cell)));
 
-        Fill(_grass, grass);
-        Fill(_flowers, flowers);
-        Fill(_deadTrees, dead);
-        Fill(_liveTrees, live);
-        Fill(_rubble, rubble);
-        Fill(_hotspots, hotspots);
+        Fill(chunk.Grass, grass);
+        Fill(chunk.Flowers, flowers);
+        Fill(chunk.DeadTrees, dead);
+        Fill(chunk.LiveTrees, live);
+        Fill(chunk.Rubble, rubble);
     }
 
     private Transform3D Placed(int cell, int salt, float spread, float scale)

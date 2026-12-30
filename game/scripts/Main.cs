@@ -54,10 +54,14 @@ public sealed partial class Main : Node
         if (@event.IsActionPressed(InputActions.Fullscreen)) Settings.ToggleFullscreen();
     }
 
-    public void Quit()
+    public async void Quit()
     {
         Settings.Save();
+        Session?.QueueFree();
+        Session = null;
         _platform.Dispose();
+        // The audio thread needs a moment to let go of the background sound.
+        await ToSignal(GetTree().CreateTimer(0.15), SceneTreeTimer.SignalName.Timeout);
         GetTree().Quit();
     }
 
@@ -71,9 +75,9 @@ public sealed partial class Main : Node
         _menu.Setup(this, message);
     }
 
-    public void NewGame(int slot, ulong? seed = null)
+    public void NewGame(int slot, Difficulty difficulty, ulong? seed = null)
     {
-        Start(Simulation.NewGame(Config, seed ?? (ulong)Time.GetTicksUsec() ^ (ulong)DateTime.UtcNow.Ticks), slot);
+        Start(Simulation.NewGame(Config, seed ?? (ulong)Time.GetTicksUsec() ^ (ulong)DateTime.UtcNow.Ticks, difficulty), slot);
         Session!.Save(manual: false);
     }
 
@@ -88,7 +92,7 @@ public sealed partial class Main : Node
         catch (Exception e) when (e is SaveException or System.IO.IOException or UnauthorizedAccessException)
         {
             GD.PushWarning("Could not load the game: " + e.Message);
-            ShowMenu(Text.T("MENU_SLOT_DAMAGED"));
+            ShowMenu(Text.T(e is OutdatedSaveException ? "MENU_SLOT_OUTDATED" : "MENU_SLOT_DAMAGED"));
         }
     }
 

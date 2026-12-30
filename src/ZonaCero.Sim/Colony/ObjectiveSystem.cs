@@ -27,12 +27,18 @@ public static class ObjectiveSystem
     {
         ObjectiveCondition.MeasuredCells => state.Grid.MeasuredCount,
         ObjectiveCondition.CleanedCells => state.Stats.CleanedCells,
-        ObjectiveCondition.ColonistCleanedCells => state.Stats.ColonistCleanedCells,
         ObjectiveCondition.BuildingBuilt => state.Buildings.Count(b => b.Def.Id == o.Subject && b.Completed),
         ObjectiveCondition.BuildingWorking => state.Buildings.Count(b => b.Def.Id == o.Subject && b.Efficiency > 0),
         ObjectiveCondition.Population => state.Colonists.Count,
         ObjectiveCondition.ReclaimedPercent => state.Grid.ReclaimedPercent,
+        ObjectiveCondition.Beds => state.Beds,
+        ObjectiveCondition.Arrivals => state.Stats.Arrivals,
         ObjectiveCondition.HotspotsRemoved => state.Stats.HotspotsRemoved,
+        ObjectiveCondition.MinesFound => state.MinesFound,
+        ObjectiveCondition.OreDelivered => state.Stats.OreDelivered,
+        ObjectiveCondition.CrateOpened => state.Buildings.Any(b => b.Def.Crate && !b.Opened) ? 0 : 1,
+        ObjectiveCondition.Stability => state.Stability,
+        ObjectiveCondition.ResourceProduced => state.Stats.Produced.GetValueOrDefault(Enum.Parse<ResourceType>(o.Subject!, ignoreCase: true)),
         _ => throw new ArgumentOutOfRangeException(nameof(o)),
     };
 }

@@ -1,10 +1,10 @@
 namespace ZonaCero.Sim.World;
 
-/// <summary>Removing contamination, whoever does it: the player, a colonist or, later on, a machine.</summary>
+/// <summary>Removing contamination, whoever does it: a colonist or, later on, a machine.</summary>
 public static class Decontamination
 {
     /// <summary>Applies cleaning power to a cell. Returns the waste it produced.</summary>
-    public static double Clean(GameState state, int cell, double power, bool byColonist)
+    public static double Clean(GameState state, int cell, double power)
     {
         var grid = state.Grid;
         var balance = state.Config.Balance;
@@ -30,11 +30,7 @@ public static class Decontamination
         if (waste > 0) state.Economy.AddUnlimited(ResourceType.Waste, waste, "cleaning");
 
         TerrainSystem.UpdateReclaimed(state, cell);
-        if (grid.Reclaimed[cell] && !wasReclaimed)
-        {
-            state.Stats.CleanedCells++;
-            if (byColonist) state.Stats.ColonistCleanedCells++;
-        }
+        if (grid.Reclaimed[cell] && !wasReclaimed) state.Stats.CleanedCells++;
         if (grid.Reclaimed[cell] && !grid.Salvaged[cell]) Salvage(state, cell);
         return waste;
     }
@@ -44,7 +40,7 @@ public static class Decontamination
 
     /// <summary>Dirty enough to send someone.</summary>
     public static bool IsWorthMarking(GameState state, int cell) =>
-        IsDirty(state, cell) && (state.Grid.Ground[cell] >= state.Config.Balance.Tools.MinGroundToMark
+        !state.Grid.Rock[cell] && IsDirty(state, cell) && (state.Grid.Ground[cell] >= state.Config.Balance.Tools.MinGroundToMark
             || state.Grid.Debris[cell] || state.Grid.HotspotAt(cell) is not null);
 
     private static void Salvage(GameState state, int cell)

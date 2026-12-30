@@ -5,9 +5,9 @@ namespace ZonaCero.Game.World;
 /// <summary>Orbiting camera over a point of the ground: pan, rotate and zoom.</summary>
 public sealed partial class CameraRig : Node3D
 {
-    private const float MinDistance = 9, MaxDistance = 95, KeyRotation = 1.9f;
+    private const float MinDistance = 9, MaxDistance = 130, KeyRotation = 1.9f;
 
-    private readonly Camera3D _camera = new() { Fov = 45, Near = 0.3f, Far = 600 };
+    private readonly Camera3D _camera = new() { Fov = 45, Near = 0.3f, Far = 700 };
     private Vector3 _target;
     private Vector2 _limits;
     private float _distance = 34, _targetDistance = 34, _yaw = 0.6f, _targetYaw = 0.6f;
@@ -33,6 +33,17 @@ public sealed partial class CameraRig : Node3D
         _yaw = _targetYaw = yaw;
         Place();
     }
+
+    /// <summary>Lets go of the camera so that a cinematic can move it, or takes it back.</summary>
+    public void SetActive(bool active)
+    {
+        SetProcess(active);
+        SetProcessUnhandledInput(active);
+        if (active) Place();
+    }
+
+    /// <summary>Where the camera is and where it looks when nobody else moves it.</summary>
+    public (Vector3 From, Vector3 At) RestPose => (Position + Offset(), Position);
 
     public override void _Process(double delta)
     {
@@ -80,11 +91,12 @@ public sealed partial class CameraRig : Node3D
         _target.Z = Mathf.Clamp(_target.Z + moved.Z, 0, _limits.Y);
     }
 
-    private void Place()
+    private void Place() => _camera.LookAtFromPosition(Position + Offset(), Position, Vector3.Up);
+
+    private Vector3 Offset()
     {
         // From close by it looks more to the front; from afar, more like a map.
         var pitch = Mathf.DegToRad(Mathf.Lerp(33, 62, Mathf.InverseLerp(MinDistance, MaxDistance, _distance)));
-        _camera.Position = new Vector3(0, Mathf.Sin(pitch), Mathf.Cos(pitch)).Rotated(Vector3.Up, _yaw) * _distance;
-        _camera.LookAtFromPosition(Position + _camera.Position, Position, Vector3.Up);
+        return new Vector3(0, Mathf.Sin(pitch), Mathf.Cos(pitch)).Rotated(Vector3.Up, _yaw) * _distance;
     }
 }

@@ -2,29 +2,39 @@
   "sectors": [
     {
       "id": "outpost",
-      "width": 48,
-      "height": 48,
-      "startX": 19,
-      "startY": 28,
-      "safeRadius": 3.2,
-      "baseGround": 4,
-      "groundPerCell": 0.5,
+      "width": 120,
+      "height": 120,
+      "startX": 58,
+      "startY": 62,
+      "safeRadius": 0,
+      "baseGround": 3,
+      "groundPerCell": 0.2,
       "noiseAmplitude": 0.45,
-      "noiseScaleCells": 6,
+      "noiseScaleCells": 9,
       "maxGround": 45,
-      "debrisChance": 0.07,
-      "treeChance": 0.13,
-      "initialMeasuredRadius": 5,
+      "debrisChance": 0.05,
+      "treeChance": 0.08,
+      "initialMeasuredRadius": 10,
       "startBuildings": [
-        { "id": "shelter", "dx": -1, "dy": -1 },
-        { "id": "generator", "dx": 2, "dy": 0 }
+        { "id": "supply_crate", "dx": 0, "dy": 7 }
+      ],
+      "mountains": [
+        { "distance": 27, "radius": 6, "mine": true },
+        { "distance": 45, "radius": 9, "mine": true },
+        { "distance": 40, "radius": 6, "mine": false },
+        { "distance": 50, "radius": 10, "mine": true },
+        { "distance": 36, "radius": 5, "mine": false },
+        { "distance": 52, "radius": 8, "mine": true }
       ],
       "hotspots": [
-        { "dx": 10, "dy": -7, "strength": 16 },
-        { "dx": -12, "dy": 7, "strength": 20 },
-        { "dx": 14, "dy": 11, "strength": 24 },
-        { "dx": -8, "dy": -17, "strength": 28 },
-        { "dx": 21, "dy": -20, "strength": 40 }
+        { "dx": 17, "dy": -12, "strength": 18 },
+        { "dx": -20, "dy": 14, "strength": 22 },
+        { "dx": 28, "dy": 20, "strength": 28 },
+        { "dx": -14, "dy": -30, "strength": 32 },
+        { "dx": 44, "dy": -34, "strength": 40 },
+        { "dx": -46, "dy": 34, "strength": 40 },
+        { "dx": -44, "dy": -40, "strength": 48 },
+        { "dx": 40, "dy": 48, "strength": 48 }
       ]
     }
   ]

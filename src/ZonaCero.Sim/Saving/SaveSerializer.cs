@@ -13,8 +13,45 @@ public static class SaveSerializer
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase), new PackedDoublesConverter() },
     };
 
-    /// <summary>Conversions from an old format to the next one. Key = format it starts from.</summary>
-    private static readonly Dictionary<int, Action<JsonObject>> Migrations = [];
+    /// <summary>
+    /// Conversions from an old format to the next one. Key = format it starts from. There is none from 1, the prototype:
+    /// its small map, its materials and the size of its buildings no longer exist.
+    /// </summary>
+    private static readonly Dictionary<int, Action<JsonObject>> Migrations = new()
+    {
+        [2] = FromFormat2,
+        // Everyone used to start with ten people. Their shelter and their generator stay where they are.
+        [3] = root => root["difficulty"] = "easy",
+    };
+
+    /// <summary>
+    /// Before the helicopter: the dose was in mSv, there were two ailments and people arrived on their own. Those games go on
+    /// as they were, with a neutral stability and the first looters still far away.
+    /// </summary>
+    private static void FromFormat2(JsonObject root)
+    {
+        const double limit = 400;
+        root.Remove("recruitment");
+        root["request"] = new JsonObject { ["technician"] = 1, ["decontaminator"] = 1, ["botanist"] = 1, ["miner"] = 1 };
+        root["raid"] = new JsonObject { ["nextIn"] = 900, ["size"] = 0, ["path"] = new JsonArray(), ["progress"] = 0, ["leaving"] = false };
+        root["stability"] = 50;
+        root["shock"] = 0;
+        root["introPending"] = false;
+        root["arrivalIn"] = -1;
+        foreach (var building in root["buildings"]!.AsArray().OfType<JsonObject>()) building["opened"] = false;
+        foreach (var c in root["colonists"]!.AsArray().OfType<JsonObject>())
+        {
+            c["radiation"] = Math.Min(0.95, (double)c["dose"]! / limit);
+            c["oxygen"] = 1 - (double)c["shiftUsed"]!;
+            c["outOfOxygen"] = (bool)c["shiftOver"]!;
+            c["illness"] = (bool)c["injured"]! ? "fracture" : "none";
+            c["protein"] = 1;
+            (c["healing"], c["convalescence"]) = (0, 0);
+            c["withdrawn"] = (bool)c["sick"]!;
+            if ((string?)c["job"] == "train") c["job"] = "none";
+            foreach (var old in new[] { "dose", "shiftUsed", "shiftOver", "sick", "injured", "trainingLeft" }) c.Remove(old);
+        }
+    }
 
     public static string Serialize(SaveData data) => JsonSerializer.Serialize(data, Options);
 
@@ -29,13 +66,13 @@ public static class SaveSerializer
             for (; format < SaveData.CurrentFormat; format++)
             {
                 if (!Migrations.TryGetValue(format, out var migrate))
-                    throw new SaveException($"Format {format} is no longer supported.");
+                    throw new OutdatedSaveException();
                 migrate(root);
                 root["format"] = format + 1;
             }
             return root.Deserialize<SaveData>(Options) ?? throw new SaveException("It is empty.");
         }
-        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException or NullReferenceException)
         {
             throw new SaveException("The file is damaged.", e);
         }

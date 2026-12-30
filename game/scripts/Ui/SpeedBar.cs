@@ -2,7 +2,7 @@ using Godot;
 
 namespace ZonaCero.Game.Ui;
 
-/// <summary>Speed of the game, elapsed time and wind.</summary>
+/// <summary>Speed of the game, day and hour, and wind.</summary>
 public sealed partial class SpeedBar : PanelContainer
 {
     private readonly Dictionary<int, Button> _speeds = [];
@@ -21,7 +21,8 @@ public sealed partial class SpeedBar : PanelContainer
         _arrow = Make.Image("arrow", 22, ThemeFactory.Warm).Into(_wind);
         _arrow.PivotOffset = new Vector2(11, 11);
         _clock = Make.Label(size: 15).Into(bar);
-        _clock.CustomMinimumSize = new Vector2(52, 0);
+        _clock.CustomMinimumSize = new Vector2(96, 0);
+        _clock.MouseFilter = MouseFilterEnum.Stop;
         _clock.HorizontalAlignment = HorizontalAlignment.Center;
         Add(bar, 0, "pause", "SPEED_PAUSE");
         Add(bar, 1, "play", "SPEED_1");
@@ -33,7 +34,8 @@ public sealed partial class SpeedBar : PanelContainer
     {
         foreach (var (speed, button) in _speeds) button.SetPressedNoSignal(speed == _session.Speed);
         var state = _session.Sim.State;
-        _clock.Text = Text.Clock(state.Seconds);
+        _clock.Text = Text.T("DAY_CLOCK", state.Day, Text.HourOfDay(state.Hour));
+        _clock.TooltipText = Text.T("DAY_HINT", Text.Whole(state.Config.Balance.DaySeconds / 60), Text.Clock(state.Seconds));
         _wind.TooltipText = Text.T("WIND_HINT", Text.Whole(state.Wind.Speed * 100));
         _arrow.Scale = Vector2.One * (0.65f + 0.45f * (float)state.Wind.Speed);
     }

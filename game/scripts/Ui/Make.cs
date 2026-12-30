@@ -43,6 +43,17 @@ public static class Make
         return button;
     }
 
+    /// <summary>Minus, value and plus. Returns the label of the value.</summary>
+    public static Label Stepper(Container line, float width, Action<int> change)
+    {
+        Button("−", () => change(-1)).Into(line).CustomMinimumSize = new Vector2(32, 0);
+        var value = Label().Into(line);
+        value.CustomMinimumSize = new Vector2(width, 0);
+        value.HorizontalAlignment = HorizontalAlignment.Center;
+        Button("+", () => change(1)).Into(line).CustomMinimumSize = new Vector2(32, 0);
+        return value;
+    }
+
     public static T Into<T>(this T node, Node parent) where T : Node
     {
         parent.AddChild(node);

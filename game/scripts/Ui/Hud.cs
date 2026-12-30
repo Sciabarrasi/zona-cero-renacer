@@ -127,6 +127,8 @@ public sealed partial class Hud : CanvasLayer
         return false;
     }
 
+    public bool MenuOpen => _toolBar.MenuOpen;
+
     public void OpenPauseMenu()
     {
         if (_modal is not null) return;
@@ -182,7 +184,7 @@ public sealed partial class Hud : CanvasLayer
         _tips.Visible = tips.Count > 0 && _modal is null;
         if (!_tips.Visible) return;
         _tipRows.Show(tips.Select(t => new Row(t.Text, Color: t.Bad ? ThemeFactory.Danger : ThemeFactory.Ink)).ToList());
-        _tips.CustomMinimumSize = new Vector2(Math.Clamp(tips.Max(t => t.Text.Length) * 7.6f + 22, 90, 330), 0);
+        _tips.CustomMinimumSize = new Vector2(Math.Clamp(tips.Max(t => t.Text.Length) * 7.6f + 22, 90, 360), 0);
         _tips.ResetSize();
         var mouse = _root.GetLocalMousePosition();
         var position = mouse + new Vector2(22, 18);

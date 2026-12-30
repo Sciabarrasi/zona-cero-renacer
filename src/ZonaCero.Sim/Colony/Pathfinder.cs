@@ -7,7 +7,8 @@ public sealed class Pathfinder
 {
     private const double Diagonal = 1.41421356;
     private const double CorridorCost = 0.6;
-    private const double BuildingCost = 1.6;
+    /// <summary>High enough to go around a building instead of through it.</summary>
+    private const double BuildingCost = 3;
     private const double DoseWeight = 0.1;
     private const double MaxDoseCost = 12;
 
@@ -23,7 +24,7 @@ public sealed class Pathfinder
     private int _search;
     private readonly PriorityQueue<int, double> _open = new();
 
-    /// <summary>Cells to walk through, without the starting one. Every cell can be crossed, so there is always a path.</summary>
+    /// <summary>Cells to walk through, without the starting one. Only mountains block the way, and the map has no enclosed ground.</summary>
     public List<int> Find(GameState state, int start, int goal)
     {
         var grid = state.Grid;
@@ -50,6 +51,7 @@ public sealed class Pathfinder
             {
                 if (!grid.Contains(x + dx, y + dy)) continue;
                 var next = grid.Index(x + dx, y + dy);
+                if (grid.Rock[next]) continue;
                 var cost = _cost[cell] + length * EnterCost(state, next);
                 if (_visit[next] == _search && cost >= _cost[next]) continue;
                 _visit[next] = _search;
@@ -60,6 +62,7 @@ public sealed class Pathfinder
         }
 
         var path = new List<int>();
+        if (_visit[goal] != _search) return path;
         for (var cell = goal; cell != start && cell >= 0; cell = _from[cell]) path.Add(cell);
         path.Reverse();
         return path;

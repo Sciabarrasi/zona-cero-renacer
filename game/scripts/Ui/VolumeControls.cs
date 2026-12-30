@@ -8,7 +8,7 @@ public sealed partial class VolumeControls : VBoxContainer
     public VolumeControls(Settings settings)
     {
         Slider("MENU_MASTER_VOLUME", settings.MasterVolume, settings.SetMasterVolume);
-        Slider("MENU_GEIGER_VOLUME", settings.GeigerVolume, settings.SetGeigerVolume);
+        Slider("MENU_AMBIENT_VOLUME", settings.AmbientVolume, settings.SetAmbientVolume);
         Make.Button(Text.T("MENU_FULLSCREEN"), settings.ToggleFullscreen).Into(this);
 
         void Slider(string key, double value, Action<double> changed)

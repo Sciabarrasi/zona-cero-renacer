@@ -33,11 +33,20 @@ public sealed class GameConfig
 public sealed record BalanceConfig
 {
     public required int TicksPerSecond { get; init; }
+    /// <summary>Length of a day of the game.</summary>
+    public required double DaySeconds { get; init; }
     public required RadiationConfig Radiation { get; init; }
     public required DustConfig Dust { get; init; }
     public required WindConfig Wind { get; init; }
     public required VegetationConfig Vegetation { get; init; }
     public required ToolsConfig Tools { get; init; }
+    public required SurveyConfig Survey { get; init; }
+    public required RainConfig Rain { get; init; }
+    public required WearConfig Wear { get; init; }
+    public required MiningConfig Mining { get; init; }
+    public required HealthConfig Health { get; init; }
+    public required StabilityConfig Stability { get; init; }
+    public required RaidsConfig Raids { get; init; }
     public required WasteConfig Waste { get; init; }
     public required SalvageConfig Salvage { get; init; }
     public required ColonistsConfig Colonists { get; init; }
@@ -95,21 +104,147 @@ public sealed record VegetationConfig
 
 public sealed record ToolsConfig
 {
-    public required int MeasureRadius { get; init; }
-    public required double MeasureCooldownSeconds { get; init; }
-    public required double ManualCleanPower { get; init; }
-    public required double ManualCleanIntervalSeconds { get; init; }
     /// <summary>Below this the colonists are not bothered: it is only a bit of settled dust.</summary>
     public required double MinGroundToMark { get; init; }
     public required double SourceRemovalFactor { get; init; }
     public required double DemolishRefund { get; init; }
 }
 
+/// <summary>Measuring unknown ground, block by block. Several dosimetrists share a block.</summary>
+public sealed record SurveyConfig
+{
+    /// <summary>Side of a block, in cells.</summary>
+    public required int BlockCells { get; init; }
+    /// <summary>Time one person needs for a whole block.</summary>
+    public required double SecondsPerBlock { get; init; }
+    /// <summary>Extra speed of the whole team per additional member.</summary>
+    public required double GroupBonus { get; init; }
+    public required int MaxTeam { get; init; }
+}
+
+/// <summary>Radioactive rain: dirties the ground, irradiates whoever is outdoors and damages electrical equipment.</summary>
+public sealed record RainConfig
+{
+    public required double FirstAfterSeconds { get; init; }
+    public required double MinGapSeconds { get; init; }
+    public required double MaxGapSeconds { get; init; }
+    public required double DurationSeconds { get; init; }
+    public required double WarningSeconds { get; init; }
+    public required double Dose { get; init; }
+    public required double GroundPerSecond { get; init; }
+    public required double WearPerSecond { get; init; }
+}
+
+/// <summary>Deterioration of electrical buildings. Condition goes from 1 (new) to 0 (broken).</summary>
+public sealed record WearConfig
+{
+    public required double BasePerMinute { get; init; }
+    public required double PerDosePerMinute { get; init; }
+    /// <summary>Technicians repair from this condition down.</summary>
+    public required double RepairBelow { get; init; }
+    /// <summary>Under this it performs worse and worse.</summary>
+    public required double WeakBelow { get; init; }
+    public required double RepairSeconds { get; init; }
+    /// <summary>Performance of the equipment that cannot be built again when it is completely worn out.</summary>
+    public required double EssentialMinimum { get; init; }
+}
+
+public sealed record MiningConfig
+{
+    public required double LoadSize { get; init; }
+    public required double SecondsPerLoad { get; init; }
+    public required double AccidentPerMinute { get; init; }
+}
+
+/// <summary>Radiation of the body, illnesses and diet. Radiation and protein go from 0 to 1.</summary>
+public sealed record HealthConfig
+{
+    public required double RadiationPerMicrosievertSecond { get; init; }
+    /// <summary>What anyone outdoors gains just by breathing through the filters of the suit, in a sector with nothing reclaimed.</summary>
+    public required double AirPerMinute { get; init; }
+    public required double IndoorRecoveryPerMinute { get; init; }
+    /// <summary>Added to the previous one when there is pure oxygen for everyone.</summary>
+    public required double PureOxygenRecoveryPerMinute { get; init; }
+    /// <summary>From here on they work worse and worse.</summary>
+    public required double WeakFrom { get; init; }
+    public required double WarnFrom { get; init; }
+    public required double WithdrawAt { get; init; }
+    public required double WithdrawAtWithSecurity { get; init; }
+    /// <summary>How much it has to drop before they go back to work.</summary>
+    public required double ReturnMargin { get; init; }
+
+    public required double ColdPerMinute { get; init; }
+    public required double ColdPerMinuteInRain { get; init; }
+    public required double SprainPerMinute { get; init; }
+    public required double InfectionFrom { get; init; }
+    /// <summary>Outdoors, multiplied by the radiation of the body.</summary>
+    public required double InfectionPerMinute { get; init; }
+
+    /// <summary>Time from a varied diet to malnutrition without tasting meat.</summary>
+    public required double ProteinSeconds { get; init; }
+    public required double MeatPerMeal { get; init; }
+    public required double ProteinPerMeal { get; init; }
+    public required double ProteinHealedAt { get; init; }
+
+    public required double TreatmentSeconds { get; init; }
+    public required Dictionary<Illness, IllnessDef> Illnesses { get; init; }
+}
+
+public sealed record IllnessDef
+{
+    /// <summary>Supplies that the cure takes. 0 = a medic is of no use.</summary>
+    public int Medicine { get; init; }
+    public bool Bedridden { get; init; }
+    /// <summary>Speed at work, for those who can still work.</summary>
+    public double WorkFactor { get; init; } = 1;
+    /// <summary>Health lost as soon as it happens.</summary>
+    public double HealthAtOnce { get; init; }
+    public double HealthPerMinute { get; init; }
+    /// <summary>It does not take the health below this. 0 = deadly.</summary>
+    public double MinHealth { get; init; }
+    /// <summary>Time to heal without a medic, half of it in bed. 0 = it never does.</summary>
+    public double HealSeconds { get; init; }
+    public bool HealNeedsPureOxygen { get; init; }
+    /// <summary>Whole days in bed after the treatment.</summary>
+    public double ConvalescenceDays { get; init; }
+}
+
+public sealed record StabilityConfig
+{
+    public required double Start { get; init; }
+    /// <summary>Points at which each level begins, from the second one on.</summary>
+    public required List<double> Levels { get; init; }
+    public required double ChangePerMinute { get; init; }
+    /// <summary>Points that each factor is worth. They add up to 100.</summary>
+    public required Dictionary<Colony.StabilityFactor, double> Weights { get; init; }
+    /// <summary>Minutes of water and food in store that count as a full reserve.</summary>
+    public required double ReserveMinutes { get; init; }
+    public required double MedicinePerPerson { get; init; }
+    public required double ShockPerDeath { get; init; }
+    public required double ShockPerRobbery { get; init; }
+    public required double ShockFadePerMinute { get; init; }
+}
+
+public sealed record RaidsConfig
+{
+    public required double FirstAfterSeconds { get; init; }
+    public required double MinGapSeconds { get; init; }
+    public required double MaxGapSeconds { get; init; }
+    public required double SpeedCellsPerSecond { get; init; }
+    public required int PeoplePerLooter { get; init; }
+    public required double MaxSize { get; init; }
+    public required double LootersPerGuard { get; init; }
+    /// <summary>Distance to the store at which the guards face them.</summary>
+    public required double WatchCells { get; init; }
+    public required double WeaponWear { get; init; }
+    public required List<ResourceType> Steals { get; init; }
+    public required double StealShare { get; init; }
+}
+
 public sealed record WasteConfig
 {
     public required double WastePerContamination { get; init; }
     public required double ColonistsStopAtFill { get; init; }
-    public required double ManualStopsAtFill { get; init; }
     public required double LeakPerSecond { get; init; }
     public required int LeakRadius { get; init; }
 }
@@ -123,48 +258,61 @@ public sealed record SalvageConfig
 public sealed record ColonistsConfig
 {
     public required double WaterPerMinute { get; init; }
-    public required double FoodPerMinute { get; init; }
     public required double SpeedCellsPerSecond { get; init; }
     public required double CorridorSpeedFactor { get; init; }
+    /// <summary>Contamination removed per second from each marked cell within reach.</summary>
     public required double CleanPerSecond { get; init; }
+    public required double CleanRadius { get; init; }
     public required double ThirstSeconds { get; init; }
+    /// <summary>Time from a full stomach to starving.</summary>
     public required double HungerSeconds { get; init; }
+    public required double HungryBelow { get; init; }
+    /// <summary>Food of a meal that starts at HungryBelow.</summary>
+    public required double MealFood { get; init; }
+    public required double MealSeconds { get; init; }
     public required double StarvingHealthPerMinute { get; init; }
     public required double HealthRegenPerMinute { get; init; }
     public required double AwakeSeconds { get; init; }
     public required double SleepSeconds { get; init; }
     public required double TiredBelow { get; init; }
-    public required double DosePerMicrosievertSecond { get; init; }
-    public required double DoseRecoveryPerMinute { get; init; }
-    public required double DoseRecoveryBelow { get; init; }
-    public required double DoseWeakFrom { get; init; }
-    public required double DoseSickFrom { get; init; }
-    public required double DoseHealedAt { get; init; }
-    public required double DoseLethalAt { get; init; }
-    public required double SickHealthPerMinute { get; init; }
     public required double MinEfficiency { get; init; }
-    public required double CautionShiftSeconds { get; init; }
-    public required double DangerShiftSeconds { get; init; }
-    public required double ShiftRecoverySeconds { get; init; }
+    /// <summary>How long the oxygen of the suit lasts outdoors, by radiation level.</summary>
+    public required double SafeOxygenSeconds { get; init; }
+    public required double CautionOxygenSeconds { get; init; }
+    public required double DangerOxygenSeconds { get; init; }
+    public required double RefillSeconds { get; init; }
+    /// <summary>How well they sleep and refill their suits without a bed or a roof, compared with doing it at home.</summary>
+    public required double CampFactor { get; init; }
     public required int BuildersPerSite { get; init; }
+    /// <summary>Speed of those who build without being technicians, and of a technician who covers for a missing trade.</summary>
+    public required double HelperEfficiency { get; init; }
     public required double DecisionSeconds { get; init; }
     public required double ReviewSeconds { get; init; }
+
+    /// <summary>Average consumption of each person.</summary>
+    public double FoodPerMinute => MealFood / ((1 - HungryBelow) * HungerSeconds / 60);
 }
 
 public sealed record ArrivalsConfig
 {
+    /// <summary>Seats on the helicopter.</summary>
     public required int GroupSize { get; init; }
-    public required double WarningSeconds { get; init; }
+    public required int GroupSizeExcellent { get; init; }
+    public required double FlightSeconds { get; init; }
     public required double CooldownSeconds { get; init; }
     /// <summary>Reserve needed for everyone, newcomers included, before a group comes.</summary>
     public required double WaterPerPerson { get; init; }
     public required double FoodPerPerson { get; init; }
+    public required Dictionary<Role, int> DefaultRequest { get; init; }
 }
 
 public sealed record StartConfig
 {
-    public required int Colonists { get; init; }
+    public required Dictionary<Difficulty, Dictionary<Role, int>> Colonists { get; init; }
+    /// <summary>What they carry on them.</summary>
     public required Dictionary<ResourceType, double> Resources { get; init; }
+    /// <summary>What the helicopter leaves them.</summary>
+    public required Dictionary<ResourceType, double> Crate { get; init; }
 }
 
 public sealed record BuildingDef
@@ -179,12 +327,35 @@ public sealed record BuildingDef
     public double CostGrowth { get; init; } = 1;
     public double BuildSeconds { get; init; }
     public int Workers { get; init; }
+    /// <summary>Who works here.</summary>
+    public Role Role { get; init; }
+    /// <summary>Things it can make, one at a time. With recipes, Produces and Consumes are not used.</summary>
+    public List<RecipeDef> Recipes { get; init; } = [];
+    /// <summary>Natural mine: it comes with the map and needs only to be explored.</summary>
+    public bool Mine { get; init; }
+    /// <summary>Radiation and rain damage it, and it needs spare parts.</summary>
+    public bool Electrical { get; init; }
     /// <summary>Units per minute at full efficiency.</summary>
     public Dictionary<ResourceType, double> Produces { get; init; } = [];
     /// <summary>Units per minute at full efficiency.</summary>
     public Dictionary<ResourceType, double> Consumes { get; init; } = [];
     public Dictionary<ResourceType, double> Storage { get; init; } = [];
+    /// <summary>The supplies of the expedition, to be opened by the player.</summary>
+    public bool Crate { get; init; }
+    public bool LandingPad { get; init; }
+    /// <summary>Guards on duty here turn looters back and call back whoever has too much radiation.</summary>
+    public bool Security { get; init; }
+    /// <summary>People who breathe pure oxygen indoors thanks to it.</summary>
+    public double OxygenFor { get; init; }
+    /// <summary>How fast the suits are refilled, compared with any other place indoors.</summary>
+    public double RefillSpeed { get; init; } = 1;
     public int Beds { get; init; }
+    public int Seats { get; init; }
+    /// <summary>Food needed per meal, compared with eating a cold ration.</summary>
+    public double MealFactor { get; init; } = 1;
+    /// <summary>Stretchers for the sick and injured.</summary>
+    public int Patients { get; init; }
+    public double TreatmentSpeed { get; init; } = 1;
     /// <summary>Dose removed for whoever is inside.</summary>
     public double InteriorShielding { get; init; }
     /// <summary>Dose removed from the cells around, whoever is there.</summary>
@@ -208,6 +379,14 @@ public sealed record BuildingDef
     public double StorageOf(ResourceType type) => Storage.GetValueOrDefault(type);
 }
 
+public sealed record RecipeDef
+{
+    public required string Id { get; init; }
+    public required Role Role { get; init; }
+    public required Dictionary<ResourceType, double> Produces { get; init; }
+    public required Dictionary<ResourceType, double> Consumes { get; init; }
+}
+
 public sealed record SectorDef
 {
     public required string Id { get; init; }
@@ -225,6 +404,7 @@ public sealed record SectorDef
     public required double TreeChance { get; init; }
     public required int InitialMeasuredRadius { get; init; }
     public required List<StartBuildingDef> StartBuildings { get; init; }
+    public required List<MountainDef> Mountains { get; init; }
     public required List<HotspotDef> Hotspots { get; init; }
 }
 
@@ -233,6 +413,14 @@ public sealed record StartBuildingDef
     public required string Id { get; init; }
     public required int Dx { get; init; }
     public required int Dy { get; init; }
+}
+
+/// <summary>The direction is random; the distance to the camp is not.</summary>
+public sealed record MountainDef
+{
+    public required double Distance { get; init; }
+    public required double Radius { get; init; }
+    public required bool Mine { get; init; }
 }
 
 public sealed record HotspotDef
@@ -248,12 +436,20 @@ public enum ObjectiveCondition
 {
     MeasuredCells,
     CleanedCells,
-    ColonistCleanedCells,
     BuildingBuilt,
     BuildingWorking,
     Population,
     ReclaimedPercent,
+    Beds,
+    /// <summary>People who came by helicopter.</summary>
+    Arrivals,
+    CrateOpened,
+    Stability,
     HotspotsRemoved,
+    MinesFound,
+    OreDelivered,
+    /// <summary>Subject = resource.</summary>
+    ResourceProduced,
 }
 
 public sealed record ObjectiveDef

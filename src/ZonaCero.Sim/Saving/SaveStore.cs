@@ -2,7 +2,7 @@ using System.Text;
 
 namespace ZonaCero.Sim.Saving;
 
-public enum SlotStatus { Empty, Ok, Damaged }
+public enum SlotStatus { Empty, Ok, Damaged, Outdated }
 
 public sealed record SlotInfo(int Slot, SlotStatus Status, SaveData? Data);
 
@@ -74,7 +74,7 @@ public sealed class SaveStore(string folder)
         }
         catch (Exception e) when (e is SaveException or IOException or UnauthorizedAccessException)
         {
-            return new SlotInfo(slot, SlotStatus.Damaged, null);
+            return new SlotInfo(slot, e is OutdatedSaveException ? SlotStatus.Outdated : SlotStatus.Damaged, null);
         }
     }
 

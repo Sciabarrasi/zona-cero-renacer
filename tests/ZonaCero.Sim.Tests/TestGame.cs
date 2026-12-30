@@ -8,9 +8,27 @@ internal static class TestGame
 {
     public static readonly GameConfig Config = GameConfigLoader.Load(ReadData);
 
+    /// <summary>
+    /// With a shelter and a generator already standing on clean ground, as in the games from before 0.4: most tests need a
+    /// colony that works, not its first minutes.
+    /// </summary>
+    public static readonly GameConfig Settled = GameConfigLoader.Load(name => name != "sectors.json" ? ReadData(name) : ReadData(name)
+        .Replace("\"safeRadius\": 0", "\"safeRadius\": 9").Replace("\"initialMeasuredRadius\": 10", "\"initialMeasuredRadius\": 13")
+        .Replace("{ \"id\": \"supply_crate\"", "{ \"id\": \"shelter\", \"dx\": -2, \"dy\": -2 }, { \"id\": \"generator\", \"dx\": 3, \"dy\": -1 }, { \"id\": \"supply_crate\""));
+
     public static string ReadData(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", name));
 
-    public static Simulation New(ulong seed = 42) => Simulation.NewGame(Config, seed);
+    /// <summary>A settled colony, with the supplies already unpacked and the crate out of the way.</summary>
+    public static Simulation New(ulong seed = 42)
+    {
+        var sim = Simulation.NewGame(Settled, seed, Difficulty.Easy);
+        var crate = sim.State.Buildings.Single(b => b.Def.Crate);
+        sim.OpenCrate(crate.Id);
+        sim.State.Buildings.Remove(crate);
+        sim.State.OnBuildingsChanged();
+        sim.DrainEvents();
+        return sim;
+    }
 
     /// <summary>A map without contamination, sources or debris, fully measured and with resources to spare.</summary>
     public static Simulation Clean(ulong seed = 42)
@@ -19,11 +37,17 @@ internal static class TestGame
         var grid = sim.State.Grid;
         Array.Clear(grid.Ground);
         Array.Clear(grid.Debris);
+        Array.Clear(grid.Rock);
         Array.Fill(grid.Measured, true);
+        grid.Recount();
+        // Nothing falls from the sky unless the test wants it to.
+        sim.State.Rain.NextIn = 1e9;
+        sim.State.Raid.NextIn = 1e9;
         grid.Hotspots.Clear();
         World.RadiationSystem.UpdateDose(sim.State);
         sim.State.Economy.SetStock(ResourceType.Scrap, 5000);
-        sim.State.Economy.SetStock(ResourceType.Materials, 5000);
+        sim.State.Economy.SetStock(ResourceType.Zirconium, 5000);
+        sim.State.Economy.SetStock(ResourceType.Mycelium, 5000);
         return sim;
     }
 
@@ -43,6 +67,15 @@ internal static class TestGame
         sim.State.OnBuildingsChanged();
         return building;
     }
+
+    /// <summary>Puts someone in bed in the shelter or anywhere else, without waiting for them to walk.</summary>
+    public static void PlaceAt(this Simulation sim, Colonist c, int dx, int dy)
+    {
+        (c.X, c.Y) = (sim.State.Sector.StartX + dx, sim.State.Sector.StartY + dy);
+        (c.Job, c.Path, c.PathStep) = (JobType.None, [], 0);
+    }
+
+    public static Colonist Of(this Simulation sim, Role role) => sim.State.Colonists.First(c => c.Role == role);
 
     public static int StartCell(this Simulation sim, int dx = 0, int dy = 0) =>
         sim.State.Grid.Index(sim.State.Sector.StartX + dx, sim.State.Sector.StartY + dy);

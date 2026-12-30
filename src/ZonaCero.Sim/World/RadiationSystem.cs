@@ -72,7 +72,9 @@ public static class RadiationSystem
     {
         var building = state.BuildingAt(cell);
         var shielding = building is { Completed: true } ? building.Def.InteriorShielding : 0;
-        return Math.Max(0, state.Grid.Dose[cell] - shielding);
+        // Any finished building, corridors included, keeps the rain out.
+        var rain = state.Rain.Active && building is not { Completed: true, Def.Seals: true } ? state.Config.Balance.Rain.Dose : 0;
+        return Math.Max(0, state.Grid.Dose[cell] + rain - shielding);
     }
 
     /// <summary>Where the radiation of a cell comes from, biggest first. Uses the same formula as the simulation.</summary>

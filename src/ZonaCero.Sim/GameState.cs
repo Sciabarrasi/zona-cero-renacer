@@ -11,36 +11,63 @@ public sealed class GameState
     public required SectorDef Sector { get; init; }
     public required WorldGrid Grid { get; init; }
     public required Rng Rng { get; init; }
+    public Difficulty Difficulty { get; init; }
     public Wind Wind { get; } = new();
+    public Rain Rain { get; } = new();
     public Economy Economy { get; } = new();
 
     /// <summary>In order of construction.</summary>
     public List<Building> Buildings { get; } = [];
     public List<Colonist> Colonists { get; } = [];
+    /// <summary>Blocks waiting to be measured, oldest first.</summary>
+    public List<Survey> Surveys { get; } = [];
 
     public long Tick { get; set; }
     public int NextBuildingId { get; set; }
     public int NextColonistId { get; set; }
+    public int NextSurveyId { get; set; }
 
-    /// <summary>0 = never, 3 = first.</summary>
+    /// <summary>What technicians do first: 0 = never, 3 = before anything else.</summary>
     public Dictionary<JobType, int> Priorities { get; } = new()
     {
         [JobType.Build] = 3,
         [JobType.Operate] = 2,
-        [JobType.Clean] = 1,
+        [JobType.Repair] = 3,
     };
 
-    public Stats Stats { get; } = new();
+    /// <summary>How many people of each speciality the player wants on the next flight.</summary>
+    public Dictionary<Role, int> Request { get; } = [];
+    public Raid Raid { get; } = new();
+
+    /// <summary>0 to 100.</summary>
+    public double Stability { get; set; }
+    /// <summary>Points that recent misfortunes take from the stability. It fades.</summary>
+    public double Shock { get; set; }
+
+    /// <summary>The arrival has not been shown yet. The simulation does not depend on it.</summary>
+    public bool IntroPending { get; set; }
+
+    // Derived on every tick.
+    /// <summary>0 to 1: share of the people for whom there is pure oxygen indoors.</summary>
+    public double OxygenCoverage { get; set; }
+    public int GuardsOnDuty { get; set; }
+    /// <summary>0 to 1: share of the energy requested that can be given.</summary>
+    public double PowerSupply { get; set; } = 1;
+
+    public Stats Stats { get; init; } = new();
     public HashSet<string> CompletedObjectives { get; } = [];
 
-    public double MeasureCooldown { get; set; }
-    public double CleanCooldown { get; set; }
-    /// <summary>Seconds until the announced group arrives, or -1 if none was announced.</summary>
+    /// <summary>Seconds until the helicopter lands with the group requested, or -1 if there is none on its way.</summary>
     public double ArrivalIn { get; set; } = -1;
     public double ArrivalCooldown { get; set; }
     public bool GameOver { get; set; }
 
     public double Seconds => (double)Tick / Config.Balance.TicksPerSecond;
+
+    /// <summary>The first one is day 1.</summary>
+    public int Day => (int)(Seconds / Config.Balance.DaySeconds + 8.0 / 24) + 1;
+    /// <summary>0 to 24. The expedition lands at eight in the morning.</summary>
+    public double Hour => (Seconds / Config.Balance.DaySeconds * 24 + 8) % 24;
 
     public Building? BuildingById(int id)
     {
@@ -73,15 +100,37 @@ public sealed class GameState
         RadiationSystem.RebuildBuildingFields(this);
     }
 
+    public Colonist? ColonistById(int id) => Colonists.Find(c => c.Id == id);
+
+    public Survey? SurveyById(int id) => Surveys.Find(s => s.Id == id);
+
+    /// <summary>Mines whose surroundings are already known.</summary>
+    public int MinesFound => Buildings.Count(b => b.Def.Mine && IsExplored(b));
+
+    public bool IsExplored(Building b) => Grid.Measured[Grid.Index((int)b.CenterX, (int)b.CenterY)];
+
+    /// <summary>Where they gather while there is no base: next to the crate, or where they landed.</summary>
+    public int CampCell => Buildings.Find(b => b.Def.Crate) is { } crate ? Grid.Index(crate.X, crate.Y) : Grid.Index(Sector.StartX, Sector.StartY);
+
     public int Beds => Buildings.Where(b => b.Completed).Sum(b => b.Def.Beds);
 }
 
-public sealed class Stats
+/// <summary>Totals of the whole game. A record so that a copy is a one-liner; see <see cref="Copy"/>.</summary>
+public sealed record Stats
 {
     public int CleanedCells { get; set; }
-    public int ColonistCleanedCells { get; set; }
     public int HotspotsRemoved { get; set; }
     public int Deaths { get; set; }
     public int Arrivals { get; set; }
+    public int Injuries { get; set; }
+    public int Illnesses { get; set; }
+    public int RaidsRepelled { get; set; }
+    public int Robberies { get; set; }
+    public int Treatments { get; set; }
+    public int Repairs { get; set; }
+    public double OreDelivered { get; set; }
     public double ContaminationRemoved { get; set; }
+    public Dictionary<ResourceType, double> Produced { get; init; } = [];
+
+    public Stats Copy() => this with { Produced = new(Produced) };
 }

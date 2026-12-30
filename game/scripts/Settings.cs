@@ -5,11 +5,11 @@ namespace ZonaCero.Game;
 /// <summary>Preferences of the player, apart from the saved games.</summary>
 public sealed class Settings
 {
-    public const string GeigerBus = "Geiger";
+    public const string AmbientBus = "Ambient";
     private const string FilePath = "user://ajustes.cfg";
 
     public double MasterVolume { get; private set; } = 0.8;
-    public double GeigerVolume { get; private set; } = 0.5;
+    public double AmbientVolume { get; private set; } = 0.5;
     public bool Fullscreen { get; private set; }
 
     public static Settings Load()
@@ -19,13 +19,13 @@ public sealed class Settings
         if (file.Load(FilePath) == Error.Ok)
         {
             settings.MasterVolume = Math.Clamp(file.GetValue("audio", "master", settings.MasterVolume).AsDouble(), 0, 1);
-            settings.GeigerVolume = Math.Clamp(file.GetValue("audio", "geiger", settings.GeigerVolume).AsDouble(), 0, 1);
+            settings.AmbientVolume = Math.Clamp(file.GetValue("audio", "ambient", settings.AmbientVolume).AsDouble(), 0, 1);
             settings.Fullscreen = file.GetValue("video", "fullscreen", false).AsBool();
         }
-        if (AudioServer.GetBusIndex(GeigerBus) < 0)
+        if (AudioServer.GetBusIndex(AmbientBus) < 0)
         {
             AudioServer.AddBus();
-            AudioServer.SetBusName(AudioServer.BusCount - 1, GeigerBus);
+            AudioServer.SetBusName(AudioServer.BusCount - 1, AmbientBus);
         }
         settings.ApplyAudio();
         if (settings.Fullscreen) settings.ApplyWindow();
@@ -33,14 +33,14 @@ public sealed class Settings
     }
 
     public void SetMasterVolume(double value) { MasterVolume = value; ApplyAudio(); }
-    public void SetGeigerVolume(double value) { GeigerVolume = value; ApplyAudio(); }
+    public void SetAmbientVolume(double value) { AmbientVolume = value; ApplyAudio(); }
     public void ToggleFullscreen() { Fullscreen = !Fullscreen; ApplyWindow(); Save(); }
 
     public void Save()
     {
         var file = new ConfigFile();
         file.SetValue("audio", "master", MasterVolume);
-        file.SetValue("audio", "geiger", GeigerVolume);
+        file.SetValue("audio", "ambient", AmbientVolume);
         file.SetValue("video", "fullscreen", Fullscreen);
         if (file.Save(FilePath) != Error.Ok) GD.PushWarning("The settings could not be saved.");
     }
@@ -48,7 +48,7 @@ public sealed class Settings
     private void ApplyAudio()
     {
         Apply(0, MasterVolume);
-        Apply(AudioServer.GetBusIndex(GeigerBus), GeigerVolume);
+        Apply(AudioServer.GetBusIndex(AmbientBus), AmbientVolume);
 
         static void Apply(int bus, double volume)
         {

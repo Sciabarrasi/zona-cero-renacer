@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://25aujdb584f4"
-path="res://.godot/imported/mark.svg-6aed1cb54344267e76890841c03a5b35.ctex"
+uid="uid://dgb2nx3h2dxgf"
+path="res://.godot/imported/spares.svg-5ff461d1d595d5500b05d59a879d1e00.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://icons/mark.svg"
-dest_files=["res://.godot/imported/mark.svg-6aed1cb54344267e76890841c03a5b35.ctex"]
+source_file="res://icons/spares.svg"
+dest_files=["res://.godot/imported/spares.svg-5ff461d1d595d5500b05d59a879d1e00.ctex"]
 
 [params]
 

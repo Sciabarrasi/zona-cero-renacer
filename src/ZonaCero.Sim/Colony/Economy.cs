@@ -54,6 +54,14 @@ public sealed class Economy
         return taken;
     }
 
+    /// <summary>Like <see cref="Take"/>, for what is shown in the balance in another way.</summary>
+    public double TakeQuietly(ResourceType type, double amount)
+    {
+        var taken = Math.Min(_stock[(int)type], amount);
+        _stock[(int)type] -= taken;
+        return taken;
+    }
+
     public bool CanPay(IReadOnlyDictionary<ResourceType, double> cost) => MissingFor(cost) is null;
 
     public ResourceType? MissingFor(IReadOnlyDictionary<ResourceType, double> cost)

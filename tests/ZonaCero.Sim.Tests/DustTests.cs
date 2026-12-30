@@ -59,7 +59,7 @@ public class DustTests
         // Without storms, dust must be background pressure and not undo the player's work in minutes.
         var sim = TestGame.New();
         var cells = sim.State.Grid.CellsWithin(sim.StartCell(), 7).ToList();
-        foreach (var cell in cells) Decontamination.Clean(sim.State, cell, 1000, false);
+        foreach (var cell in cells) Decontamination.Clean(sim.State, cell, 1000);
         for (var i = 0; i < 20 * 60; i++)
         {
             sim.State.Wind.Step(sim.State.Config.Balance.Wind, sim.State.Rng, 1);

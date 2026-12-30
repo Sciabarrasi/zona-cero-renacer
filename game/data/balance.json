@@ -1,5 +1,6 @@
 {
   "ticksPerSecond": 10,
+  "daySeconds": 300,
   "radiation": {
     "cautionFrom": 2,
     "dangerFrom": 10,
@@ -20,76 +21,135 @@
     "captureBoost": 1,
     "maxFixation": 0.95
   },
-  "wind": {
-    "minSpeed": 0.2,
-    "maxSpeed": 1,
-    "minHoldSeconds": 60,
-    "maxHoldSeconds": 140,
-    "turnPerSecond": 0.1
-  },
-  "vegetation": {
-    "growthPerSecond": 0.0067,
-    "witherPerSecond": 0.03,
-    "witherAboveGround": 3
-  },
-  "tools": {
-    "measureRadius": 4,
-    "measureCooldownSeconds": 1,
-    "manualCleanPower": 2.5,
-    "manualCleanIntervalSeconds": 0.25,
-    "minGroundToMark": 0.3,
-    "sourceRemovalFactor": 0.15,
-    "demolishRefund": 0.5
-  },
-  "waste": {
-    "wastePerContamination": 0.03,
-    "colonistsStopAtFill": 0.95,
-    "manualStopsAtFill": 1.25,
-    "leakPerSecond": 0.02,
-    "leakRadius": 3
-  },
-  "salvage": {
-    "scrapPerCell": 0.5,
-    "scrapPerDebris": 5
-  },
+  "wind": { "minSpeed": 0.2, "maxSpeed": 1, "minHoldSeconds": 60, "maxHoldSeconds": 140, "turnPerSecond": 0.1 },
+  "vegetation": { "growthPerSecond": 0.0067, "witherPerSecond": 0.03, "witherAboveGround": 3 },
+  "tools": { "minGroundToMark": 0.3, "sourceRemovalFactor": 0.2, "demolishRefund": 0.5 },
+  "waste": { "wastePerContamination": 0.012, "colonistsStopAtFill": 0.95, "leakPerSecond": 0.02, "leakRadius": 4 },
+  "salvage": { "scrapPerCell": 0.25, "scrapPerDebris": 4 },
   "colonists": {
     "waterPerMinute": 0.7,
-    "foodPerMinute": 0.5,
-    "speedCellsPerSecond": 2.5,
+    "speedCellsPerSecond": 3,
     "corridorSpeedFactor": 1.4,
-    "cleanPerSecond": 1.5,
+    "cleanPerSecond": 1.6,
     "thirstSeconds": 180,
-    "hungerSeconds": 360,
     "starvingHealthPerMinute": 25,
     "healthRegenPerMinute": 6,
     "awakeSeconds": 600,
     "sleepSeconds": 60,
     "tiredBelow": 0.15,
-    "dosePerMicrosievertSecond": 0.03,
-    "doseRecoveryPerMinute": 5,
-    "doseRecoveryBelow": 2,
-    "doseWeakFrom": 100,
-    "doseSickFrom": 250,
-    "doseHealedAt": 120,
-    "doseLethalAt": 600,
-    "sickHealthPerMinute": 4,
     "minEfficiency": 0.4,
-    "cautionShiftSeconds": 240,
-    "dangerShiftSeconds": 60,
-    "shiftRecoverySeconds": 25,
-    "buildersPerSite": 2,
+    "buildersPerSite": 3,
     "decisionSeconds": 1,
-    "reviewSeconds": 5
+    "reviewSeconds": 5,
+    "hungerSeconds": 400,
+    "hungryBelow": 0.4,
+    "mealFood": 2,
+    "mealSeconds": 10,
+    "cleanRadius": 1.5,
+    "helperEfficiency": 0.5,
+    "safeOxygenSeconds": 480,
+    "cautionOxygenSeconds": 240,
+    "dangerOxygenSeconds": 60,
+    "refillSeconds": 25,
+    "campFactor": 0.5
   },
   "arrivals": {
-    "groupSize": 3,
-    "warningSeconds": 45,
-    "cooldownSeconds": 180,
-    "waterPerPerson": 2,
-    "foodPerPerson": 1.5
+    "groupSize": 4,
+    "groupSizeExcellent": 6,
+    "flightSeconds": 45,
+    "cooldownSeconds": 150,
+    "waterPerPerson": 6,
+    "foodPerPerson": 5,
+    "defaultRequest": { "technician": 1, "decontaminator": 1, "botanist": 1, "miner": 1 }
   },
   "start": {
-    "colonists": 5,
-    "resources": { "energy": 10, "water": 35, "food": 25, "scrap": 60, "materials": 40, "waste": 0 }
+    "colonists": {
+      "easy": { "technician": 3, "dosimetrist": 2, "decontaminator": 2, "botanist": 1, "miner": 1, "medic": 1 },
+      "normal": { "technician": 2, "dosimetrist": 1, "decontaminator": 2, "botanist": 1, "miner": 1, "medic": 1 },
+      "hard": { "technician": 1, "dosimetrist": 1, "decontaminator": 1, "botanist": 1, "miner": 1, "medic": 1 }
+    },
+    "resources": { "energy": 20, "water": 10, "food": 9 },
+    "crate": { "water": 40, "food": 36, "scrap": 200, "zirconium": 70, "mycelium": 30, "spares": 4, "medicine": 10 }
+  },
+  "survey": { "blockCells": 9, "secondsPerBlock": 24, "groupBonus": 0.25, "maxTeam": 4 },
+  "rain": {
+    "firstAfterSeconds": 480,
+    "minGapSeconds": 360,
+    "maxGapSeconds": 660,
+    "durationSeconds": 50,
+    "warningSeconds": 30,
+    "dose": 6,
+    "groundPerSecond": 0.006,
+    "wearPerSecond": 0.003
+  },
+  "wear": {
+    "basePerMinute": 0.02,
+    "perDosePerMinute": 0.003,
+    "repairBelow": 0.65,
+    "weakBelow": 0.5,
+    "repairSeconds": 18,
+    "essentialMinimum": 0.4
+  },
+  "mining": { "loadSize": 8, "secondsPerLoad": 20, "accidentPerMinute": 0.05 },
+  "health": {
+    "radiationPerMicrosievertSecond": 0.000075,
+    "airPerMinute": 0.008,
+    "indoorRecoveryPerMinute": 0.02,
+    "pureOxygenRecoveryPerMinute": 0.06,
+    "weakFrom": 0.25,
+    "warnFrom": 0.7,
+    "withdrawAt": 0.9,
+    "withdrawAtWithSecurity": 0.6,
+    "returnMargin": 0.25,
+    "coldPerMinute": 0.0015,
+    "coldPerMinuteInRain": 0.12,
+    "sprainPerMinute": 0.003,
+    "infectionFrom": 0.4,
+    "infectionPerMinute": 0.03,
+    "proteinSeconds": 2700,
+    "meatPerMeal": 0.4,
+    "proteinPerMeal": 0.25,
+    "proteinHealedAt": 0.4,
+    "treatmentSeconds": 24,
+    "illnesses": {
+      "cold": { "workFactor": 0.7, "healSeconds": 300 },
+      "sprain": { "bedridden": true, "healthAtOnce": 5, "healSeconds": 300 },
+      "fracture": { "medicine": 1, "bedridden": true, "healthAtOnce": 30, "healthPerMinute": 3 },
+      "malnutrition": { "workFactor": 0.6, "healthPerMinute": 3, "minHealth": 30 },
+      "lungInfection": { "medicine": 1, "bedridden": true, "healthPerMinute": 3, "healSeconds": 600, "healNeedsPureOxygen": true },
+      "skinInfection": {
+        "medicine": 1,
+        "bedridden": true,
+        "healthPerMinute": 1,
+        "minHealth": 20,
+        "healSeconds": 600,
+        "healNeedsPureOxygen": true
+      },
+      "acuteRadiation": { "medicine": 3, "bedridden": true, "healthPerMinute": 4, "convalescenceDays": 2 }
+    }
+  },
+  "stability": {
+    "start": 50,
+    "levels": [25, 45, 65, 85],
+    "changePerMinute": 12,
+    "weights": { "water": 18, "food": 18, "health": 20, "power": 10, "radiation": 12, "equipment": 8, "housing": 7, "medicine": 7 },
+    "reserveMinutes": 3,
+    "medicinePerPerson": 0.2,
+    "shockPerDeath": 20,
+    "shockPerRobbery": 12,
+    "shockFadePerMinute": 2
+  },
+  "raids": {
+    "firstAfterSeconds": 1800,
+    "minGapSeconds": 600,
+    "maxGapSeconds": 960,
+    "speedCellsPerSecond": 1.6,
+    "peoplePerLooter": 15,
+    "maxSize": 8,
+    "lootersPerGuard": 3,
+    "watchCells": 9,
+    "weaponWear": 0.5,
+    "steals": ["food", "scrap", "medicine", "spares"],
+    "stealShare": 0.25
   }
 }

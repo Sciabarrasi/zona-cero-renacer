@@ -9,6 +9,7 @@ public static class TerrainSystem
         var config = state.Config.Balance.Vegetation;
         for (var i = 0; i < grid.Count; i++)
         {
+            if (grid.Rock[i]) continue;
             UpdateReclaimed(state, i);
             if (state.BuildingAt(i) is { Def.Seals: true })
                 grid.Vegetation[i] = 0;
@@ -23,6 +24,7 @@ public static class TerrainSystem
     public static void UpdateReclaimed(GameState state, int cell)
     {
         var grid = state.Grid;
+        if (grid.Rock[cell]) return;
         var config = state.Config.Balance.Radiation;
         var reclaimed = grid.Reclaimed[cell]
             ? grid.Ground[cell] <= config.LostAbove

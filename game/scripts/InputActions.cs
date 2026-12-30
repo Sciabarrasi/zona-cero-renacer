@@ -7,8 +7,8 @@ public static class InputActions
 {
     public const string CameraForward = "camera_forward", CameraBack = "camera_back", CameraLeft = "camera_left",
         CameraRight = "camera_right", RotateLeft = "camera_rotate_left", RotateRight = "camera_rotate_right",
-        ToolMeasure = "tool_measure", ToolClean = "tool_clean", ToolMark = "tool_mark", ToolBuild = "tool_build",
-        ToolDemolish = "tool_demolish", HeatMap = "heat_map", Colony = "colony", Pause = "pause_simulation",
+        ToolMeasure = "tool_measure", ToolClean = "tool_clean", ToolBuild = "tool_build",
+        ToolDemolish = "tool_demolish", HeatMap = "heat_map", Roofs = "toggle_roofs", Colony = "colony", Pause = "pause_simulation",
         Speed1 = "speed_1", Speed2 = "speed_2", Speed4 = "speed_4", Save = "save_game", Fullscreen = "fullscreen",
         Cancel = "cancel";
 
@@ -22,10 +22,10 @@ public static class InputActions
         [RotateRight] = [Key.E],
         [ToolMeasure] = [Key.G],
         [ToolClean] = [Key.L],
-        [ToolMark] = [Key.M],
         [ToolBuild] = [Key.B],
         [ToolDemolish] = [Key.X],
         [HeatMap] = [Key.H],
+        [Roofs] = [Key.Tab],
         [Colony] = [Key.C],
         [Pause] = [Key.Space],
         [Speed1] = [Key.Key1],

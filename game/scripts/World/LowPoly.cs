@@ -2,17 +2,24 @@ using Godot;
 
 namespace ZonaCero.Game.World;
 
-/// <summary>Builds simple faceted meshes with a colour per face. One surface for solid parts and another for lights.</summary>
+/// <summary>Builds simple faceted meshes with a colour per face. One surface for solid parts, another for glass and another for lights.</summary>
 public sealed class LowPoly
 {
-    private static StandardMaterial3D? _solid, _lightOn, _lightOff;
+    private static StandardMaterial3D? _solid, _glass, _lightOn, _lightOff;
 
-    private readonly Surface _solidFaces = new(), _lightFaces = new();
+    private readonly Surface _solidFaces = new(), _glassFaces = new(), _lightFaces = new();
+    private bool _seeThrough;
     private Transform3D _transform = Transform3D.Identity;
 
     public static StandardMaterial3D SolidMaterial => _solid ??= new StandardMaterial3D
     {
         VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.85f,
+    };
+
+    public static StandardMaterial3D GlassMaterial => _glass ??= new StandardMaterial3D
+    {
+        AlbedoColor = new Color(0.72f, 0.92f, 0.9f, 0.26f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        Roughness = 0.08f, Metallic = 0.2f, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
     };
 
     public static StandardMaterial3D LightOnMaterial => _lightOn ??= new StandardMaterial3D
@@ -31,6 +38,31 @@ public sealed class LowPoly
         _transform = new Transform3D(Basis.FromEuler(new Vector3(
             Mathf.DegToRad(pitchDegrees), Mathf.DegToRad(yawDegrees), Mathf.DegToRad(rollDegrees))), position);
         return this;
+    }
+
+    /// <summary>The following shapes are transparent, or stop being so.</summary>
+    public LowPoly Glass(bool on = true) { _seeThrough = on; return this; }
+
+    /// <summary>Hollow round wall made of straight pieces.</summary>
+    public LowPoly Ring(float radius, float y, float height, float thickness, int sides, string color, bool light = false)
+    {
+        var before = _transform;
+        var length = 2 * radius * Mathf.Tan(Mathf.Pi / sides) + thickness * 0.3f;
+        for (var i = 0; i < sides; i++)
+        {
+            _transform = before * new Transform3D(Basis.FromEuler(new Vector3(0, Mathf.Tau * i / sides, 0)), Vector3.Zero);
+            Box(0, y, radius, length, height, thickness, color, light);
+        }
+        _transform = before;
+        return this;
+    }
+
+    /// <summary>Four straight walls around a room of the given outer size.</summary>
+    public LowPoly Walls(float width, float depth, float y, float height, float thickness, string color, bool light = false)
+    {
+        float x = (width - thickness) / 2, z = (depth - thickness) / 2;
+        return Box(0, y, -z, width, height, thickness, color, light).Box(0, y, z, width, height, thickness, color, light)
+            .Box(-x, y, 0, thickness, height, depth - 2 * thickness, color, light).Box(x, y, 0, thickness, height, depth - 2 * thickness, color, light);
     }
 
     public LowPoly Origin() { _transform = Transform3D.Identity; return this; }
@@ -57,7 +89,7 @@ public sealed class LowPoly
     }
 
     /// <summary>Half sphere resting on <paramref name="y"/>.</summary>
-    public LowPoly Dome(float x, float y, float z, float radius, string color, int sides = 10, int rings = 3, bool light = false)
+    public LowPoly Dome(float x, float y, float z, float radius, string color, int sides = 10, int rings = 3, bool light = false, float squash = 1)
     {
         for (var r = 0; r < rings; r++)
         {
@@ -68,7 +100,7 @@ public sealed class LowPoly
                 var angle = Mathf.Tau * i / sides;
                 ring[i] = new Vector2(x + Mathf.Cos(angle) * radius * Mathf.Cos(a), z + Mathf.Sin(angle) * radius * Mathf.Cos(a));
             }
-            Prism(ring, y + radius * Mathf.Sin(a), radius * (Mathf.Sin(b) - Mathf.Sin(a)), Mathf.Cos(b) / Mathf.Cos(a), color, light);
+            Prism(ring, y + radius * squash * Mathf.Sin(a), radius * squash * (Mathf.Sin(b) - Mathf.Sin(a)), Mathf.Cos(b) / Mathf.Cos(a), color, light);
         }
         return this;
     }
@@ -90,6 +122,7 @@ public sealed class LowPoly
     {
         var mesh = new ArrayMesh();
         if (_solidFaces.AddTo(mesh)) mesh.SurfaceSetMaterial(0, SolidMaterial);
+        if (_glassFaces.AddTo(mesh)) mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, GlassMaterial);
         if (_lightFaces.AddTo(mesh)) mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, LightOffMaterial);
         return mesh;
     }
@@ -106,13 +139,13 @@ public sealed class LowPoly
             var next = (i + 1) % ring.Length;
             Face(inside, color, light, bottom[i], bottom[next], top[next], top[i]);
         }
-        if (topScale > 0.01f) Face(inside, color, light, top);
+        if (topScale > 0.01f && !(_seeThrough && topScale < 1)) Face(inside, color, light, top);
     }
 
     /// <summary>Flat convex face, turned so that it looks away from <paramref name="inside"/>.</summary>
     private void Face(Vector3 inside, string color, bool light, params Vector3[] corners)
     {
-        var surface = light ? _lightFaces : _solidFaces;
+        var surface = light ? _lightFaces : _seeThrough ? _glassFaces : _solidFaces;
         var tone = new Color(color);
         for (var i = 1; i < corners.Length - 1; i++)
         {

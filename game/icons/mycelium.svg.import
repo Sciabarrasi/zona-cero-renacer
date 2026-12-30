@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c65tq1ws4rq2u"
-path="res://.godot/imported/materials.svg-5555dd06a66683ae3b92e7c010618957.ctex"
+uid="uid://bllkbp2ly7p0v"
+path="res://.godot/imported/mycelium.svg-f8c2e2e7fe0fd6c1c7278d4e1bd1bd50.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://icons/materials.svg"
-dest_files=["res://.godot/imported/materials.svg-5555dd06a66683ae3b92e7c010618957.ctex"]
+source_file="res://icons/mycelium.svg"
+dest_files=["res://.godot/imported/mycelium.svg-f8c2e2e7fe0fd6c1c7278d4e1bd1bd50.ctex"]
 
 [params]
 

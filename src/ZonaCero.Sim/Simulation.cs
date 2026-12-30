@@ -30,27 +30,28 @@ public sealed class Simulation
     public IReadOnlyList<Alert> Alerts { get; private set; }
     public double TickSeconds => _dt;
 
-    public static Simulation NewGame(GameConfig config, ulong seed)
+    public static Simulation NewGame(GameConfig config, ulong seed, Difficulty difficulty)
     {
         var rng = new Rng(seed);
         var sector = config.Sectors[0];
-        var state = new GameState { Config = config, Sector = sector, Grid = SectorGenerator.Generate(sector, rng), Rng = rng };
+        var (grid, mines) = SectorGenerator.Generate(sector, rng);
+        var state = new GameState { Config = config, Sector = sector, Grid = grid, Rng = rng, Difficulty = difficulty };
+        state.Rain.NextIn = config.Balance.Rain.FirstAfterSeconds;
+        foreach (var (role, count) in config.Balance.Arrivals.DefaultRequest) state.Request[role] = count;
+        state.Raid.NextIn = config.Balance.Raids.FirstAfterSeconds;
+        state.Stability = config.Balance.Stability.Start;
+        state.IntroPending = true;
         state.Wind.Start(config.Balance.Wind, rng);
 
-        foreach (var start in sector.StartBuildings)
-        {
-            var def = config.Building(start.Id);
-            state.Buildings.Add(new Building
-            {
-                Id = state.NextBuildingId++, Def = def, Paid = [], BuiltSeconds = def.BuildSeconds,
-                X = sector.StartX + start.Dx, Y = sector.StartY + start.Dy,
-            });
-        }
+        foreach (var start in sector.StartBuildings) AddFinished(config.Building(start.Id), sector.StartX + start.Dx, sector.StartY + start.Dy);
+        foreach (var (x, y) in mines) AddFinished(config.Buildings.First(b => b.Mine), x, y);
         state.OnBuildingsChanged();
 
         foreach (var (type, amount) in config.Balance.Start.Resources) state.Economy.SetStock(type, amount);
-        for (var i = 0; i < config.Balance.Start.Colonists; i++)
-            ArrivalSystem.AddColonist(state, sector.StartX - 2 + i, sector.StartY + 3);
+        var placed = 0;
+        foreach (var (role, count) in config.Balance.Start.Colonists[difficulty])
+            for (var i = 0; i < count; i++, placed++)
+                ArrivalSystem.AddColonist(state, sector.StartX - 2 + placed % 5, sector.StartY + 4 + placed / 5, role);
 
         for (var cell = 0; cell < state.Grid.Count; cell++)
         {
@@ -59,7 +60,20 @@ public sealed class Simulation
             state.Grid.Salvaged[cell] = state.Grid.Reclaimed[cell] && !state.Grid.Debris[cell];
         }
         RadiationSystem.UpdateDose(state);
+        // Nothing is produced yet, but every building already knows its situation.
+        ProductionSystem.Step(state, 0);
         return new Simulation(state);
+
+        void AddFinished(BuildingDef def, int x, int y)
+        {
+            state.Buildings.Add(new Building
+            {
+                Id = state.NextBuildingId++, Def = def, Paid = new(def.Cost), BuiltSeconds = def.BuildSeconds, X = x, Y = y,
+            });
+            for (var cy = y; cy < y + def.Height; cy++)
+                for (var cx = x; cx < x + def.Width; cx++)
+                    grid.Debris[grid.Index(cx, cy)] = grid.Tree[grid.Index(cx, cy)] = false;
+        }
     }
 
     /// <summary>One fixed step. The order of the systems is part of the rules of the game.</summary>
@@ -67,8 +81,6 @@ public sealed class Simulation
     {
         if (State.GameOver) return;
         State.Tick++;
-        State.MeasureCooldown = Math.Max(0, State.MeasureCooldown - _dt);
-        State.CleanCooldown = Math.Max(0, State.CleanCooldown - _dt);
 
         if (State.Tick % _dustTicks == 0)
         {
@@ -81,10 +93,14 @@ public sealed class Simulation
 
         ProductionSystem.Step(State, _dt);
         _colonists.Step(State, _dt, _events);
+        RaidSystem.Step(State, _dt, _events);
+        SurveySystem.Step(State, _dt);
 
         if (State.Tick % State.Config.Balance.TicksPerSecond == 0)
         {
+            RainSystem.Step(State, 1, _events);
             ProductionSystem.LeakWaste(State, 1);
+            StabilitySystem.Step(State, 1);
             ArrivalSystem.Step(State, 1, _events);
             ObjectiveSystem.Step(State, _events);
             Alerts = AlertSystem.Evaluate(State);
@@ -108,45 +124,36 @@ public sealed class Simulation
 
     // ---- Orders of the player ----
 
-    public CommandResult Measure(int x, int y)
+    /// <summary>
+    /// Asks the dosimetrists to measure a rectangle, rounded to whole blocks, or withdraws the order.
+    /// Returns how many blocks changed.
+    /// </summary>
+    public int OrderSurvey(int x1, int y1, int x2, int y2, bool wanted)
     {
-        if (State.GameOver) return new(Refusal.GameOver);
-        if (!State.Grid.Contains(x, y)) return new(Refusal.OutOfMap);
-        if (State.MeasureCooldown > 0) return new(Refusal.TooSoon);
-        var tools = State.Config.Balance.Tools;
-        foreach (var cell in State.Grid.CellsWithin(State.Grid.Index(x, y), tools.MeasureRadius))
+        if (!wanted)
+            return State.Surveys.RemoveAll(s => s.X <= Math.Max(x1, x2) && s.Y <= Math.Max(y1, y2)
+                && s.X + s.Width > Math.Min(x1, x2) && s.Y + s.Height > Math.Min(y1, y2));
+
+        var grid = State.Grid;
+        var size = State.Config.Balance.Survey.BlockCells;
+        var changed = 0;
+        for (var y = Math.Max(0, Math.Min(y1, y2)) / size * size; y <= Math.Min(grid.Height - 1, Math.Max(y1, y2)); y += size)
+            for (var x = Math.Max(0, Math.Min(x1, x2)) / size * size; x <= Math.Min(grid.Width - 1, Math.Max(x1, x2)); x += size)
+            {
+                int width = Math.Min(size, grid.Width - x), height = Math.Min(size, grid.Height - y);
+                if (State.Surveys.Any(s => s.X == x && s.Y == y) || !HasUnknown(x, y, width, height)) continue;
+                State.Surveys.Add(new Survey { Id = State.NextSurveyId++, X = x, Y = y, Width = width, Height = height });
+                changed++;
+            }
+        return changed;
+
+        bool HasUnknown(int x, int y, int width, int height)
         {
-            if (State.Grid.Measured[cell]) continue;
-            State.Grid.Measured[cell] = true;
-            State.Grid.MeasuredCount++;
+            for (var cy = y; cy < y + height; cy++)
+                for (var cx = x; cx < x + width; cx++)
+                    if (!grid.Measured[grid.Index(cx, cy)]) return true;
+            return false;
         }
-        State.MeasureCooldown = tools.MeasureCooldownSeconds;
-        return CommandResult.Success;
-    }
-
-    public CommandResult CanClean(int x, int y)
-    {
-        if (State.GameOver) return new(Refusal.GameOver);
-        if (!State.Grid.Contains(x, y)) return new(Refusal.OutOfMap);
-        var cell = State.Grid.Index(x, y);
-        if (!State.Grid.Measured[cell]) return new(Refusal.NotMeasured);
-        if (!Decontamination.IsDirty(State, cell)) return new(Refusal.AlreadyClean);
-        if (State.Economy.Fill(ResourceType.Waste) >= State.Config.Balance.Waste.ManualStopsAtFill)
-            return new(Refusal.WasteFull);
-        return CommandResult.Success;
-    }
-
-    public CommandResult CleanManually(int x, int y)
-    {
-        var check = CanClean(x, y);
-        if (!check.Ok) return check;
-        if (State.CleanCooldown > 0) return new(Refusal.TooSoon);
-        var cell = State.Grid.Index(x, y);
-        var wasReclaimed = State.Grid.Reclaimed[cell];
-        Decontamination.Clean(State, cell, State.Config.Balance.Tools.ManualCleanPower, byColonist: false);
-        if (State.Grid.Reclaimed[cell] && !wasReclaimed) _events.Add(new SimEvent(SimEventType.CellReclaimed, Cell: cell));
-        State.CleanCooldown = State.Config.Balance.Tools.ManualCleanIntervalSeconds;
-        return CommandResult.Success;
     }
 
     /// <summary>Marks or unmarks a rectangle for the colonists to clean. Returns how many cells changed.</summary>
@@ -178,6 +185,7 @@ public sealed class Simulation
             {
                 if (!grid.Contains(cx, cy)) return new(Refusal.OutOfMap);
                 var cell = grid.Index(cx, cy);
+                if (grid.Rock[cell]) return new(Refusal.Rock);
                 if (grid.BuildingAt[cell] >= 0) return new(Refusal.Occupied);
                 if (!grid.Measured[cell]) return new(Refusal.NotMeasured);
                 if (grid.HotspotAt(cell) is not null) return new(Refusal.Hotspot);
@@ -209,12 +217,18 @@ public sealed class Simulation
     public CommandResult Demolish(int buildingId)
     {
         if (State.GameOver) return new(Refusal.GameOver);
-        if (State.BuildingById(buildingId) is not { Def.Demolishable: true } building) return new(Refusal.NotDemolishable);
+        // An unopened crate would be thrown away with everything inside.
+        if (State.BuildingById(buildingId) is not { Def.Demolishable: true } building || building.Def.Crate && !building.Opened) return new(Refusal.NotDemolishable);
+        if (building.Def.Crate && !CanRecycleCrate(building)) return new(Refusal.StillNeeded);
         State.Economy.Grant(building.Paid, building.Completed ? State.Config.Balance.Tools.DemolishRefund : 1);
         State.Buildings.Remove(building);
         State.OnBuildingsChanged();
         return CommandResult.Success;
     }
+
+    /// <summary>Until there is somewhere else to keep each thing, the crate is the only store.</summary>
+    public bool CanRecycleCrate(Building crate) =>
+        crate.Def.Storage.Keys.All(type => State.Economy.Capacity(type) > crate.Def.StorageOf(type));
 
     public void SetEnabled(int buildingId, bool enabled)
     {
@@ -225,5 +239,41 @@ public sealed class Simulation
     public void SetPriority(JobType job, int priority)
     {
         if (State.Priorities.ContainsKey(job)) State.Priorities[job] = Math.Clamp(priority, 0, 3);
+    }
+
+    /// <summary>People of a speciality wanted on the next flight. The total never exceeds the seats of the helicopter.</summary>
+    public void SetRequest(Role role, int count)
+    {
+        var others = State.Request.Where(r => r.Key != role).Sum(r => r.Value);
+        State.Request[role] = Math.Clamp(count, 0, Math.Max(0, ArrivalSystem.Seats(State) - others));
+    }
+
+    /// <summary>Calls the helicopter with the group chosen with <see cref="SetRequest"/>.</summary>
+    public CommandResult RequestReinforcements()
+    {
+        if (ArrivalSystem.Blocker(State) is var refusal and not Refusal.None) return new(refusal);
+        State.ArrivalIn = State.Config.Balance.Arrivals.FlightSeconds;
+        _events.Add(new SimEvent(SimEventType.ArrivalAnnounced, Amount: State.ArrivalIn));
+        return CommandResult.Success;
+    }
+
+    /// <summary>Hands out the contents of the supply crate. What remains is scrap.</summary>
+    public CommandResult OpenCrate(int buildingId)
+    {
+        if (State.GameOver) return new(Refusal.GameOver);
+        if (State.BuildingById(buildingId) is not { Def.Crate: true, Opened: false } crate) return new(Refusal.AlreadyOpened);
+        crate.Opened = true;
+        State.Economy.Grant(State.Config.Balance.Start.Crate);
+        _events.Add(new SimEvent(SimEventType.CrateOpened, Cell: State.Grid.Index(crate.X, crate.Y)));
+        return CommandResult.Success;
+    }
+
+    public void FinishIntro() => State.IntroPending = false;
+
+    public void SetRecipe(int buildingId, int recipe)
+    {
+        if (State.BuildingById(buildingId) is not { } building || recipe < 0 || recipe >= building.Def.Recipes.Count) return;
+        building.Recipe = recipe;
+        building.OutputBlocked = false;
     }
 }

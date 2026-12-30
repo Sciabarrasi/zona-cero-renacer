@@ -68,7 +68,7 @@ public class RadiationTests
     {
         var sim = TestGame.Clean();
         sim.Finished("waste_store", 8, 0);
-        var cell = sim.StartCell(8);
+        var cell = sim.StartCell(9, 1);
         RadiationSystem.UpdateDose(sim.State);
         Assert.Equal(0, sim.State.Grid.Dose[cell]);
 
@@ -89,9 +89,9 @@ public class RadiationTests
         var cell = sim.StartCell(5);
         sim.State.Grid.Ground[cell] = 6;
         var waste = 0.0;
-        while (sim.State.Grid.Ground[cell] > 0) waste += Decontamination.Clean(sim.State, cell, 2.5, false);
+        while (sim.State.Grid.Ground[cell] > 0) waste += Decontamination.Clean(sim.State, cell, 2.5);
 
-        Assert.Equal(6 * 0.03, waste, 9);
+        Assert.Equal(6 * TestGame.Config.Balance.Waste.WastePerContamination, waste, 9);
         Assert.Equal(waste, sim.State.Economy.Stock(ResourceType.Waste), 9);
         Assert.True(sim.State.Grid.Reclaimed[cell]);
     }
@@ -100,16 +100,16 @@ public class RadiationTests
     public void A_cell_pays_its_scrap_only_once()
     {
         var sim = TestGame.New();
-        var cell = sim.StartCell(5);
+        var cell = sim.StartCell(14);
         sim.State.Economy.SetStock(ResourceType.Scrap, 0);
         sim.State.Grid.Debris[cell] = true;
         for (var i = 0; i < 3; i++)
         {
             sim.State.Grid.Ground[cell] = 6;
             TerrainSystem.UpdateReclaimed(sim.State, cell);
-            Decontamination.Clean(sim.State, cell, 10, false);
+            Decontamination.Clean(sim.State, cell, 10);
         }
-        Assert.Equal(5, sim.State.Economy.Stock(ResourceType.Scrap), 9);
+        Assert.Equal(TestGame.Config.Balance.Salvage.ScrapPerDebris, sim.State.Economy.Stock(ResourceType.Scrap), 9);
     }
 
     [Fact]
@@ -117,11 +117,11 @@ public class RadiationTests
     {
         var sim = TestGame.New();
         var hotspot = sim.State.Grid.Hotspots[0];
-        Decontamination.Clean(sim.State, hotspot.Cell, sim.State.Grid.Ground[hotspot.Cell], false);
+        Decontamination.Clean(sim.State, hotspot.Cell, sim.State.Grid.Ground[hotspot.Cell]);
         Assert.Equal(hotspot.InitialStrength, hotspot.Strength);
         Assert.False(sim.State.Grid.Reclaimed[hotspot.Cell]);
 
-        Decontamination.Clean(sim.State, hotspot.Cell, 1000, false);
+        Decontamination.Clean(sim.State, hotspot.Cell, 1000);
         Assert.False(hotspot.Active);
         Assert.True(sim.State.Grid.Reclaimed[hotspot.Cell]);
         Assert.Equal(1, sim.State.Stats.HotspotsRemoved);

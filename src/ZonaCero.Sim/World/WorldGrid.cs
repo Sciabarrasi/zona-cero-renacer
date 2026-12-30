@@ -26,6 +26,7 @@ public sealed class WorldGrid
         Debris = new bool[n];
         Tree = new bool[n];
         Marked = new bool[n];
+        Rock = new bool[n];
         SourceField = new double[n];
         ShieldField = new double[n];
         FixationField = new double[n];
@@ -53,6 +54,8 @@ public sealed class WorldGrid
     public bool[] Tree { get; }
     /// <summary>Marked by the player for the colonists to clean.</summary>
     public bool[] Marked { get; }
+    /// <summary>Mountain: nobody walks, builds or cleans there. It does not count as terrain to reclaim.</summary>
+    public bool[] Rock { get; }
     public List<Hotspot> Hotspots { get; } = [];
 
     // Derived state: recalculated from the above and from the buildings.
@@ -63,13 +66,29 @@ public sealed class WorldGrid
     /// <summary>Id of the building over the cell, or -1.</summary>
     public int[] BuildingAt { get; }
     public int ReclaimedCount { get; internal set; }
+    /// <summary>Measured cells, mountains aside.</summary>
     public int MeasuredCount { get; internal set; }
+    /// <summary>Cells that are not mountain.</summary>
+    public int OpenCount { get; internal set; }
 
     public int Index(int x, int y) => y * Width + x;
     public int X(int cell) => cell % Width;
     public int Y(int cell) => cell / Width;
     public bool Contains(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
-    public double ReclaimedPercent => 100.0 * ReclaimedCount / Count;
+    public double ReclaimedPercent => 100.0 * ReclaimedCount / Math.Max(1, OpenCount);
+
+    /// <summary>Recounts what depends on the saved maps.</summary>
+    public void Recount()
+    {
+        OpenCount = MeasuredCount = ReclaimedCount = 0;
+        for (var i = 0; i < Count; i++)
+        {
+            if (Rock[i]) continue;
+            OpenCount++;
+            if (Measured[i]) MeasuredCount++;
+            if (Reclaimed[i]) ReclaimedCount++;
+        }
+    }
 
     public Hotspot? HotspotAt(int cell)
     {

@@ -22,7 +22,8 @@ public sealed partial class GameSession : Node3D
     private double _pendingTime, _sinceAutosave;
     private Task _saving = Task.CompletedTask;
     private string? _saveError;
-    private GeigerAudio _geiger = null!;
+    private AmbientAudio _ambient = null!;
+    private ReinforcementFlight _flight = null!;
 
     public Simulation Sim { get; private set; } = null!;
     public Settings Settings { get; private set; } = null!;
@@ -34,6 +35,8 @@ public sealed partial class GameSession : Node3D
     public ToolController Tools { get; private set; } = null!;
     public Hud Hud { get; private set; } = null!;
     public Selection Selection { get; private set; } = Selection.None;
+    /// <summary>The arrival of the expedition, while it is being shown.</summary>
+    public ArrivalCinematic? Intro { get; private set; }
 
     /// <summary>0 = paused, 1, 2 or 4.</summary>
     public int Speed => _speed;
@@ -57,16 +60,37 @@ public sealed partial class GameSession : Node3D
         ColonistsView = Add(new ColonistsView());
         ColonistsView.Setup(state);
         CameraRig = Add(new CameraRig());
-        CameraRig.Setup(Space.ToWorld(state.Sector.StartX, state.Sector.StartY + 1), new Vector2(state.Grid.Width, state.Grid.Height) * Space.Cell);
+        CameraRig.Setup(Space.ToWorld(state.Sector.StartX, state.Sector.StartY + 3), new Vector2(state.Grid.Width, state.Grid.Height) * Space.Cell);
         var scenery = Add(new Scenery { Focus = CameraRig });
         scenery.Setup(state);
+        Add(new RaidView()).Setup(state);
+        _flight = Add(new ReinforcementFlight());
+        _flight.Setup(this);
         Tools = Add(new ToolController());
         Tools.Setup(this);
-        _geiger = Add(new GeigerAudio());
+        _ambient = Add(new AmbientAudio());
         Hud = Add(new Hud());
         Hud.Setup(this);
 
         _platform.OverlayToggled += OnOverlayToggled;
+        if (state.IntroPending) StartIntro();
+    }
+
+    private void StartIntro()
+    {
+        Interrupted = true;
+        Hud.Visible = false;
+        Intro = Add(new ArrivalCinematic());
+        Intro.Setup(this);
+        Intro.Finished += () =>
+        {
+            Intro = null;
+            Interrupted = false;
+            Hud.Visible = true;
+            Sim.FinishIntro();
+            // The first thing to do is in view, with its button.
+            if (Sim.State.Buildings.Find(b => b.Def.Crate && !b.Opened) is { } crate) Select(new(SelectionKind.Building, crate.Id));
+        };
     }
 
     public override void _ExitTree() => _platform.OverlayToggled -= OnOverlayToggled;
@@ -84,7 +108,9 @@ public sealed partial class GameSession : Node3D
             }
         }
         foreach (var e in Sim.DrainEvents()) Handle(e);
-        UpdateGeiger();
+        _ambient.Wind = (float)Sim.State.Wind.Speed;
+        _ambient.Rain = Sim.State.Rain.Active;
+        _ambient.Rotor = Math.Max(Intro?.Loudness ?? 0, _flight.Loudness);
         UpdateSaving(delta);
     }
 
@@ -97,10 +123,10 @@ public sealed partial class GameSession : Node3D
         else if (Is(InputActions.Speed4)) SetSpeed(4);
         else if (Is(InputActions.ToolMeasure)) Tools.Use(Tool.Measure);
         else if (Is(InputActions.ToolClean)) Tools.Use(Tool.Clean);
-        else if (Is(InputActions.ToolMark)) Tools.Use(Tool.Mark);
         else if (Is(InputActions.ToolDemolish)) Tools.Use(Tool.Demolish);
         else if (Is(InputActions.ToolBuild)) Hud.ToggleBuildMenu();
         else if (Is(InputActions.HeatMap)) ToggleHeatMap();
+        else if (Is(InputActions.Roofs)) ToggleRoofs();
         else if (Is(InputActions.Colony)) Hud.ToggleColony();
         else if (Is(InputActions.Save)) Save(manual: true);
         else if (Is(InputActions.Cancel)) Cancel();
@@ -119,6 +145,13 @@ public sealed partial class GameSession : Node3D
     public void TogglePause() => _speed = _speed == 0 ? _speedBeforePause : 0;
 
     public void ToggleHeatMap() => Terrain.HeatMap = !Terrain.HeatMap;
+
+    /// <summary>Opens the buildings from above to see what the colonists are doing inside.</summary>
+    public void ToggleRoofs()
+    {
+        BuildingsView.RoofsHidden = !BuildingsView.RoofsHidden;
+        ColonistsView.ShowIndoors = BuildingsView.RoofsHidden;
+    }
 
     public void Select(Selection selection)
     {
@@ -140,7 +173,7 @@ public sealed partial class GameSession : Node3D
     public void OnTerrainTouched(Vector2I cell)
     {
         Terrain.RefreshNow();
-        Props.Refresh();
+        Props.RefreshAround(cell);
         Hud.RefreshNow();
     }
 
@@ -194,13 +227,6 @@ public sealed partial class GameSession : Node3D
         if (_sinceAutosave >= AutosaveSeconds && _saving.IsCompleted) Save(manual: false);
     }
 
-    private void UpdateGeiger()
-    {
-        _geiger.Dose = !Interrupted && !Sim.State.GameOver && Tools.Hovered is { } cell
-            ? Sim.State.Grid.Dose[Sim.State.Grid.Index(cell.X, cell.Y)]
-            : null;
-    }
-
     private void Cancel()
     {
         if (Hud.CloseTopPanel()) return;
@@ -211,7 +237,9 @@ public sealed partial class GameSession : Node3D
 
     private void OnOverlayToggled(bool open)
     {
-        if (open && !Interrupted) Hud.OpenPauseMenu();
+        if (open && Intro is not null) Intro.ProcessMode = ProcessModeEnum.Disabled;
+        else if (Intro is not null) Intro.ProcessMode = ProcessModeEnum.Inherit;
+        else if (open && !Interrupted) Hud.OpenPauseMenu();
     }
 
     private void Handle(SimEvent e)
@@ -226,7 +254,7 @@ public sealed partial class GameSession : Node3D
                     Hud.Toast(Text.T("EVENT_BuildingCompleted", Text.BuildingName(e.Text)), "build");
                 break;
             case SimEventType.ArrivalAnnounced:
-                Hud.Toast(Text.T("EVENT_ArrivalAnnounced", Text.Whole(e.Amount)), "people");
+                Hud.Toast(Text.T("EVENT_ArrivalAnnounced", Text.Whole(e.Amount)), "helicopter");
                 break;
             case SimEventType.ColonistsArrived:
                 Hud.Toast(Text.T("EVENT_ColonistsArrived", Text.Whole(e.Amount)), "people");
@@ -234,6 +262,33 @@ public sealed partial class GameSession : Node3D
                 break;
             case SimEventType.ColonistDied:
                 Hud.Toast(Text.T("EVENT_ColonistDied", e.Text, Text.T("CAUSE_" + e.Detail)), "alert");
+                break;
+            case SimEventType.ColonistFellIll:
+                Hud.Toast(Text.T("EVENT_ColonistFellIll", e.Text, Text.T("ILLNESS_" + e.Detail)), "alert");
+                break;
+            case SimEventType.ArrivalCancelled:
+                Hud.Toast(Text.T("EVENT_ArrivalCancelled"), "alert");
+                break;
+            case SimEventType.RaidSpotted:
+                Hud.Toast(Text.T("EVENT_RaidSpotted", Text.Whole(e.Amount)), "alert");
+                break;
+            case SimEventType.RaidRepelled:
+                Hud.Toast(Text.T("EVENT_RaidRepelled"), "shield");
+                break;
+            case SimEventType.RaidStole:
+                Hud.Toast(Text.T("EVENT_RaidStole", Text.Whole(e.Amount)), "alert");
+                break;
+            case SimEventType.CrateOpened:
+                Hud.Toast(Text.T("EVENT_CrateOpened"), "crate");
+                break;
+            case SimEventType.ColonistTreated:
+                Hud.Toast(Text.T("EVENT_ColonistTreated", e.Text), "medicine");
+                break;
+            case SimEventType.RainAnnounced:
+                Hud.Toast(Text.T("EVENT_RainAnnounced", Text.Whole(e.Amount)), "alert");
+                break;
+            case SimEventType.RainStarted or SimEventType.RainEnded:
+                Hud.Toast(Text.T("EVENT_" + e.Type), "rain");
                 break;
             case SimEventType.ObjectiveCompleted:
                 Hud.Toast(Text.T("OBJECTIVE_DONE", Text.T("OBJECTIVE_" + e.Text)), "check");

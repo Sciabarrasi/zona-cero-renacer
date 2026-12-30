@@ -8,8 +8,11 @@ namespace ZonaCero.Game.World;
 public sealed partial class TerrainView : MeshInstance3D
 {
     private const int Margin = 44;
+    /// <summary>Metres that a mountain climbs per cell away from its foot, and its highest point.</summary>
+    private const float RockSlope = 1.5f, RockTop = 9;
     private const double RefreshSeconds = 0.2;
 
+    private GameState _game = null!;
     private WorldGrid _grid = null!;
     private ShaderMaterial _material = null!;
     private ImageTexture _stateTexture = null!, _flagsTexture = null!;
@@ -23,9 +26,10 @@ public sealed partial class TerrainView : MeshInstance3D
 
     public void Setup(GameState state)
     {
+        _game = state;
         _grid = state.Grid;
         _state = new float[_grid.Count * 4];
-        _flags = new byte[_grid.Count * 2];
+        _flags = new byte[_grid.Count];
         _stateTexture = ImageTexture.CreateFromImage(StateImage());
         _flagsTexture = ImageTexture.CreateFromImage(FlagsImage());
         var radiation = state.Config.Balance.Radiation;
@@ -84,18 +88,41 @@ public sealed partial class TerrainView : MeshInstance3D
 
     private Image FlagsImage()
     {
-        for (var i = 0; i < _grid.Count; i++)
-        {
-            _flags[i * 2] = _grid.Marked[i] ? (byte)255 : (byte)0;
-            _flags[i * 2 + 1] = _grid.BuildingAt[i] >= 0 ? (byte)255 : (byte)0;
-        }
-        return Image.CreateFromData(_grid.Width, _grid.Height, false, Image.Format.Rg8, _flags);
+        for (var i = 0; i < _grid.Count; i++) _flags[i] = _grid.Marked[i] ? (byte)255 : (byte)0;
+        foreach (var survey in _game.Surveys)
+            for (var y = survey.Y; y < survey.Y + survey.Height; y++)
+                for (var x = survey.X; x < survey.X + survey.Width; x++)
+                    if (_grid.Contains(x, y) && !_grid.Rock[_grid.Index(x, y)]) _flags[_grid.Index(x, y)] = 128;
+        return Image.CreateFromData(_grid.Width, _grid.Height, false, Image.Format.R8, _flags);
     }
 
-    /// <summary>Flat where it is played, and gentle hills around it.</summary>
+    /// <summary>Cells from each rock cell to the nearest open one, in rings.</summary>
+    private int[] RockDepth()
+    {
+        var depth = new int[_grid.Count];
+        var queue = new Queue<int>();
+        for (var i = 0; i < depth.Length; i++)
+        {
+            depth[i] = _grid.Rock[i] ? int.MaxValue : 0;
+            if (depth[i] == 0) queue.Enqueue(i);
+        }
+        while (queue.TryDequeue(out var cell))
+            for (var side = 0; side < 4; side++)
+            {
+                int x = _grid.X(cell) + (side == 0 ? 1 : side == 1 ? -1 : 0), y = _grid.Y(cell) + (side == 2 ? 1 : side == 3 ? -1 : 0);
+                if (!_grid.Contains(x, y) || depth[_grid.Index(x, y)] <= depth[cell] + 1) continue;
+                depth[_grid.Index(x, y)] = depth[cell] + 1;
+                queue.Enqueue(_grid.Index(x, y));
+            }
+        return depth;
+    }
+
+    /// <summary>Flat where it is played, low mountains where there is rock, and gentle hills around it all.</summary>
     private ArrayMesh BuildMesh()
     {
         var hills = new FastNoiseLite { Seed = 7, Frequency = 0.035f };
+        var crags = new FastNoiseLite { Seed = 11, Frequency = 0.16f };
+        var depth = RockDepth();
         int across = _grid.Width + 2 * Margin, down = _grid.Height + 2 * Margin;
         var vertices = new List<Vector3>(across * down * 6);
         var corners = new Vector3[across + 1, down + 1];
@@ -105,6 +132,13 @@ public sealed partial class TerrainView : MeshInstance3D
                 float cx = x - Margin, cy = y - Margin;
                 var outside = Math.Max(Math.Max(-cx, cx - _grid.Width), Math.Max(-cy, cy - _grid.Height));
                 var height = outside <= 0 ? 0 : Mathf.SmoothStep(0, 14, outside) * (2.2f + 5.5f * (hills.GetNoise2D(cx, cy) + 0.25f)) + outside * 0.05f;
+                // A corner rises only if its four cells are rock, so the walkable ground stays flat.
+                if (x > Margin && y > Margin && x < Margin + _grid.Width && y < Margin + _grid.Height)
+                {
+                    int gx = x - Margin, gy = y - Margin;
+                    var inside = Math.Min(Math.Min(depth[_grid.Index(gx, gy)], depth[_grid.Index(gx - 1, gy)]), Math.Min(depth[_grid.Index(gx, gy - 1)], depth[_grid.Index(gx - 1, gy - 1)]));
+                    if (inside > 0) height = Math.Min(RockTop, 0.6f + inside * RockSlope) * (0.95f + 0.45f * crags.GetNoise2D(gx, gy));
+                }
                 corners[x, y] = new Vector3((cx - 0.5f) * Space.Cell, height, (cy - 0.5f) * Space.Cell);
             }
         for (var x = 0; x < across; x++)

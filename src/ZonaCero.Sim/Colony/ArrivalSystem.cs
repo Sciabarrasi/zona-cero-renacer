@@ -2,51 +2,68 @@ using ZonaCero.Sim.World;
 
 namespace ZonaCero.Sim.Colony;
 
-/// <summary>Groups of settlers come when there are free beds and supplies.</summary>
+/// <summary>Reinforcements that the player asks for and a helicopter brings to the landing pad.</summary>
 public static class ArrivalSystem
 {
-    public static void Step(GameState state, double dt, List<SimEvent> events)
+    /// <summary>Seats on the next flight: a colony that works very well is trusted with more people.</summary>
+    public static int Seats(GameState state) => StabilitySystem.LevelOf(state) == StabilityLevel.Excellent
+        ? state.Config.Balance.Arrivals.GroupSizeExcellent : state.Config.Balance.Arrivals.GroupSize;
+
+    public static Building? Pad(GameState state) => state.Buildings.Find(b => b.Def.LandingPad && b.Completed && b.Connected && b.Enabled);
+
+    /// <summary>Why a group cannot be asked for right now.</summary>
+    public static Refusal Blocker(GameState state)
+    {
+        var count = state.Request.Values.Sum();
+        if (state.GameOver) return Refusal.GameOver;
+        if (Pad(state) is null) return Refusal.NoLandingPad;
+        if (state.ArrivalIn >= 0) return Refusal.FlightComing;
+        if (state.ArrivalCooldown > 0) return Refusal.FlightCooldown;
+        if (count == 0) return Refusal.EmptyRequest;
+        if (count > Seats(state)) return Refusal.TooManyRequested;
+        if (StabilitySystem.LevelOf(state) < StabilityLevel.Good) return Refusal.LowStability;
+        if (state.Beds < state.Colonists.Count + count) return Refusal.NoBeds;
+        if (state.Economy.Stock(ResourceType.Water) < Reserve(state, ResourceType.Water)) return Refusal.LowWater;
+        if (state.Economy.Stock(ResourceType.Food) < Reserve(state, ResourceType.Food)) return Refusal.LowFood;
+        return Refusal.None;
+    }
+
+    /// <summary>
+    /// Stock needed to receive the requested group. It does not depend on those who are already here: the stability looks after
+    /// that, and a colony short of food has to be able to ask for whoever grows it.
+    /// </summary>
+    public static double Reserve(GameState state, ResourceType type)
     {
         var config = state.Config.Balance.Arrivals;
+        return state.Request.Values.Sum() * (type == ResourceType.Water ? config.WaterPerPerson : config.FoodPerPerson);
+    }
+
+    public static void Step(GameState state, double dt, List<SimEvent> events)
+    {
         state.ArrivalCooldown = Math.Max(0, state.ArrivalCooldown - dt);
-
-        if (state.ArrivalIn < 0)
-        {
-            if (state.ArrivalCooldown > 0 || Blocker(state) != ArrivalBlocker.None) return;
-            state.ArrivalIn = config.WarningSeconds;
-            events.Add(new SimEvent(SimEventType.ArrivalAnnounced, Amount: config.WarningSeconds));
-            return;
-        }
-
+        if (state.ArrivalIn < 0) return;
         state.ArrivalIn -= dt;
         if (state.ArrivalIn > 0) return;
         state.ArrivalIn = -1;
-        state.ArrivalCooldown = config.CooldownSeconds;
-        // The beds may have been demolished in the meantime.
-        var count = Math.Min(config.GroupSize, state.Beds - state.Colonists.Count);
-        if (count <= 0) return;
-        for (var i = 0; i < count; i++) AddColonist(state, 0, state.Sector.StartY + i);
+        if (Pad(state) is not { } pad)
+        {
+            events.Add(new SimEvent(SimEventType.ArrivalCancelled));
+            return;
+        }
+        state.ArrivalCooldown = state.Config.Balance.Arrivals.CooldownSeconds;
+        var count = 0;
+        foreach (var role in Enum.GetValues<Role>())
+            for (var i = 0; i < state.Request.GetValueOrDefault(role); i++, count++)
+                AddColonist(state, (int)pad.CenterX + count % 3 - 1, (int)pad.CenterY + 1, role);
         state.Stats.Arrivals += count;
         events.Add(new SimEvent(SimEventType.ColonistsArrived, Amount: count));
     }
 
-    public static ArrivalBlocker Blocker(GameState state)
-    {
-        if (state.Beds <= state.Colonists.Count) return ArrivalBlocker.Beds;
-        if (state.Economy.Stock(ResourceType.Water) < Reserve(state, ResourceType.Water)) return ArrivalBlocker.Water;
-        if (state.Economy.Stock(ResourceType.Food) < Reserve(state, ResourceType.Food)) return ArrivalBlocker.Food;
-        return ArrivalBlocker.None;
-    }
+    /// <summary>Cells of the west border that no mountain blocks.</summary>
+    public static IEnumerable<int> Entrances(GameState state) =>
+        Enumerable.Range(0, state.Grid.Height).Select(y => state.Grid.Index(0, y)).Where(cell => !state.Grid.Rock[cell]);
 
-    /// <summary>Stock needed to receive the next group. It grows with the colony so that arrivals do not condemn it.</summary>
-    public static double Reserve(GameState state, ResourceType type)
-    {
-        var config = state.Config.Balance.Arrivals;
-        var people = state.Colonists.Count + Math.Min(config.GroupSize, Math.Max(0, state.Beds - state.Colonists.Count));
-        return people * (type == ResourceType.Water ? config.WaterPerPerson : config.FoodPerPerson);
-    }
-
-    public static Colonist AddColonist(GameState state, int x, int y)
+    public static Colonist AddColonist(GameState state, int x, int y, Role role)
     {
         var names = state.Config.ColonistNames;
         var used = state.Colonists.Select(c => c.Name).ToHashSet();
@@ -58,15 +75,16 @@ public static class ArrivalSystem
         {
             Id = state.NextColonistId++,
             Name = name,
+            Role = role,
             X = x,
             Y = y,
             // Not all of them get sleepy at once.
             Rest = state.Rng.Range(0.55, 1.0),
+            Nutrition = state.Rng.Range(0.7, 1.0),
+            Protein = state.Rng.Range(0.8, 1.0),
             DecisionTimer = state.Rng.NextDouble(),
         };
         state.Colonists.Add(colonist);
         return colonist;
     }
 }
-
-public enum ArrivalBlocker { None, Beds, Water, Food }

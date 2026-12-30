@@ -59,7 +59,15 @@ public static class GameConfigLoader
         Check(r.ReclaimedBelow < r.LostAbove, "balance: reclaimedBelow must be lower than lostAbove");
         Check(balance.Dust.AdvectionCellsPerSecond * balance.Dust.StepSeconds * Math.Sqrt(2) <= 1.2,
             "balance: dust would skip cells; lower the advection or the step");
-        Check(balance.Start.Colonists > 0 && names.Count > 0, "balance: at least one colonist and one name are needed");
+        Check(Enum.GetValues<Difficulty>().All(d => balance.Start.Colonists.GetValueOrDefault(d)?.Values.Sum() > 0) && names.Count > 0,
+            "balance: every difficulty needs at least one colonist, and there must be names");
+
+        Check(balance.DaySeconds > 0, "balance: a day needs a length");
+        Check(Enum.GetValues<Illness>().All(i => i == Illness.None || balance.Health.Illnesses.ContainsKey(i)), "balance: some illness has no data");
+        Check(Math.Abs(balance.Stability.Weights.Values.Sum() - 100) < 1e-9, "balance: the weights of the stability must add up to 100");
+        Check(balance.Stability.Levels.Count == Enum.GetValues<StabilityLevel>().Length - 1 && balance.Stability.Levels.Order().SequenceEqual(balance.Stability.Levels),
+            "balance: each level of stability needs its beginning, in order");
+        Check(buildings.Count(b => b.Crate) <= 1, "buildings: there can only be one supply crate");
 
         var ids = new HashSet<string>();
         foreach (var b in buildings)
@@ -85,6 +93,8 @@ public static class GameConfigLoader
             var needsBuilding = o.Condition is ObjectiveCondition.BuildingBuilt or ObjectiveCondition.BuildingWorking;
             Check(!needsBuilding || (o.Subject is not null && ids.Contains(o.Subject)),
                 $"objectives: '{o.Id}' needs a known building as subject");
+            Check(o.Condition != ObjectiveCondition.ResourceProduced || Enum.TryParse<ResourceType>(o.Subject, true, out _),
+                $"objectives: '{o.Id}' needs a known resource as subject");
         }
 
         return errors;

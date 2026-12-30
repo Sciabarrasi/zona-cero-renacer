@@ -17,23 +17,21 @@ public class ConfigTests
     {
         var error = Assert.Throws<InvalidDataException>(() => GameConfigLoader.Load(name =>
             name == "buildings.json" ? TestGame.ReadData(name).Replace("\"costGrowth\": 1.16", "\"costGrowth\": 1.5") : TestGame.ReadData(name)));
-        Assert.Contains("workshop", error.Message);
+        Assert.Contains("factory", error.Message);
     }
 
     [Fact]
-    public void The_shelter_comes_first_because_connections_start_there() =>
-        Assert.All(TestGame.Config.Sectors, s => Assert.Equal("shelter", s.StartBuildings[0].Id));
-
-    [Fact]
-    public void Starting_ground_is_habitable_but_surrounded_by_contamination()
+    public void Starting_ground_has_to_be_cleaned_but_does_not_hurt_at_once()
     {
         for (ulong seed = 1; seed <= 20; seed++)
         {
-            var sim = TestGame.New(seed);
+            var sim = Simulation.NewGame(TestGame.Config, seed, Difficulty.Easy);
             var grid = sim.State.Grid;
-            Assert.All(grid.CellsWithin(sim.StartCell(), 2), c => Assert.True(grid.Dose[c] < 2));
-            Assert.InRange(grid.ReclaimedPercent, 0.5, 3);
-            Assert.InRange(grid.Ground.Average(), 8, 20);
+            var around = grid.CellsWithin(sim.StartCell(), 5).ToList();
+            Assert.True(around.Count(c => grid.Dose[c] >= 2) > around.Count / 2);
+            Assert.All(around, c => Assert.True(grid.Dose[c] < 8));
+            Assert.InRange(grid.ReclaimedPercent, 0, 1);
+            Assert.InRange(grid.Ground.Average(), 7, 20);
         }
     }
 }
