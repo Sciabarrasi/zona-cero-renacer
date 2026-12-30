@@ -11,6 +11,10 @@ public sealed partial class MainMenu : CanvasLayer
     private Main _main = null!;
     private HBoxContainer _slots = null!;
     private Button _back = null!;
+    private VBoxContainer _guide = null!;
+    private Label _guideText = null!;
+    private Button _withTutorial = null!, _withoutTutorial = null!;
+    private bool _tutorial = true;
     /// <summary>What makes room for the difficulties, which are taller than the slots.</summary>
     private readonly List<Control> _around = [];
 
@@ -45,6 +49,7 @@ public sealed partial class MainMenu : CanvasLayer
 
         _slots = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center }.Into(box);
         _slots.AddThemeConstantOverride("separation", 14);
+        AddGuideChoice(box);
         _back = Make.Button(Text.T("MENU_BACK"), ShowSlots).Into(box);
         _back.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         ShowSlots();
@@ -69,14 +74,42 @@ public sealed partial class MainMenu : CanvasLayer
     private void Clear()
     {
         foreach (var child in _slots.GetChildren()) child.QueueFree();
-        _back.Visible = false;
+        _back.Visible = _guide.Visible = false;
+    }
+
+    /// <summary>Under the difficulties, whether to learn while playing.</summary>
+    private void AddGuideChoice(Container box)
+    {
+        _guide = new VBoxContainer().Into(box);
+        var line = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center }.Into(_guide);
+        _withTutorial = Option("MENU_TUTORIAL_YES", true, "info");
+        _withoutTutorial = Option("MENU_TUTORIAL_NO", false, "fast");
+        _guideText = Make.Label(size: 14, color: ThemeFactory.Muted).Into(_guide);
+        _guideText.HorizontalAlignment = HorizontalAlignment.Center;
+        ChooseGuide(true);
+
+        Button Option(string key, bool tutorial, string icon)
+        {
+            var button = Make.Button(Text.T(key), () => ChooseGuide(tutorial), icon).Into(line);
+            button.ToggleMode = true;
+            button.CustomMinimumSize = new Vector2(210, 0);
+            return button;
+        }
+    }
+
+    private void ChooseGuide(bool tutorial)
+    {
+        _tutorial = tutorial;
+        _withTutorial.SetPressedNoSignal(tutorial);
+        _withoutTutorial.SetPressedNoSignal(!tutorial);
+        _guideText.Text = Text.T(tutorial ? "MENU_TUTORIAL_YES_DESC" : "MENU_TUTORIAL_NO_DESC");
     }
 
     /// <summary>In place of the slots: who goes on the expedition in each difficulty.</summary>
     private void ShowDifficulties(int slot)
     {
         Clear();
-        _back.Visible = true;
+        _back.Visible = _guide.Visible = true;
         foreach (var control in _around) control.Visible = false;
         foreach (var difficulty in Enum.GetValues<Difficulty>())
         {
@@ -95,7 +128,7 @@ public sealed partial class MainMenu : CanvasLayer
             var description = Make.Label(Text.T("DIFFICULTY_" + difficulty + "_DESC"), 13, ThemeFactory.Muted, wrap: true).Into(box);
             description.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
             description.CustomMinimumSize = new Vector2(0, 62);
-            Make.Button(Text.T("MENU_START"), () => _main.NewGame(slot, difficulty), "helicopter").Into(box);
+            Make.Button(Text.T("MENU_START"), () => _main.NewGame(slot, difficulty, _tutorial), "helicopter").Into(box);
         }
     }
 

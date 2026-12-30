@@ -1,4 +1,6 @@
 using Godot;
+using ZonaCero.Sim.Colony;
+using ZonaCero.Sim.Config;
 
 namespace ZonaCero.Game.Ui;
 
@@ -18,6 +20,8 @@ public sealed partial class Hud : CanvasLayer
     private SelectionPanel _selection = null!;
     private ColonyPanel _colony = null!;
     private SpeedBar _speed = null!;
+    private AlarmBar _alarm = null!;
+    private AlarmBanner _banner = null!;
     private VBoxContainer _toastList = null!;
     private PanelContainer _tips = null!;
     private RowList _tipRows = null!;
@@ -49,12 +53,17 @@ public sealed partial class Hud : CanvasLayer
         _colony.Setup(session);
         Anchor(_colony, Control.LayoutPreset.Center, Control.GrowDirection.Both, Control.GrowDirection.Both, Vector2.Zero);
 
-        _speed = new SpeedBar().Into(_root);
+        var corner = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }.Into(_root);
+        _alarm = new AlarmBar { Visible = false }.Into(corner);
+        _alarm.Setup(session);
+        _speed = new SpeedBar().Into(corner);
         _speed.Setup(session);
-        Anchor(_speed, Control.LayoutPreset.BottomRight, Control.GrowDirection.Begin, Control.GrowDirection.Begin, new Vector2(-10, -10));
+        Anchor(corner, Control.LayoutPreset.BottomRight, Control.GrowDirection.Begin, Control.GrowDirection.Begin, new Vector2(-10, -10));
 
         _toastList = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }.Into(_root);
         Anchor(_toastList, Control.LayoutPreset.CenterTop, Control.GrowDirection.Both, Control.GrowDirection.End, new Vector2(0, 74));
+        _banner = new AlarmBanner().Into(_toastList);
+        _banner.Setup(session, _root);
         _root.MoveChild(_colony, -1); // In front of the notices.
 
         _paused = Make.Label(Text.T("PAUSED"), 16, ThemeFactory.Warm).Into(_root);
@@ -87,6 +96,8 @@ public sealed partial class Hud : CanvasLayer
             _selection.Refresh();
             _colony.Refresh();
             _speed.Refresh();
+            _alarm.Refresh();
+            _banner.Refresh();
         }
         _paused.Visible = _session.Speed == 0 && _modal is null;
         ShowTips();
@@ -114,7 +125,11 @@ public sealed partial class Hud : CanvasLayer
 
     public void ToggleBuildMenu() => _toolBar.MenuOpen = !_toolBar.MenuOpen;
 
-    public void ToggleObjectives() => _objectives.Open = !_objectives.Open;
+    public void ToggleObjectives()
+    {
+        if (_session.Sim.State.Tutorial || ObjectiveSystem.MissionsOpen(_session.Sim.State)) _objectives.Open = !_objectives.Open;
+        else Toast(Text.T("MISSIONS_NOT_YET"), "objective");
+    }
 
     public void ToggleColony()
     {
@@ -126,12 +141,54 @@ public sealed partial class Hud : CanvasLayer
     public bool CloseTopPanel()
     {
         if (_colony.Visible) { _colony.Visible = false; return true; }
-        if (_objectives.Open) { _objectives.Open = false; return true; }
+        // The card of the tutorial stays: there, the key is for dropping the tool.
+        if (_objectives.Open && !_session.Sim.State.Tutorial) { _objectives.Open = false; return true; }
         if (_toolBar.MenuOpen && _session.Tools.Current != Tool.Build) { _toolBar.MenuOpen = false; return true; }
         return false;
     }
 
     public bool MenuOpen => _toolBar.MenuOpen;
+
+    public void ShowBuilding(BuildingDef def) => _toolBar.Choose(def);
+
+    /// <summary>The base stands: the story begins, and with it the missions.</summary>
+    public void AnnounceMissions()
+    {
+        _objectives.Open = false; // The card of the tutorial has done its job.
+        var box = Announce("objective", "MISSIONS_TITLE", Text.T("MISSIONS_TEXT"));
+        Make.Button(Text.T("MISSIONS_OPEN"), () => { CloseModal(); _objectives.Open = true; }, "objective").Into(box);
+        Make.Button(Text.T("MISSIONS_LATER"), CloseModal).Into(box);
+    }
+
+    /// <summary>What can be done from now on with the security centre, key by key.</summary>
+    public void AnnounceAlarm()
+    {
+        var box = Announce("shield", "ALARM_READY_TITLE", Text.T("ALARM_READY_TEXT"));
+        foreach (var level in new[] { AlarmLevel.Yellow, AlarmLevel.Orange, AlarmLevel.Red, AlarmLevel.None })
+        {
+            var line = new HBoxContainer().Into(box);
+            line.AddThemeConstantOverride("separation", 10);
+            var key = new PanelContainer { CustomMinimumSize = new Vector2(30, 30), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter }.Into(line);
+            key.AddThemeStyleboxOverride("panel", ThemeFactory.Box(ThemeFactory.Raised, 6, AlarmBar.ColorOf(level), 2, 4, 2));
+            Make.Label(AlarmBar.KeyOf(level).ToString(), 16).Into(key).HorizontalAlignment = HorizontalAlignment.Center;
+            Make.Image(AlarmBar.IconOf(level), 24, AlarmBar.ColorOf(level)).Into(line);
+            var texts = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }.Into(line);
+            texts.AddThemeConstantOverride("separation", 0);
+            Make.Label(Text.T("ALARM_" + level), 15, AlarmBar.ColorOf(level)).Into(texts);
+            Make.Label(Text.T("ALARM_" + level + "_DESC"), 13, ThemeFactory.Muted, wrap: true).Into(texts).CustomMinimumSize = new Vector2(370, 0);
+        }
+        Make.Button(Text.T("ALARM_READY_OK"), CloseModal, "check").Into(box);
+    }
+
+    private VBoxContainer Announce(string icon, string title, string text)
+    {
+        CloseModal();
+        var box = OpenModal(Text.T(title));
+        var image = Make.Image(icon, 44, ThemeFactory.Accent).Into(box);
+        box.MoveChild(image, 0);
+        Make.Label(text, 15, wrap: true).Into(box).CustomMinimumSize = new Vector2(460, 0);
+        return box;
+    }
 
     public void OpenPauseMenu()
     {
@@ -175,9 +232,10 @@ public sealed partial class Hud : CanvasLayer
         return box;
     }
 
-    private void CloseModal()
+    public void CloseModal()
     {
-        _modal?.QueueFree();
+        if (_modal is null) return;
+        _modal.QueueFree();
         _modal = null;
         _session.Interrupted = false;
     }

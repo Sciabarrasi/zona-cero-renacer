@@ -11,7 +11,7 @@ namespace ZonaCero.Sim.Saving;
 public sealed record SaveData
 {
     /// <summary>Raise it when the format changes, and add the conversion in <see cref="SaveSerializer"/>.</summary>
-    public const int CurrentFormat = 5;
+    public const int CurrentFormat = 6;
 
     public required int Format { get; init; }
     public required DateTime SavedAtUtc { get; init; }
@@ -46,6 +46,9 @@ public sealed record SaveData
     public required double Stability { get; init; }
     public required double Shock { get; init; }
     public required bool IntroPending { get; init; }
+    public required bool Tutorial { get; init; }
+    public required AlarmLevel Alarm { get; init; }
+    public required bool AlarmServed { get; init; }
     public required Dictionary<JobType, int> Priorities { get; init; }
     public required Stats Stats { get; init; }
     public required List<string> CompletedObjectives { get; init; }
@@ -99,6 +102,9 @@ public sealed record SaveData
             Stability = s.Stability,
             Shock = s.Shock,
             IntroPending = s.IntroPending,
+            Tutorial = s.Tutorial,
+            Alarm = s.Alarm,
+            AlarmServed = s.AlarmServed,
             Priorities = new(s.Priorities),
             Stats = s.Stats.Copy(),
             CompletedObjectives = [.. s.CompletedObjectives.Order(StringComparer.Ordinal)],
@@ -124,6 +130,7 @@ public sealed record SaveData
             NextSurveyId = NextSurveyId, Stats = Stats.Copy(),
             ArrivalIn = ArrivalIn, ArrivalCooldown = ArrivalCooldown, GameOver = GameOver,
             Stability = Stability, Shock = Shock, IntroPending = IntroPending,
+            Tutorial = Tutorial, Alarm = Alarm, AlarmServed = AlarmServed,
         };
         (state.Raid.NextIn, state.Raid.Size, state.Raid.Path) = (Raid.NextIn, Raid.Size, [.. Raid.Path]);
         (state.Raid.Progress, state.Raid.Leaving) = (Raid.Progress, Raid.Leaving);

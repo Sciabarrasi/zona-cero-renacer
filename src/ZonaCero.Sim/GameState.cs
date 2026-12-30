@@ -40,6 +40,13 @@ public sealed class GameState
     public Dictionary<Role, int> Request { get; } = [];
     public Raid Raid { get; } = new();
 
+    /// <summary>The player asked for guidance, and the base is not standing yet.</summary>
+    public bool Tutorial { get; set; }
+    /// <summary>What everybody has been told to do. See <see cref="AlarmSystem"/>.</summary>
+    public AlarmLevel Alarm { get; set; }
+    /// <summary>The danger of the alarm has already come, so when it goes the alarm goes too.</summary>
+    public bool AlarmServed { get; set; }
+
     /// <summary>0 to 100.</summary>
     public double Stability { get; set; }
     /// <summary>Points that recent misfortunes take from the stability. It fades.</summary>

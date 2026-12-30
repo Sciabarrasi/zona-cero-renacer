@@ -30,20 +30,27 @@ public sealed class Simulation
     public IReadOnlyList<Alert> Alerts { get; private set; }
     public double TickSeconds => _dt;
 
-    public static Simulation NewGame(GameConfig config, ulong seed, Difficulty difficulty)
+    /// <param name="tutorial">Guides the first steps, on ground that is still to be measured and without rain for a while.</param>
+    public static Simulation NewGame(GameConfig config, ulong seed, Difficulty difficulty, bool tutorial = false)
     {
         var rng = new Rng(seed);
         var sector = config.Sectors[0];
         var (grid, mines) = SectorGenerator.Generate(sector, rng);
-        var state = new GameState { Config = config, Sector = sector, Grid = grid, Rng = rng, Difficulty = difficulty };
-        state.Rain.NextIn = config.Balance.Rain.FirstAfterSeconds;
+        var state = new GameState { Config = config, Sector = sector, Grid = grid, Rng = rng, Difficulty = difficulty, Tutorial = tutorial };
+        state.Rain.NextIn = tutorial ? config.Balance.Tutorial.RainAfterSeconds : config.Balance.Rain.FirstAfterSeconds;
+        if (tutorial)
+        {
+            var start = grid.Index(sector.StartX, sector.StartY);
+            for (var cell = 0; cell < grid.Count; cell++) grid.Measured[cell] &= grid.Rock[cell] || grid.Distance(cell, start) <= config.Balance.Tutorial.MeasuredRadius;
+            grid.Recount();
+        }
         foreach (var (role, count) in config.Balance.Arrivals.DefaultRequest) state.Request[role] = count;
         state.Raid.NextIn = config.Balance.Raids.FirstAfterSeconds;
         state.Stability = config.Balance.Stability.Start;
         state.IntroPending = true;
         state.Wind.Start(config.Balance.Wind, rng);
 
-        foreach (var start in sector.StartBuildings) AddFinished(config.Building(start.Id), sector.StartX + start.Dx, sector.StartY + start.Dy);
+        foreach (var first in sector.StartBuildings) AddFinished(config.Building(first.Id), sector.StartX + first.Dx, sector.StartY + first.Dy);
         foreach (var (x, y) in mines) AddFinished(config.Buildings.First(b => b.Mine), x, y);
         state.OnBuildingsChanged();
 
@@ -102,6 +109,7 @@ public sealed class Simulation
             ProductionSystem.LeakWaste(State, 1);
             StabilitySystem.Step(State, 1);
             ArrivalSystem.Step(State, 1, _events);
+            AlarmSystem.Step(State, _events);
             ObjectiveSystem.Step(State, _events);
             Alerts = AlertSystem.Evaluate(State);
         }
@@ -366,4 +374,16 @@ public sealed class Simulation
     }
 
     public void FinishIntro() => State.IntroPending = false;
+
+    /// <summary>From here on, alone. The missions still open when the base stands.</summary>
+    public void SkipTutorial() => State.Tutorial = false;
+
+    /// <summary>Tells everybody what to do in view of a danger, or that it is over.</summary>
+    public CommandResult SetAlarm(AlarmLevel level)
+    {
+        if (State.GameOver) return new(Refusal.GameOver);
+        if (!AlarmSystem.Available(State)) return new(Refusal.NoAlarm);
+        AlarmSystem.Set(State, level, _events);
+        return CommandResult.Success;
+    }
 }

@@ -108,6 +108,7 @@ public static class GameConfigLoader
             foreach (var start in s.StartBuildings)
                 Check(ids.Contains(start.Id), $"sectors: '{s.Id}' starts with unknown building '{start.Id}'");
 
+        Check(objectives.Any(o => o.Essential) && objectives.All(o => !o.Essential || o.Track == ObjectiveTrack.Tutorial), "objectives: what is essential belongs to the tutorial, and there must be something");
         var objectiveIds = new HashSet<string>();
         foreach (var o in objectives)
         {

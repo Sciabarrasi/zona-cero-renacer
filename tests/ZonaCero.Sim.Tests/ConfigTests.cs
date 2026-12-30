@@ -16,7 +16,7 @@ public class ConfigTests
     public void Growth_outside_the_agreed_range_is_rejected()
     {
         var error = Assert.Throws<InvalidDataException>(() => GameConfigLoader.Load(name =>
-            name == "buildings.json" ? TestGame.ReadData(name).Replace("\"costGrowth\": 1.16", "\"costGrowth\": 1.5") : TestGame.ReadData(name)));
+            name == "buildings.json" ? TestGame.ReadData(name).Replace("\"costGrowth\": 1.12", "\"costGrowth\": 1.5") : TestGame.ReadData(name)));
         Assert.Contains("factory", error.Message);
     }
 

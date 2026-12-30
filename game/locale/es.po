@@ -70,7 +70,7 @@ msgid "PAUSE_CONTROLS"
 msgstr "Controles"
 
 msgid "CONTROLS_TEXT"
-msgstr "WASD o flechas: mover la cámara\nQ y E, o botón derecho y arrastrar: girar\nRueda: acercar y alejar\nBotón central y arrastrar: desplazar\n\nG: pedir medición   L: pedir limpieza\nB: construir   K: cable   X: demoler\nF: amueblar el edificio elegido   R: girar o cambiar de tamaño\nTab: ver todos los interiores   H: mapa de calor\nO: objetivos   C: colonia\nEspacio: pausa   1, 2, 3: velocidad\nF5: guardar   F11: pantalla completa\nEsc o clic derecho: soltar la herramienta"
+msgstr "WASD o flechas: mover la cámara\nQ y E, o botón derecho y arrastrar: girar\nRueda: acercar y alejar\nBotón central y arrastrar: desplazar\n\nG: pedir medición   L: pedir limpieza\nB: construir   K: cable   X: demoler\nF: amueblar el edificio elegido   R: girar o cambiar de tamaño\nTab: ver todos los interiores   H: mapa de calor\nO: misiones   C: colonia\nEspacio: pausa   Coma y punto: más lento y más rápido\nCon centro de seguridad: 2, 3 y 4 dan la alerta; 1 la quita\nF5: guardar   F11: pantalla completa\nEsc o clic derecho: soltar la herramienta"
 
 msgid "SAVED"
 msgstr "Partida guardada"
@@ -379,13 +379,13 @@ msgid "SPEED_PAUSE"
 msgstr "Pausa (Espacio)"
 
 msgid "SPEED_1"
-msgstr "Velocidad normal (1)"
+msgstr "Velocidad normal (, más lento)"
 
 msgid "SPEED_2"
-msgstr "Velocidad x2 (2)"
+msgstr "Velocidad x2"
 
 msgid "SPEED_4"
-msgstr "Velocidad x4 (3)"
+msgstr "Velocidad x4 (. más rápido)"
 
 msgid "PAUSED"
 msgstr "PAUSA"
@@ -394,31 +394,25 @@ msgid "WIND_HINT"
 msgstr "Viento: {0} km/h. Cada turbina eólica da ahora {1} de {2} kW.\nArranca con {3} km/h y da el máximo desde {4} km/h.\nLa flecha indica hacia dónde arrastra el polvo.\n{5}"
 
 msgid "OBJECTIVES"
-msgstr "Objetivos"
+msgstr "Misiones"
 
 msgid "TRACK_Short"
-msgstr "Ahora"
+msgstr "Misiones: elige la que quieras"
 
 msgid "TRACK_Medium"
-msgstr "Después"
+msgstr "Recuperar la Zona"
 
 msgid "TRACK_Long"
-msgstr "A largo plazo"
+msgstr "Historia: repoblar la ciudad"
 
 msgid "REWARD"
 msgstr "Recompensa: {0}"
 
 msgid "OBJECTIVE_DONE"
-msgstr "Objetivo cumplido: {0}"
+msgstr "Misión cumplida: {0}"
 
 msgid "OBJECTIVES_ALL_DONE"
-msgstr "Has completado todo lo que incluye este prototipo."
-
-msgid "OBJECTIVE_measure"
-msgstr "Explora los alrededores"
-
-msgid "OBJECTIVE_measure_HINT"
-msgstr "Elige Medir (G) y arrastra sobre el terreno oscuro. Los dosimetristas van en equipo."
+msgstr "Has completado todas las misiones que incluye este prototipo."
 
 msgid "OBJECTIVE_store_waste"
 msgstr "Construye un almacén de residuos"
@@ -436,19 +430,19 @@ msgid "OBJECTIVE_secure_food"
 msgstr "Pon en marcha una cúpula botánica"
 
 msgid "OBJECTIVE_secure_food_HINT"
-msgstr "Necesita terreno seguro (menos de 2 µSv/h), agua, energía y un botánico."
+msgstr "Constrúyela junto a otro edificio, o únela con un cable (K). Necesita terreno seguro (menos de 2 µSv/h), agua, energía y un botánico."
 
 msgid "OBJECTIVE_secure_power"
-msgstr "Construye un panel solar"
+msgstr "Consigue energía"
 
 msgid "OBJECTIVE_secure_power_HINT"
-msgstr "Está en Construir (B), sección Energía y servicios. No hace falta pegar los edificios: se unen solos con un cable."
+msgstr "Con un panel solar basta para empezar. Está en Construir (B), sección Energía y servicios."
 
 msgid "OBJECTIVE_build_housing"
 msgstr "Construye unos dormitorios"
 
 msgid "OBJECTIVE_build_housing_HINT"
-msgstr "Al raso descansan la mitad de bien y no bajan la radiación del cuerpo. Necesita terreno seguro."
+msgstr "Al raso descansan la mitad de bien y no bajan la radiación del cuerpo. Constrúyelo junto a otro edificio o únelo con un cable (K)."
 
 msgid "OBJECTIVE_first_group"
 msgstr "Recibe a los primeros refuerzos"
@@ -478,7 +472,7 @@ msgid "OBJECTIVE_reclaim_sector"
 msgstr "Recupera el 80 % del sector"
 
 msgid "OBJECTIVE_reclaim_sector_HINT"
-msgstr "Devuelve la vida a todo el valle."
+msgstr "Sin tierra limpia no hay ciudad a la que volver. Extiende la limpieza a todo el valle."
 
 msgid "ALERT_NoWater"
 msgstr "¡Sin agua! Los científicos se deshidratan"
@@ -679,7 +673,7 @@ msgid "OBJECTIVE_population_20"
 msgstr "Llega a 20 científicos"
 
 msgid "OBJECTIVE_population_20_HINT"
-msgstr "Una colonia grande limpia mucho más deprisa."
+msgstr "Con veinte personas ya se puede hablar de un barrio, no de un campamento."
 
 msgid "OBJECTIVE_all_hotspots"
 msgstr "Extrae los 8 focos del sector"
@@ -691,7 +685,7 @@ msgid "OBJECTIVE_population_30"
 msgstr "Llega a 30 científicos"
 
 msgid "OBJECTIVE_population_30_HINT"
-msgstr "Con tantas manos, el sector entero queda a tu alcance."
+msgstr "Cada vuelo trae a gente que decide quedarse. Dales cama, agua y comida."
 
 msgid "MENU_SLOT_OUTDATED"
 msgstr "Partida del primer prototipo. No es compatible con el mapa nuevo: bórrala para empezar otra."
@@ -948,12 +942,6 @@ msgstr "Enfermería"
 msgid "BUILDING_INFIRMARY_DESC"
 msgstr "En sus camillas se cura el doble de rápido. Los armarios guardan suministros médicos."
 
-msgid "OBJECTIVE_clean_first"
-msgstr "Limpia 40 celdas"
-
-msgid "OBJECTIVE_clean_first_HINT"
-msgstr "Elige Limpiar (L) y arrastra alrededor de la caja. Retira escombros y árboles y baja la radiación para poder construir."
-
 msgid "OBJECTIVE_store_water"
 msgstr "Construye un tanque de agua"
 
@@ -994,7 +982,7 @@ msgid "OBJECTIVE_make_spares"
 msgstr "Fabrica 3 repuestos"
 
 msgid "OBJECTIVE_make_spares_HINT"
-msgstr "La radiación y la lluvia desgastan los edificios de energía y servicios. Hace falta una fábrica."
+msgstr "La radiación y la lluvia desgastan los edificios de energía y servicios. Hace falta una fábrica. Cuando crezcas, pon más máquinas de repuestos."
 
 msgid "OBJECTIVE_make_medicine"
 msgstr "Fabrica 3 suministros médicos"
@@ -1012,7 +1000,7 @@ msgid "OBJECTIVE_population_45"
 msgstr "Llega a 45 científicos"
 
 msgid "OBJECTIVE_population_45_HINT"
-msgstr "Mira en el panel Colonia (C) qué especialidades faltan y pídelas."
+msgstr "El panel Colonia (C) dice qué especialidades faltan. Pídelas en la pista."
 
 msgid "OBJECTIVE_pines_60"
 msgstr "Planta 60 pinos"
@@ -1024,13 +1012,13 @@ msgid "OBJECTIVE_population_60"
 msgstr "Llega a 60 científicos"
 
 msgid "OBJECTIVE_population_60_HINT"
-msgstr "Agua, comida y repuestos tienen que crecer a la vez."
+msgstr "Agua, comida y repuestos tienen que crecer a la vez que los vecinos."
 
 msgid "OBJECTIVE_population_80"
 msgstr "Llega a 80 científicos"
 
 msgid "OBJECTIVE_population_80_HINT"
-msgstr "Una pequeña ciudad en mitad de la Zona."
+msgstr "Ochenta vecinos donde no vivía nadie. La ciudad vuelve a latir."
 
 msgid "OBJECTIVE_reclaim_5"
 msgstr "Recupera el 5 % de la zona"
@@ -1411,7 +1399,7 @@ msgid "BUILDING_SECURITY_CENTER"
 msgstr "Centro de seguridad"
 
 msgid "BUILDING_SECURITY_CENTER_DESC"
-msgstr "Desde la terminal de cámaras, los guardias armados ahuyentan a los saqueadores y retiran a quien acumula radiación. La radio guía a los helicópteros."
+msgstr "Los guardias armados ahuyentan a los saqueadores y retiran a quien acumula radiación. Desde aquí se da la alerta general para que todos se refugien. La radio guía a los helicópteros."
 
 msgid "BUILDING_LABORATORY"
 msgstr "Laboratorio"
@@ -1429,7 +1417,7 @@ msgid "OBJECTIVE_open_crate"
 msgstr "Abre la caja de suministros"
 
 msgid "OBJECTIVE_open_crate_HINT"
-msgstr "El helicóptero la dejó junto al campamento. Selecciónala y pulsa «Abrir la caja»."
+msgstr "El helicóptero dejó dentro todo para empezar: chatarra, circonio, agua y comida. Selecciónala y pulsa «Abrir la caja»."
 
 msgid "OBJECTIVE_secure_oxygen"
 msgstr "Pon en marcha una bomba de oxígeno puro"
@@ -1441,7 +1429,7 @@ msgid "OBJECTIVE_build_pad"
 msgstr "Construye una pista de aterrizaje"
 
 msgid "OBJECTIVE_build_pad_HINT"
-msgstr "Es la única forma de recibir más científicos."
+msgstr "Repoblar la ciudad empieza aquí: es la única forma de recibir más científicos."
 
 msgid "OBJECTIVE_build_airlock"
 msgstr "Construye una exclusa"
@@ -1453,13 +1441,13 @@ msgid "OBJECTIVE_build_security"
 msgstr "Pon en marcha un centro de seguridad"
 
 msgid "OBJECTIVE_build_security_HINT"
-msgstr "Los saqueadores vendrán por tus reservas. Pide personal de Seguridad en la pista."
+msgstr "Los saqueadores vendrán por tus reservas. Además, desde aquí se da la alerta general. Pide personal de Seguridad en la pista."
 
 msgid "OBJECTIVE_make_weapons"
 msgstr "Fabrica 2 armas"
 
 msgid "OBJECTIVE_make_weapons_HINT"
-msgstr "Amuebla la fábrica (F) con una máquina de armas. Con enseñarlas basta."
+msgstr "Amuebla la fábrica (F) con una máquina de armas: sin ellas los guardias no pueden frenar a nadie. Con enseñarlas basta."
 
 msgid "OBJECTIVE_make_meat"
 msgstr "Cultiva carne de laboratorio"
@@ -1789,7 +1777,7 @@ msgid "RESOURCE_Herbs_DESC"
 msgstr "Crecen en la cúpula botánica. El laboratorio hace con ellas suministros médicos."
 
 msgid "OBJECTIVES_HINT"
-msgstr "Ver los objetivos (O)"
+msgstr "Ver los detalles (O)"
 
 msgid "OBJECTIVES_DONE_SHORT"
 msgstr "Todo cumplido"
@@ -1982,3 +1970,126 @@ msgstr "Guía a los helicópteros: los refuerzos llegan antes. Más adelante ser
 
 msgid "PER_MINUTE"
 msgstr "{0}/min"
+
+msgid "MENU_TUTORIAL_YES"
+msgstr "Con tutorial"
+
+msgid "MENU_TUTORIAL_NO"
+msgstr "Sin tutorial"
+
+msgid "MENU_TUTORIAL_YES_DESC"
+msgstr "Te guía paso a paso: medir y limpiar el terreno, y levantar la base. Puedes saltarlo cuando quieras."
+
+msgid "MENU_TUTORIAL_NO_DESC"
+msgstr "Empiezas por tu cuenta. Las misiones llegan igual cuando la base tenga lo esencial."
+
+msgid "TRACK_Tutorial"
+msgstr "Tutorial"
+
+msgid "TUTORIAL_SHOW"
+msgstr "Enséñame dónde"
+
+msgid "TUTORIAL_SHOW_HINT"
+msgstr "Lleva la cámara al sitio y prepara la herramienta o el edificio de este paso"
+
+msgid "TUTORIAL_SKIP"
+msgstr "Saltar"
+
+msgid "TUTORIAL_SKIP_HINT"
+msgstr "Termina el tutorial y sigue por tu cuenta"
+
+msgid "TUTORIAL_SKIPPED"
+msgstr "Sigues por tu cuenta. Las misiones llegarán cuando la base tenga lo esencial."
+
+msgid "TUTORIAL_STEP_DONE"
+msgstr "Hecho: {0}"
+
+msgid "MISSIONS_TITLE"
+msgstr "La base se sostiene sola"
+
+msgid "MISSIONS_TEXT"
+msgstr "Hay luz, agua, comida, un techo y una pista donde aterrizar. Ahora empieza lo importante: devolver la gente a la ciudad que se quedó vacía.\n\nDesde hoy te llegarán misiones. Dan recompensas, pero ninguna es obligatoria: avanza a tu ritmo y en el orden que quieras."
+
+msgid "MISSIONS_OPEN"
+msgstr "Ver las misiones"
+
+msgid "MISSIONS_LATER"
+msgstr "Seguir"
+
+msgid "MISSIONS_NOT_YET"
+msgstr "Las misiones llegarán cuando tengas energía, extractor de agua, cúpula botánica, dormitorios, taller y pista de aterrizaje."
+
+msgid "ALARM_TITLE"
+msgstr "Alerta general"
+
+msgid "ALARM_None"
+msgstr "Sin alerta"
+
+msgid "ALARM_None_DESC"
+msgstr "Todos vuelven a su trabajo."
+
+msgid "ALARM_Yellow"
+msgstr "Alerta amarilla: lluvia radiactiva"
+
+msgid "ALARM_Yellow_DESC"
+msgstr "Quien está fuera corre a cubierto. Dentro se sigue trabajando."
+
+msgid "ALARM_Orange"
+msgstr "Alerta naranja: saqueadores"
+
+msgid "ALARM_Orange_DESC"
+msgstr "Todos a cubierto, los guardias a su puesto y los almacenes con llave: si entran, se llevan mucho menos."
+
+msgid "ALARM_Red"
+msgstr "Alerta roja: radiación"
+
+msgid "ALARM_Red_DESC"
+msgstr "Todos dejan lo que hacen y se quedan dentro, donde baja la radiación del cuerpo."
+
+msgid "ALARM_COUNT"
+msgstr "A cubierto: {0} de {1}"
+
+msgid "ALARM_ALL_SAFE"
+msgstr "Todos a cubierto ({1})"
+
+msgid "ALARM_READY_TITLE"
+msgstr "Nuevos controles: alerta general"
+
+msgid "ALARM_READY_TEXT"
+msgstr "El centro de seguridad está listo. Desde ahora puedes ordenar a todos los científicos que se refugien lo más rápido posible, con estas teclas o con los botones de abajo a la derecha:"
+
+msgid "ALARM_READY_OK"
+msgstr "Entendido"
+
+msgid "ALARM_ADVICE"
+msgstr "· Pulsa {0} para dar la alerta"
+
+msgid "ALARM_NOT_YET"
+msgstr "Para dar la alerta hace falta un centro de seguridad. La velocidad se cambia con «,» y «.»"
+
+msgid "EVENT_AlarmLifted"
+msgstr "Fin de la alerta: todos vuelven a su trabajo"
+
+msgid "REASON_NoAlarm"
+msgstr "Hace falta un centro de seguridad"
+
+msgid "DOING_Shelter"
+msgstr "A cubierto por la alerta"
+
+msgid "OBJECTIVE_measure_site"
+msgstr "Mide el terreno de la base"
+
+msgid "OBJECTIVE_measure_site_HINT"
+msgstr "El recuadro marcado es un buen sitio para los primeros edificios. Elige Medir (G) y arrastra sobre él: los dosimetristas irán a tomar medidas."
+
+msgid "OBJECTIVE_clean_site"
+msgstr "Limpia el terreno de la base"
+
+msgid "OBJECTIVE_clean_site_HINT"
+msgstr "Elige Limpiar (L) y arrastra sobre el recuadro. Los descontaminadores retiran escombros y bajan la radiación. Mientras tanto ya puedes construir donde esté limpio."
+
+msgid "OBJECTIVE_build_workshop"
+msgstr "Construye un taller"
+
+msgid "OBJECTIVE_build_workshop_HINT"
+msgstr "Hace circonio con el mineral de las minas, y también micelio. Con él ya no dependes de lo que venía en la caja."

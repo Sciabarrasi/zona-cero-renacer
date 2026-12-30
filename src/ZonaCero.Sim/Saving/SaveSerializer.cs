@@ -23,6 +23,8 @@ public static class SaveSerializer
         // Everyone used to start with ten people. Their shelter and their generator stay where they are.
         [3] = root => root["difficulty"] = "easy",
         [4] = FromFormat4,
+        // Before the tutorial and the alarm. The missions done stay done.
+        [5] = root => (root["tutorial"], root["alarm"], root["alarmServed"]) = (false, "none", false),
     };
 
     /// <summary>

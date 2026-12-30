@@ -38,18 +38,18 @@ public sealed partial class Helicopter : Node3D
         else AddMesh(this, Body());
 
         AddChild(_rotor);
-        var blades = new LowPoly().Cylinder(0, -0.15f, 0, 0.3f, 0.35f, Dark, 8);
+        var blades = new LowPoly().Closed().Cylinder(0, -0.15f, 0, 0.3f, 0.35f, Dark, 8);
         for (var i = 0; i < 4; i++) blades.At(Vector3.Zero, 90 * i).Box(0, 0, 3.3f, 0.36f, 0.05f, 6.0f, Black).Box(0, 0.005f, 6.05f, 0.37f, 0.05f, 0.5f, Orange);
         AddMesh(_rotor, blades.Build());
         AddMesh(_rotor, new CylinderMesh { TopRadius = 6.2f, BottomRadius = 6.2f, Height = 0.02f, RadialSegments = 32, Rings = 1 }).MaterialOverride = Blur();
         AddChild(_tailRotor);
-        AddMesh(_tailRotor, new LowPoly().Box(0, -1.0f, 0, 0.05f, 2.0f, 0.2f, Black).Box(0, -0.1f, 0, 0.05f, 0.2f, 2.0f, Black).Build());
+        AddMesh(_tailRotor, new LowPoly().Closed().Box(0, -1.0f, 0, 0.05f, 2.0f, 0.2f, Black).Box(0, -0.1f, 0, 0.05f, 0.2f, 2.0f, Black).Build());
 
         // Ropes are placed in the world: they do not inherit the rotation of the helicopter.
         _rungs = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, InstanceCount = 40, VisibleInstanceCount = 0,
-            Mesh = new LowPoly().Box(-0.28f, 0, 0, 0.05f, RungGap, 0.05f, Pale).Box(0.28f, 0, 0, 0.05f, RungGap, 0.05f, Pale).Box(0, 0.02f, 0, 0.6f, 0.07f, 0.09f, Orange).Build(),
+            Mesh = new LowPoly().Closed().Box(-0.28f, 0, 0, 0.05f, RungGap, 0.05f, Pale).Box(0.28f, 0, 0, 0.05f, RungGap, 0.05f, Pale).Box(0, 0.02f, 0, 0.6f, 0.07f, 0.09f, Orange).Build(),
         };
         _ladder = new MultiMeshInstance3D { Multimesh = _rungs, TopLevel = true };
         AddChild(_ladder);
@@ -163,7 +163,7 @@ public sealed partial class Helicopter : Node3D
 
     private static Mesh Body()
     {
-        var s = Shell(new LowPoly());
+        var s = Shell(new LowPoly().Closed());
         foreach (var side in new[] { -1, 1 })
         {
             // Skids, open side door with its step, and windows.

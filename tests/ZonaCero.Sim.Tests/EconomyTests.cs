@@ -5,9 +5,9 @@ namespace ZonaCero.Sim.Tests;
 public class EconomyTests
 {
     [Theory]
-    [InlineData(0, 30, 5)]
-    [InlineData(1, 34, 6)]     // 33.6 and 5.6
-    [InlineData(10, 94, 16)]   // 93.2 and 15.5
+    [InlineData(0, 18, 3)]
+    [InlineData(1, 20, 4)]     // 19.8 and 3.3
+    [InlineData(10, 47, 8)]    // 46.7 and 7.8
     public void Cost_is_base_times_growth_to_the_owned_amount(int owned, double scrap, double zirconium)
     {
         var cost = Economy.CostOf(TestGame.Config.Building("waste_store"), owned);
@@ -116,7 +116,7 @@ public class EconomyTests
         Assert.Equal(before, economy.Stock(ResourceType.Scrap));
 
         sim.Demolish(sim.Finished("well", 5, 0).Id);
-        Assert.Equal(before - 15, economy.Stock(ResourceType.Scrap));
+        Assert.Equal(before - TestGame.Config.Building("well").Cost[ResourceType.Scrap] / 2, economy.Stock(ResourceType.Scrap));
     }
 
     [Fact]

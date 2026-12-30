@@ -14,6 +14,8 @@ public enum Refusal
     MissingResource,
     NotDemolishable,
     StillNeeded,
+    /// <summary>There is no security centre.</summary>
+    NoAlarm,
     GameOver,
     AlreadyOpened,
     NoLandingPad,

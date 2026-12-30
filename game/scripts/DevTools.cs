@@ -66,18 +66,34 @@ public sealed partial class DevTools : Node
         }
     }
 
+    /// <summary>The same as Advance, closing the announcements that come up meanwhile.</summary>
+    private async Task Play(GameSession session, double seconds)
+    {
+        Advance(session.Sim, seconds);
+        await Frames(3);
+        session.Hud.CloseModal();
+    }
+
     private async Task Smoke()
     {
         _main.ShowMenu();
         await Frames(5);
         await ChooseDifficulty();
-        _main.NewGame(1, Difficulty.Easy, seed: 42);
+        _main.NewGame(1, Difficulty.Easy, tutorial: true, seed: 42);
         await Frames(10);
         var session = _main.Session!;
         await WatchIntro(session);
+        await FollowTutorial(session);
+        _main.NewGame(1, Difficulty.Easy, seed: 42);
+        await Frames(5);
+        session = _main.Session!;
+        session.Intro!.Skip();
+        session.Sim.OpenCrate(session.Sim.State.Buildings.Single(b => b.Def.Crate).Id);
+        await Frames(25);
         await PlayWithMouseAndKeyboard(session);
-        Advance(session.Sim, 420);
+        await Play(session, 420);
         await FurnishAndLayCables(session);
+        await GiveAlarms(session);
         foreach (var tool in Enum.GetValues<Tool>())
         {
             session.Tools.Use(tool, tool == Tool.Build ? _main.Config.Building("well") : null);
@@ -127,7 +143,17 @@ public sealed partial class DevTools : Node
         await Press("MENU_BACK", 0);
         await Press("MENU_NEW", 0);
         await Press("MENU_START", 2);
-        Check(_main.Session?.Sim.State is { Difficulty: Difficulty.Hard, Colonists.Count: 6 }, "start a game choosing the difficulty");
+        Check(_main.Session?.Sim.State is { Difficulty: Difficulty.Hard, Colonists.Count: 6, Tutorial: true }, "start a game choosing the difficulty, with the tutorial");
+        _main.ShowMenu();
+        await Press("MENU_NEW", 0);
+        await Press("MENU_TUTORIAL_NO", 0);
+        await Press("MENU_START", 1);
+        Check(_main.Session?.Sim.State is { Difficulty: Difficulty.Normal, Tutorial: false }, "start a game without the tutorial");
+        await Frames(3);
+        _main.Session!.Intro!.Skip();
+        await Frames(3);
+        await Key(Godot.Key.O);
+        Check(!FindButtons(_main.Session.Hud).Any(b => b.IsVisibleInTree() && b.TooltipText == Text.T("OBJECTIVES_HINT")), "no missions until the base stands");
     }
 
     /// <summary>The whole cinematic in a few frames, its end, and the crate opened with its button.</summary>
@@ -147,6 +173,56 @@ public sealed partial class DevTools : Node
         await Frames(20);
         await Click(FindButtons(session.Hud).First(b => b.Text == Text.T("CRATE_OPEN") && b.IsVisibleInTree()).GetGlobalRect().GetCenter());
         Check(state.Buildings.Any(b => b.Opened) && state.Economy.Stock(ResourceType.Scrap) >= 150, "open the supply crate");
+    }
+
+    /// <summary>The card of the tutorial, its help and the way out.</summary>
+    private async Task FollowTutorial(GameSession session)
+    {
+        for (var i = 0; i < 300 && ObjectiveSystem.Active(session.Sim.State).Single().Id == "open_crate"; i++) await Frames(1);
+        await Frames(20);
+        await Press("TUTORIAL_SHOW");
+        Check(session.Tools.Current == Tool.Measure, "the tutorial takes out the tool of its step");
+        await Key(Godot.Key.Escape);
+        await Press("TUTORIAL_SKIP");
+        await Frames(3);
+        Check(!session.Sim.State.Tutorial && !Visible("TUTORIAL_SKIP").Any(), "skip the tutorial");
+
+        IEnumerable<Button> Visible(string key) => FindButtons(session.Hud).Where(b => b.Text == Text.T(key) && b.IsVisibleInTree());
+        async Task Press(string key)
+        {
+            await Click(Visible(key).First().GetGlobalRect().GetCenter());
+            await Frames(2);
+        }
+    }
+
+    /// <summary>Nothing without the security centre; with it, the announcement, the keys and the buttons.</summary>
+    private async Task GiveAlarms(GameSession session)
+    {
+        var (sim, state) = (session.Sim, session.Sim.State);
+        foreach (var old in state.Buildings.Where(b => b.Def.Alarm).ToList()) sim.Demolish(old.Id);
+        await Key(Godot.Key.Key2);
+        Check(state.Alarm == AlarmLevel.None, "no alarm without a security centre");
+
+        var def = _main.Config.Building("security_center");
+        foreach (var type in Enum.GetValues<ResourceType>()) if (type != ResourceType.Waste) state.Economy.SetStock(type, 90);
+        var center = state.Grid.Index(state.Sector.StartX, state.Sector.StartY);
+        var cell = state.Grid.CellsWithin(center, 30).OrderBy(c => state.Grid.Distance(c, center)).First(c => sim.CanPlace(def, state.Grid.X(c), state.Grid.Y(c)).Ok);
+        sim.Place(def, state.Grid.X(cell), state.Grid.Y(cell));
+        for (var s = 0; s < 240 && !AlarmSystem.Available(state); s++) Advance(sim, 1);
+        await Frames(10);
+        await Click(FindButtons(session.Hud).First(b => b.Text == Text.T("ALARM_READY_OK") && b.IsVisibleInTree()).GetGlobalRect().GetCenter());
+        Check(!session.Interrupted, "announce the alarm");
+        sim.SetAlarm(AlarmLevel.None);
+        foreach (var (key, level) in new[] { (Godot.Key.Key2, AlarmLevel.Yellow), (Godot.Key.Key3, AlarmLevel.Orange), (Godot.Key.Key4, AlarmLevel.Red), (Godot.Key.Key1, AlarmLevel.None), (Godot.Key.Key2, AlarmLevel.Yellow), (Godot.Key.Key2, AlarmLevel.None) })
+        {
+            await Key(key);
+            Check(state.Alarm == level, "give the alarm " + level);
+            await Frames(12);
+        }
+        await Click(FindButtons(session.Hud).First(b => b.IsVisibleInTree() && b.TooltipText.StartsWith(Text.T("ALARM_Orange"))).GetGlobalRect().GetCenter());
+        Check(state.Alarm == AlarmLevel.Orange, "give the alarm with its button");
+        await Key(Godot.Key.Key1);
+        GD.Print("ALARM_OK");
     }
 
     /// <summary>The same events a mouse and a keyboard would send, through the real interface.</summary>
@@ -195,8 +271,12 @@ public sealed partial class DevTools : Node
         await Key(Godot.Key.H);
         await Key(Godot.Key.Space);
         Check(session.Paused, "pause");
-        await Key(Godot.Key.Key3);
-        Check(session.Speed == 4, "speed");
+        await Key(Godot.Key.Space);
+        await Key(Godot.Key.Period);
+        await Key(Godot.Key.Period);
+        Check(session.Speed == 4, "speed up");
+        await Key(Godot.Key.Comma);
+        Check(session.Speed == 2, "slow down");
         await Key(Godot.Key.Escape);
         await Key(Godot.Key.Escape);
         Check(session.Interrupted, "open the menu");
@@ -343,7 +423,7 @@ public sealed partial class DevTools : Node
             await Click(FindButtons(_main).First(b => b.Text == Text.T("MENU_NEW")).GetGlobalRect().GetCenter());
             await Shot("0-dificultad", 20);
         }
-        _main.NewGame(1, Difficulty.Easy, seed: 42);
+        _main.NewGame(1, Difficulty.Easy, tutorial: true, seed: 42);
         var session = _main.Session!;
         session.SetSpeed(1);
         await Frames(20);
@@ -353,11 +433,32 @@ public sealed partial class DevTools : Node
             intro.Seek(times[i] - 0.5f);
             await Seconds(0.5);
             await Shot("0-intro-" + (i + 1), 1);
+            if (i != 4) continue;
+            // From below, where nothing can be missing.
+            intro.ProcessMode = ProcessModeEnum.Disabled;
+            var camera = GetViewport().GetCamera3D();
+            var above = intro.FindChildren("*", "", true, false).OfType<World.Helicopter>().First().GlobalPosition;
+            camera.LookAtFromPosition(above + new Vector3(6, -8, 6), above + Vector3.Up);
+            await Shot("0-intro-desde-abajo", 3);
+            intro.ProcessMode = ProcessModeEnum.Inherit;
         }
         session.Intro!.Skip();
         var state0 = session.Sim.State;
         await Shot("1-inicio", 60);
         session.Sim.OpenCrate(session.Selection.Id);
+        if (part is null or "1")
+        {
+            await Seconds(1.5);
+            session.ShowStep();
+            await Move(session.CameraRig.Camera.UnprojectPosition(World.SiteView.Center(state0.Sector)));
+            await Seconds(1.5);
+            await Shot("1-tutorial", 1);
+            session.Sim.OrderSurvey(state0.Sector.StartX - 4, state0.Sector.StartY - 8, state0.Sector.StartX + 13, state0.Sector.StartY + 9, true);
+            session.Tools.Use(Tool.Select);
+            await Seconds(6);
+            await Shot("1-tutorial-midiendo", 1);
+            session.Tools.Use(Tool.Select);
+        }
         session.CameraRig.LookAtPoint(World.Space.ToWorld(state0.Sector.StartX, state0.Sector.StartY + 6), 16, 0.6f);
         await Shot("1-caja-abierta", 60);
 
@@ -370,11 +471,11 @@ public sealed partial class DevTools : Node
         await Seconds(3);
         await Shot("1-campamento", 1);
         session.SetSpeed(1);
-        Advance(session.Sim, 100);
+        await Play(session, 100);
         if (part is "2" or "3")
         {
-            Advance(session.Sim, 1500);
-            if (part == "3") Advance(session.Sim, 2400);
+            await Play(session, 1500);
+            if (part == "3") await Play(session, 2400);
             else await Colony();
             if (part == "3") await Advanced();
             GD.Print("SHOTS_OK");
@@ -396,16 +497,16 @@ public sealed partial class DevTools : Node
         await StageShots(session);
         if (part is null)
         {
-            Advance(session.Sim, 1500);
+            await Play(session, 1500);
             await Colony();
-            Advance(session.Sim, 2400);
+            await Play(session, 2400);
             await Advanced();
         }
         GD.Print("SHOTS_OK");
 
         async Task Colony()
         {
-            UntilHour(12);
+            await UntilHour(12);
             session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 50, 0.5f);
             await Shot("4-colonia", 90);
             session.ToggleRoofs();
@@ -429,9 +530,20 @@ public sealed partial class DevTools : Node
         var mine = state.Buildings.Where(b => b.Def.Mine).MinBy(b => state.Grid.Distance(state.Grid.Index(b.X, b.Y), state.Grid.Index(x, y)))!;
         session.CameraRig.LookAtPoint(World.Space.ToWorld(mine.CenterX, mine.CenterY), 34, 0.5f);
         await Shot("8-mina", 60);
-        while (!state.Rain.Active) Advance(session.Sim, 5);
+        while (!state.Rain.Active) await Play(session, 5);
         session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 34, 0.9f);
         await Shot("9-lluvia", 150);
+        session.Hud.ToggleObjectives();
+        session.GiveAlarm(AlarmLevel.Yellow);
+        await Play(session, 6);
+        session.GiveAlarm(state.Alarm == AlarmLevel.Yellow ? AlarmLevel.Orange : AlarmLevel.Yellow);
+        await Shot("19-alerta", 50);
+        session.Hud.ToggleObjectives();
+        session.Hud.AnnounceAlarm();
+        await Shot("19-aviso-alerta", 20);
+        session.Hud.AnnounceMissions();
+        await Shot("19-aviso-misiones", 20);
+        session.Hud.CloseModal();
         }
 
         async Task Advanced()
@@ -440,7 +552,7 @@ public sealed partial class DevTools : Node
             await Shot("10-avanzado", 90);
             foreach (var (hour, name) in new[] { (20.0, "tarde"), (23.5, "noche"), (6.8, "amanecer") })
         {
-                UntilHour(hour);
+                await UntilHour(hour);
                 session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 55, 0.5f);
                 await Shot("18-" + name, 60);
         }
@@ -462,9 +574,10 @@ public sealed partial class DevTools : Node
         await Shot("11-pausa", 20);
         }
 
-        void UntilHour(double hour)
+        async Task UntilHour(double hour)
         {
             while (Math.Abs(session.Sim.State.Hour - hour) > 0.15) Advance(session.Sim, 1);
+            await Play(session, 0);
         }
 
         // A few buildings put by hand: doors, corridors with every kind of turn, cables and the inside of a room.

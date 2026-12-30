@@ -141,7 +141,7 @@ public sealed partial class BuildingsView : Node3D
         visual.Mesh.Visible = b.Id != HiddenId;
         if (b.Def.Crate)
         {
-            visual.Icon.Visible = !b.Opened && b.Id != HiddenId;
+            visual.Icon.Visible = !b.Opened && !_state.IntroPending;
             return;
         }
 

@@ -86,11 +86,12 @@ public static class RaidSystem
     private static void Steal(GameState state, List<SimEvent> events)
     {
         var config = state.Config.Balance.Raids;
+        var share = AlarmSystem.StoresLocked(state) ? state.Config.Balance.Alarm.LockedStealShare : config.StealShare;
         state.Raid.Leaving = true;
         state.Stats.Robberies++;
         state.Shock += state.Config.Balance.Stability.ShockPerRobbery;
         foreach (var type in config.Steals)
-            state.Economy.Pay(new Dictionary<ResourceType, double> { [type] = state.Economy.Stock(type) * config.StealShare });
-        events.Add(new SimEvent(SimEventType.RaidStole, Amount: config.StealShare * 100));
+            state.Economy.Pay(new Dictionary<ResourceType, double> { [type] = state.Economy.Stock(type) * share });
+        events.Add(new SimEvent(SimEventType.RaidStole, Amount: share * 100));
     }
 }

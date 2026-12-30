@@ -477,7 +477,8 @@ public static class BuildingMeshes
                     At(roof, w, d, door, () => roof.Box(0, 2.62f, 0.02f, 0.7f, 0.22f, 0.1f, Teal).Box(0, 2.38f, 0.02f, 0.22f, 0.7f, 0.11f, Teal));
                 break;
             case "supply_crate":
-                s.Box(0, 0, 0, 3.0f, 0.18f, 2.6f, Wood).Box(0, 0.18f, 0, 2.8f, 0.06f, 2.4f, Dark).Walls(2.9f, 2.5f, 0.18f, 1.75f, 0.16f, "66704e");
+                // It arrives hanging from a helicopter.
+                s.Closed().Box(0, 0, 0, 3.0f, 0.18f, 2.6f, Wood).Box(0, 0.18f, 0, 2.8f, 0.06f, 2.4f, Dark).Walls(2.9f, 2.5f, 0.18f, 1.75f, 0.16f, "66704e");
                 foreach (var x in new[] { -1.0f, 1.0f }) s.Box(x, 0.18f, 1.27f, 0.22f, 1.75f, 0.06f, Dark).Box(x, 0.18f, -1.27f, 0.22f, 1.75f, 0.06f, Dark);
                 s.Box(0, 0.65f, 1.27f, 1.1f, 0.75f, 0.05f, White).Box(0, 0.92f, 1.3f, 0.75f, 0.2f, 0.04f, Orange).Box(-1.47f, 0.9f, 0, 0.08f, 0.2f, 0.9f, Orange).Box(1.47f, 0.9f, 0, 0.08f, 0.2f, 0.9f, Orange);
                 roof.Box(0, 1.93f, 0, 3.06f, 0.24f, 2.66f, "59633f").Box(-1.0f, 2.17f, 0, 0.24f, 0.05f, 2.7f, Dark).Box(1.0f, 2.17f, 0, 0.24f, 0.05f, 2.7f, Dark).Box(0, 2.17f, 0, 0.5f, 0.16f, 0.5f, Grey);

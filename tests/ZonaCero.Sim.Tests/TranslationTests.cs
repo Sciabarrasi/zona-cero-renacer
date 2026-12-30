@@ -49,6 +49,7 @@ public partial class TranslationTests
         AssertTranslated(Keys<Refusal>("REASON_").Where(k => k != "REASON_None"));
         AssertTranslated(Keys<Config.ObjectiveTrack>("TRACK_"));
         AssertTranslated(Keys<JobType>("DOING_"));
+        AssertTranslated(Keys<AlarmLevel>("ALARM_").SelectMany(k => new[] { k, k + "_DESC" }));
         AssertTranslated(["JOB_Build", "JOB_Operate", "JOB_Repair", "PRIORITY_0", "PRIORITY_1", "PRIORITY_2", "PRIORITY_3"]);
         AssertTranslated(["CAUSE_thirst", "CAUSE_hunger"]);
         AssertTranslated(TestGame.Config.Furniture.Select(f => "FURNITURE_" + f.Id).SelectMany(k => new[] { k, k + "_DESC" }));

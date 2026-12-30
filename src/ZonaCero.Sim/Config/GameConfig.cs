@@ -62,6 +62,9 @@ public sealed record BalanceConfig
     public required ColonistsConfig Colonists { get; init; }
     public required ArrivalsConfig Arrivals { get; init; }
     public required StartConfig Start { get; init; }
+    public required TutorialConfig Tutorial { get; init; }
+    public required MissionsConfig Missions { get; init; }
+    public required AlarmConfig Alarm { get; init; }
 
     /// <summary>Real seconds of an hour of the game. Power is in kW and stored energy in kWh, so this is what turns one into the other.</summary>
     public double HourSeconds => DaySeconds / 24;
@@ -357,6 +360,33 @@ public sealed record StartConfig
     public required Dictionary<ResourceType, double> Crate { get; init; }
 }
 
+public sealed record TutorialConfig
+{
+    /// <summary>What they already know of the ground around them: less than usual, so that there is something to measure.</summary>
+    public required double MeasuredRadius { get; init; }
+    /// <summary>Nothing falls from the sky while the player learns.</summary>
+    public required double RainAfterSeconds { get; init; }
+}
+
+public sealed record MissionsConfig
+{
+    /// <summary>Short missions to choose from at the same time.</summary>
+    public required int ShortAtOnce { get; init; }
+}
+
+/// <summary>The alarm of the security centre.</summary>
+public sealed record AlarmConfig
+{
+    /// <summary>How much faster than usual people run to take shelter.</summary>
+    public required double RunFactor { get; init; }
+    /// <summary>What looters take from a base that was warned, with the stores locked.</summary>
+    public required double LockedStealShare { get; init; }
+    /// <summary>The red alarm makes sense when this share of the people is over that radiation, and it is lifted when nobody is over the other one.</summary>
+    public required double RadiationShare { get; init; }
+    public required double RadiationFrom { get; init; }
+    public required double RadiationUntil { get; init; }
+}
+
 public sealed record BuildingDef
 {
     public required string Id { get; init; }
@@ -367,6 +397,8 @@ public sealed record BuildingDef
     public List<SizeDef> Bigger { get; init; } = [];
     /// <summary>It can be furnished: what it does depends on what is inside.</summary>
     public bool Interior { get; init; }
+    /// <summary>From here everybody can be told to take shelter.</summary>
+    public bool Alarm { get; init; }
     /// <summary>What it already has inside when it is finished.</summary>
     public List<StarterDef> Starter { get; init; } = [];
     public bool Buildable { get; init; } = true;
@@ -497,9 +529,20 @@ public sealed record SectorDef
     public required double DebrisChance { get; init; }
     public required double TreeChance { get; init; }
     public required int InitialMeasuredRadius { get; init; }
+    /// <summary>Where the tutorial suggests to put the first buildings.</summary>
+    public required SiteDef Site { get; init; }
     public required List<StartBuildingDef> StartBuildings { get; init; }
     public required List<MountainDef> Mountains { get; init; }
     public required List<HotspotDef> Hotspots { get; init; }
+}
+
+/// <summary>Rectangle of cells measured from the starting point.</summary>
+public sealed record SiteDef
+{
+    public required int Dx { get; init; }
+    public required int Dy { get; init; }
+    public required int Width { get; init; }
+    public required int Height { get; init; }
 }
 
 public sealed record StartBuildingDef
@@ -524,12 +567,11 @@ public sealed record HotspotDef
     public required double Strength { get; init; }
 }
 
-public enum ObjectiveTrack { Short, Medium, Long }
+/// <summary>The tutorial comes first. The other three are the missions, which wait until the base stands; Long is the main story.</summary>
+public enum ObjectiveTrack { Tutorial, Short, Medium, Long }
 
 public enum ObjectiveCondition
 {
-    MeasuredCells,
-    CleanedCells,
     BuildingBuilt,
     BuildingWorking,
     Population,
@@ -542,6 +584,11 @@ public enum ObjectiveCondition
     HotspotsRemoved,
     MinesFound,
     OreDelivered,
+    /// <summary>Percentage of the building site of the sector.</summary>
+    SiteMeasured,
+    SiteCleaned,
+    /// <summary>Anything that gives energy.</summary>
+    PowerSourceBuilt,
     /// <summary>Subject = resource.</summary>
     ResourceProduced,
     /// <summary>Subject = piece of furniture.</summary>
@@ -556,4 +603,6 @@ public sealed record ObjectiveDef
     public string? Subject { get; init; }
     public required double Target { get; init; }
     public Dictionary<ResourceType, double> Reward { get; init; } = [];
+    /// <summary>Without this the base does not stand on its own: the missions wait for it, with the tutorial or without it.</summary>
+    public bool Essential { get; init; }
 }

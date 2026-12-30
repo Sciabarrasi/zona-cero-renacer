@@ -4,6 +4,8 @@ using ZonaCero.Game.Platform;
 using ZonaCero.Game.Ui;
 using ZonaCero.Game.World;
 using ZonaCero.Sim;
+using ZonaCero.Sim.Colony;
+using ZonaCero.Sim.Config;
 using ZonaCero.Sim.Saving;
 
 namespace ZonaCero.Game;
@@ -71,6 +73,8 @@ public sealed partial class GameSession : Node3D
         var scenery = Add(new Scenery { Focus = CameraRig });
         scenery.Setup(state);
         Add(new RaidView()).Setup(state);
+        Add(new SiteView()).Setup(state);
+        Add(new AlarmView()).Setup(state);
         _flight = Add(new ReinforcementFlight());
         _flight.Setup(this);
         Tools = Add(new ToolController());
@@ -125,9 +129,12 @@ public sealed partial class GameSession : Node3D
     {
         if (Interrupted) return;
         if (Is(InputActions.Pause)) TogglePause();
-        else if (Is(InputActions.Speed1)) SetSpeed(1);
-        else if (Is(InputActions.Speed2)) SetSpeed(2);
-        else if (Is(InputActions.Speed4)) SetSpeed(4);
+        else if (Is(InputActions.Slower)) ChangeSpeed(-1);
+        else if (Is(InputActions.Faster)) ChangeSpeed(1);
+        else if (Is(InputActions.AlarmNone)) GiveAlarm(AlarmLevel.None);
+        else if (Is(InputActions.AlarmYellow)) GiveAlarm(AlarmLevel.Yellow);
+        else if (Is(InputActions.AlarmOrange)) GiveAlarm(AlarmLevel.Orange);
+        else if (Is(InputActions.AlarmRed)) GiveAlarm(AlarmLevel.Red);
         else if (Is(InputActions.ToolMeasure)) Tools.Use(Tool.Measure);
         else if (Is(InputActions.ToolClean)) Tools.Use(Tool.Clean);
         else if (Is(InputActions.ToolDemolish)) Tools.Use(Tool.Demolish);
@@ -151,6 +158,51 @@ public sealed partial class GameSession : Node3D
     {
         _speed = speed;
         if (speed > 0) _speedBeforePause = speed;
+    }
+
+    /// <summary>One step up or down among 1, 2 and 4.</summary>
+    private void ChangeSpeed(int by)
+    {
+        int[] speeds = [1, 2, 4];
+        SetSpeed(_speed == 0 ? _speedBeforePause : speeds[Math.Clamp(Array.IndexOf(speeds, _speed) + by, 0, speeds.Length - 1)]);
+    }
+
+    /// <summary>Everybody to shelter. The key or button of the current alarm lifts it.</summary>
+    public void GiveAlarm(AlarmLevel level)
+    {
+        if (!Sim.SetAlarm(level == Sim.State.Alarm ? AlarmLevel.None : level).Ok) Hud.Toast(Text.T("ALARM_NOT_YET"), "shield");
+        Hud.RefreshNow();
+    }
+
+    // ---- Tutorial ----
+
+    /// <summary>Puts in front of the player what the current step needs: the crate, the place and the tool, or the building.</summary>
+    public void ShowStep()
+    {
+        if (ObjectiveSystem.Active(Sim.State).FirstOrDefault() is not { Track: ObjectiveTrack.Tutorial } step) return;
+        switch (step.Condition)
+        {
+            case ObjectiveCondition.CrateOpened when Sim.State.Buildings.Find(b => b.Def.Crate) is { } crate:
+                Tools.Use(Tool.Select);
+                Select(new(SelectionKind.Building, crate.Id));
+                CameraRig.Focus(BuildingsView.Center(crate), 24);
+                break;
+            case ObjectiveCondition.SiteMeasured or ObjectiveCondition.SiteCleaned:
+                Tools.Use(step.Condition == ObjectiveCondition.SiteMeasured ? Tool.Measure : Tool.Clean);
+                CameraRig.Focus(SiteView.Center(Sim.State.Sector), 62);
+                break;
+            default:
+                Hud.ShowBuilding(Sim.State.Config.Building(step.Subject ?? "solar_panel"));
+                CameraRig.Focus(SiteView.Center(Sim.State.Sector), 62);
+                break;
+        }
+    }
+
+    public void SkipTutorial()
+    {
+        Sim.SkipTutorial();
+        Hud.Toast(Text.T("TUTORIAL_SKIPPED"), "info");
+        Hud.RefreshNow();
     }
 
     public void TogglePause() => _speed = _speed == 0 ? _speedBeforePause : 0;
@@ -304,7 +356,7 @@ public sealed partial class GameSession : Node3D
                 Hud.Toast(Text.T("EVENT_ArrivalCancelled"), "alert");
                 break;
             case SimEventType.RaidSpotted:
-                Hud.Toast(Text.T("EVENT_RaidSpotted", Text.Whole(e.Amount)), "alert");
+                Hud.Toast(Text.T("EVENT_RaidSpotted", Text.Whole(e.Amount)) + Advice(AlarmLevel.Orange), "alert");
                 break;
             case SimEventType.RaidRepelled:
                 Hud.Toast(Text.T("EVENT_RaidRepelled"), "shield");
@@ -319,10 +371,27 @@ public sealed partial class GameSession : Node3D
                 Hud.Toast(Text.T("EVENT_ColonistTreated", e.Text), "medicine");
                 break;
             case SimEventType.RainAnnounced:
-                Hud.Toast(Text.T("EVENT_RainAnnounced", Text.Whole(e.Amount)), "alert");
+                Hud.Toast(Text.T("EVENT_RainAnnounced", Text.Whole(e.Amount)) + Advice(AlarmLevel.Yellow), "alert");
                 break;
             case SimEventType.RainStarted or SimEventType.RainEnded:
                 Hud.Toast(Text.T("EVENT_" + e.Type), "rain");
+                break;
+            case SimEventType.TutorialStepDone:
+                Hud.Toast(Text.T("TUTORIAL_STEP_DONE", Text.T("OBJECTIVE_" + e.Text)), "check");
+                Hud.RefreshNow();
+                break;
+            case SimEventType.MissionsOpened:
+                Hud.AnnounceMissions();
+                break;
+            case SimEventType.AlarmReady:
+                Hud.AnnounceAlarm();
+                break;
+            case SimEventType.AlarmGiven:
+                _ambient.Sound(Enum.Parse<AlarmLevel>(e.Text));
+                break;
+            case SimEventType.AlarmLifted:
+                _ambient.Sound(AlarmLevel.None);
+                Hud.Toast(Text.T("EVENT_AlarmLifted"), "check");
                 break;
             case SimEventType.ObjectiveCompleted:
                 Hud.Toast(Text.T("OBJECTIVE_DONE", Text.T("OBJECTIVE_" + e.Text)), "check");
@@ -333,6 +402,10 @@ public sealed partial class GameSession : Node3D
                 break;
         }
     }
+
+    /// <summary>What to press, for whoever has the alarm.</summary>
+    private string Advice(AlarmLevel level) =>
+        AlarmSystem.Available(Sim.State) && Sim.State.Alarm < level ? " " + Text.T("ALARM_ADVICE", AlarmBar.KeyOf(level)) : "";
 
     private T Add<T>(T node) where T : Node
     {

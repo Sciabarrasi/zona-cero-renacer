@@ -75,6 +75,9 @@
     "resources": { "energy": 60, "water": 10, "food": 9 },
     "crate": { "water": 40, "food": 36, "scrap": 200, "zirconium": 80, "mycelium": 30, "spares": 4, "medicine": 10 }
   },
+  "tutorial": { "measuredRadius": 3, "rainAfterSeconds": 900 },
+  "missions": { "shortAtOnce": 3 },
+  "alarm": { "runFactor": 1.7, "lockedStealShare": 0.1, "radiationShare": 0.25, "radiationFrom": 0.5, "radiationUntil": 0.3 },
   "survey": { "blockCells": 9, "secondsPerBlock": 24, "groupBonus": 0.25, "maxTeam": 4 },
   "rain": {
     "firstAfterSeconds": 480,

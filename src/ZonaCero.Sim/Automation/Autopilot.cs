@@ -28,17 +28,20 @@ public sealed class Autopilot(Simulation sim)
     {
         var (x, y) = (State.Sector.StartX, State.Sector.StartY);
         var minutes = State.Seconds / 60;
-        if (State.Surveys.Count == 0)
+        var preparing = State.Tutorial && !State.CompletedObjectives.Contains("clean_site");
+        if (preparing) PrepareSite();
+        else if (State.Surveys.Count == 0)
         {
             // A bit further every time.
             for (var reach = 14; reach < 90 && reach < 38 + minutes; reach += 3)
                 if (sim.OrderSurvey(x - reach, y - reach, x + reach, y + reach, true) > 0) break;
         }
-        if (State.Seconds % 5 < 1)
+        if (State.Seconds % 5 < 1 && !preparing)
         {
             var r = 12 + (int)(minutes * 1.2);
             sim.MarkForCleaning(x - r, y - r, x + r, y + r, true);
         }
+        if (AlarmSystem.Suggested(State) is var alarm and not AlarmLevel.None) sim.SetAlarm(alarm);
         ChooseMachines();
         if (State.Seconds % 10 < 1) AskForPeople();
         if (State.Buildings.Find(b => b.Def.Crate && !b.Opened) is { } crate) sim.OpenCrate(crate.Id);
@@ -58,6 +61,15 @@ public sealed class Autopilot(Simulation sim)
                 foreach (var (type, amount) in cost) reserved[type] = reserved.GetValueOrDefault(type) + amount;
             }
         }
+    }
+
+    /// <summary>What the tutorial asks for: measuring and cleaning the place of the first buildings.</summary>
+    private void PrepareSite()
+    {
+        var site = State.Sector.Site;
+        var (x, y) = (State.Sector.StartX + site.Dx, State.Sector.StartY + site.Dy);
+        sim.OrderSurvey(x, y, x + site.Width - 1, y + site.Height - 1, true);
+        if (State.Seconds % 5 < 1) sim.MarkForCleaning(x, y, x + site.Width - 1, y + site.Height - 1, true);
     }
 
     /// <summary>What is running out and has no building on the way.</summary>
@@ -148,8 +160,9 @@ public sealed class Autopilot(Simulation sim)
         var people = State.Colonists.Count;
         int Have(string id) => State.Buildings.Sum(b => b.Furniture.Count(f => f.Def.Id == id));
         bool Exists(string id) => State.Buildings.Any(b => b.Def.Id == id && b.Completed);
-        if (Exists("landing_pad") && State.Beds < people + 4) Add("bunk");
-        else if (Exists("security_center") && Have("weapons_machine") < 1) Add("weapons_machine");
+        if (Exists("security_center") && Exists("factory") && Have("weapons_machine") < 1) Add("weapons_machine");
+        else if (Exists("factory") && State.Economy.Stock(ResourceType.Spares) < 3 && Have("spares_machine") < 1 + people / 20) Add("spares_machine");
+        else if (Exists("landing_pad") && State.Beds < people + 4) Add("bunk");
         else if (Supply(ResourceType.Food) < Demand(ResourceType.Food) * (State.Stats.Arrivals == 0 ? 0.9 : 1.2)) Add(Have("radish") <= Have("potato") ? "radish" : "potato");
         else if (State.Economy.Stock(ResourceType.Zirconium) < 25 && State.Economy.Stock(ResourceType.Ore) > 40 && Have("smelter") < State.Colonists.Count(c => c.Role == Role.Technician) / 2) Add("smelter");
         else if (Exists("laboratory") && Have("medicinal_herbs") < 1 + people / 20) Add("medicinal_herbs");

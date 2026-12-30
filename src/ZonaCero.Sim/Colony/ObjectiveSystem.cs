@@ -2,18 +2,48 @@ using ZonaCero.Sim.Config;
 
 namespace ZonaCero.Sim.Colony;
 
-/// <summary>One active objective per track: something for now, something for later and a long-term goal.</summary>
+/// <summary>
+/// First, raising the base: with the tutorial, step by step; without it, in silence. When the essential buildings stand,
+/// the missions open: several short ones to choose from, one for later and the main story. They only give a bonus.
+/// </summary>
 public static class ObjectiveSystem
 {
+    private static readonly ObjectiveTrack[] MissionTracks = [ObjectiveTrack.Short, ObjectiveTrack.Medium, ObjectiveTrack.Long];
+
+    /// <summary>The base stands on its own, and the main story begins.</summary>
+    public static bool MissionsOpen(GameState state) =>
+        state.Config.Objectives.All(o => !o.Essential || state.CompletedObjectives.Contains(o.Id));
+
+    public static IEnumerable<ObjectiveDef> Steps(GameState state) => state.Config.Objectives.Where(o => o.Track == ObjectiveTrack.Tutorial);
+
+    public static IEnumerable<ObjectiveDef> Missions(GameState state) => state.Config.Objectives.Where(o => o.Track != ObjectiveTrack.Tutorial);
+
+    /// <summary>What the player is being asked for right now. Nothing while the base is being raised without the tutorial.</summary>
     public static IEnumerable<ObjectiveDef> Active(GameState state)
     {
-        foreach (var track in Enum.GetValues<ObjectiveTrack>())
-            if (state.Config.Objectives.FirstOrDefault(o => o.Track == track && !state.CompletedObjectives.Contains(o.Id)) is { } next)
-                yield return next;
+        if (!MissionsOpen(state)) return state.Tutorial ? Pending(state, ObjectiveTrack.Tutorial).Take(1) : [];
+        return MissionTracks.SelectMany(track => Pending(state, track).Take(track == ObjectiveTrack.Short ? state.Config.Balance.Missions.ShortAtOnce : 1));
     }
+
+    private static IEnumerable<ObjectiveDef> Pending(GameState state, ObjectiveTrack track) =>
+        state.Config.Objectives.Where(o => o.Track == track && !state.CompletedObjectives.Contains(o.Id));
 
     public static void Step(GameState state, List<SimEvent> events)
     {
+        if (!MissionsOpen(state))
+        {
+            // In any order: nobody has to wait for a step to do the next one.
+            foreach (var step in Pending(state, ObjectiveTrack.Tutorial).Where(o => Progress(state, o) >= o.Target).ToList())
+            {
+                state.CompletedObjectives.Add(step.Id);
+                if (state.Tutorial) events.Add(new SimEvent(SimEventType.TutorialStepDone, Text: step.Id));
+            }
+            if (!MissionsOpen(state)) return;
+            state.Tutorial = false;
+            events.Add(new SimEvent(SimEventType.MissionsOpened));
+            return;
+        }
+
         foreach (var objective in Active(state).ToList())
         {
             if (Progress(state, objective) < objective.Target) continue;
@@ -25,8 +55,9 @@ public static class ObjectiveSystem
 
     public static double Progress(GameState state, ObjectiveDef o) => o.Condition switch
     {
-        ObjectiveCondition.MeasuredCells => state.Grid.MeasuredCount,
-        ObjectiveCondition.CleanedCells => state.Stats.CleanedCells,
+        ObjectiveCondition.SiteMeasured => SitePercent(state, cell => state.Grid.Measured[cell]),
+        ObjectiveCondition.SiteCleaned => SitePercent(state, cell => state.Grid.Reclaimed[cell] && !state.Grid.Debris[cell]),
+        ObjectiveCondition.PowerSourceBuilt => state.Buildings.Count(b => b.Completed && b.Def.Produces.ContainsKey(ResourceType.Energy)),
         ObjectiveCondition.BuildingBuilt => state.Buildings.Count(b => b.Def.Id == o.Subject && b.Completed),
         ObjectiveCondition.BuildingWorking => state.Buildings.Count(b => b.Def.Id == o.Subject && b.Efficiency > 0),
         ObjectiveCondition.Population => state.Colonists.Count,
@@ -42,4 +73,19 @@ public static class ObjectiveSystem
         ObjectiveCondition.ResourceProduced => state.Stats.Produced.GetValueOrDefault(Enum.Parse<ResourceType>(o.Subject!, ignoreCase: true)),
         _ => throw new ArgumentOutOfRangeException(nameof(o)),
     };
+
+    /// <summary>Share, from 0 to 100, of the place chosen for the first buildings.</summary>
+    private static double SitePercent(GameState state, Func<int, bool> done)
+    {
+        var (site, grid) = (state.Sector.Site, state.Grid);
+        var (total, ready) = (0, 0);
+        for (var y = state.Sector.StartY + site.Dy; y < state.Sector.StartY + site.Dy + site.Height; y++)
+            for (var x = state.Sector.StartX + site.Dx; x < state.Sector.StartX + site.Dx + site.Width; x++)
+            {
+                if (!grid.Contains(x, y) || grid.Rock[grid.Index(x, y)]) continue;
+                total++;
+                if (done(grid.Index(x, y))) ready++;
+            }
+        return total == 0 ? 100 : 100.0 * ready / total;
+    }
 }

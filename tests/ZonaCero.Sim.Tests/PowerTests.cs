@@ -142,7 +142,7 @@ public class PowerTests
         var panel = sim.Finished("solar_panel", 13, 0);
         Assert.Single(sim.State.Cables);
         Assert.True(panel.Connected);
-        Assert.InRange(scrap - sim.State.Economy.Stock(ResourceType.Scrap), 42, 46); // 40 of the panel and the cable.
+        Assert.InRange(scrap - sim.State.Economy.Stock(ResourceType.Scrap) - def.Cost[ResourceType.Scrap], 2, 6); // The cable.
 
         // Next to the base there is no need for one.
         sim.Finished("solar_panel", -5, -1);

@@ -9,7 +9,8 @@ public static class InputActions
         CameraRight = "camera_right", RotateLeft = "camera_rotate_left", RotateRight = "camera_rotate_right",
         ToolMeasure = "tool_measure", ToolClean = "tool_clean", ToolBuild = "tool_build",
         ToolDemolish = "tool_demolish", ToolCable = "tool_cable", Furnish = "furnish", Turn = "turn_piece", Objectives = "objectives", HeatMap = "heat_map", Roofs = "toggle_roofs", Colony = "colony", Pause = "pause_simulation",
-        Speed1 = "speed_1", Speed2 = "speed_2", Speed4 = "speed_4", Save = "save_game", Fullscreen = "fullscreen",
+        Slower = "speed_slower", Faster = "speed_faster",
+        AlarmNone = "alarm_none", AlarmYellow = "alarm_yellow", AlarmOrange = "alarm_orange", AlarmRed = "alarm_red", Save = "save_game", Fullscreen = "fullscreen",
         Cancel = "cancel";
 
     private static readonly Dictionary<string, Key[]> Defaults = new()
@@ -32,9 +33,13 @@ public static class InputActions
         [Roofs] = [Key.Tab],
         [Colony] = [Key.C],
         [Pause] = [Key.Space],
-        [Speed1] = [Key.Key1],
-        [Speed2] = [Key.Key2],
-        [Speed4] = [Key.Key3],
+        [Slower] = [Key.Comma, Key.KpSubtract],
+        [Faster] = [Key.Period, Key.KpAdd],
+        // The four together, for a hurry.
+        [AlarmNone] = [Key.Key1],
+        [AlarmYellow] = [Key.Key2],
+        [AlarmOrange] = [Key.Key3],
+        [AlarmRed] = [Key.Key4],
         [Save] = [Key.F5],
         [Fullscreen] = [Key.F11],
         [Cancel] = [Key.Escape],

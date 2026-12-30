@@ -15,6 +15,7 @@
       "debrisChance": 0.05,
       "treeChance": 0.08,
       "initialMeasuredRadius": 10,
+      "site": { "dx": -4, "dy": -8, "width": 18, "height": 18 },
       "startBuildings": [
         { "id": "supply_crate", "dx": 0, "dy": 7 }
       ],

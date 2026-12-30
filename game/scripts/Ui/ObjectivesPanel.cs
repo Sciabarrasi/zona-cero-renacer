@@ -5,12 +5,12 @@ using ZonaCero.Sim.Config;
 namespace ZonaCero.Game.Ui;
 
 /// <summary>
-/// A button with the current objective and its progress. Pressed, it opens the short, medium and long-term ones. Below,
-/// the current problems as small notices that explain themselves when hovered.
+/// During the tutorial, the card of the current step. When the base stands, a button with the current mission that opens the
+/// rest of them; before that, without the tutorial, nothing. Below, the current problems as small notices that explain themselves when hovered.
 /// </summary>
 public sealed partial class ObjectivesPanel : VBoxContainer
 {
-    private const float ButtonWidth = 232, PanelWidth = 260;
+    private const float ButtonWidth = 232, PanelWidth = 280;
 
     private static readonly Dictionary<AlertType, string> AlertIcons = new()
     {
@@ -24,11 +24,13 @@ public sealed partial class ObjectivesPanel : VBoxContainer
 
     private sealed record Entry(VBoxContainer Box, Label Title, Label Hint, ProgressBar Bar, Label Reward);
 
-    private readonly Dictionary<ObjectiveTrack, Entry> _entries = [];
+    /// <summary>For each track, as many as can be active at the same time.</summary>
+    private readonly Dictionary<ObjectiveTrack, (Control Box, List<Entry> Entries)> _tracks = [];
     private readonly List<(PanelContainer Panel, TextureRect Icon, Label Text)> _alerts = [];
     private GameSession _session = null!;
     private Button _button = null!;
-    private Label _title = null!, _count = null!, _progress = null!, _done = null!;
+    private Label _heading = null!, _title = null!, _count = null!, _progress = null!, _done = null!;
+    private HBoxContainer _help = null!;
     private ProgressBar _bar = null!;
     private PanelContainer _panel = null!;
     private HFlowContainer _notices = null!;
@@ -58,7 +60,8 @@ public sealed partial class ObjectivesPanel : VBoxContainer
         var texts = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter }.Into(line);
         texts.AddThemeConstantOverride("separation", 0);
         var head = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }.Into(texts);
-        Make.Label(Text.T("OBJECTIVES"), 11, ThemeFactory.Accent).Into(head).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _heading = Make.Label(size: 11, color: ThemeFactory.Accent).Into(head);
+        _heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _count = Make.Label(size: 11, color: ThemeFactory.Muted).Into(head);
         var now = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }.Into(texts);
         _title = Make.Label(size: 12).Into(now);
@@ -70,24 +73,34 @@ public sealed partial class ObjectivesPanel : VBoxContainer
 
         _panel = Make.Panel(PanelWidth).Into(this);
         _panel.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        _panel.Visible = false;
+        // The tutorial starts explaining itself.
+        _panel.Visible = session.Sim.State.Tutorial;
+        _button.SetPressedNoSignal(_panel.Visible);
         _panel.AddThemeStyleboxOverride("panel", ThemeFactory.Box(ThemeFactory.Panel, 8, ThemeFactory.Line, 1, 10, 8));
         var list = new VBoxContainer().Into(_panel);
         foreach (var track in Enum.GetValues<ObjectiveTrack>())
         {
-            var main = track == ObjectiveTrack.Short;
-            var box = new VBoxContainer().Into(list);
-            box.AddThemeConstantOverride("separation", 1);
-            Make.Label(Text.T("TRACK_" + track), 11, ThemeFactory.Accent).Into(box);
-            var title = Make.Label(size: main ? 14 : 13, wrap: true).Into(box);
-            var hint = Make.Label(size: 12, color: ThemeFactory.Muted, wrap: true).Into(box);
-            // Without a width, a text that wraps asks for a very tall panel until the first layout.
-            title.CustomMinimumSize = hint.CustomMinimumSize = new Vector2(PanelWidth - 22, 0);
-            hint.Visible = main;
-            var bar = new ProgressBar { Step = 0, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 5), MouseFilter = MouseFilterEnum.Ignore }.Into(box);
-            var reward = Make.Label(size: 11, color: ThemeFactory.Warm, wrap: true).Into(box);
-            _entries[track] = new Entry(box, title, hint, bar, reward);
+            var section = new VBoxContainer().Into(list);
+            Make.Label(Text.T("TRACK_" + track), 11, ThemeFactory.Accent).Into(section).Visible = track != ObjectiveTrack.Tutorial;
+            var entries = new List<Entry>();
+            for (var i = 0; i < (track == ObjectiveTrack.Short ? session.Sim.State.Config.Balance.Missions.ShortAtOnce : 1); i++)
+            {
+                var box = new VBoxContainer().Into(section);
+                box.AddThemeConstantOverride("separation", 1);
+                var title = Make.Label(size: track == ObjectiveTrack.Tutorial ? 15 : 13, wrap: true).Into(box);
+                var hint = Make.Label(size: track == ObjectiveTrack.Tutorial ? 13 : 12, color: ThemeFactory.Muted, wrap: true).Into(box);
+                // Without a width, a text that wraps asks for a very tall panel until the first layout.
+                title.CustomMinimumSize = hint.CustomMinimumSize = new Vector2(PanelWidth - 22, 0);
+                var bar = new ProgressBar { Step = 0, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 5), MouseFilter = MouseFilterEnum.Ignore }.Into(box);
+                var reward = Make.Label(size: 11, color: ThemeFactory.Warm, wrap: true).Into(box);
+                entries.Add(new Entry(box, title, hint, bar, reward));
+            }
+            _tracks[track] = (section, entries);
         }
+        _help = new HBoxContainer().Into(list);
+        Make.Button(Text.T("TUTORIAL_SHOW"), session.ShowStep, "select", Text.T("TUTORIAL_SHOW_HINT")).Into(_help).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        Make.Button(Text.T("TUTORIAL_SKIP"), session.SkipTutorial, tooltip: Text.T("TUTORIAL_SKIP_HINT")).Into(_help);
+        foreach (var button in _help.GetChildren().OfType<Button>()) button.AddThemeFontSizeOverride("font_size", 13);
         _done = Make.Label(Text.T("OBJECTIVES_ALL_DONE"), 13, ThemeFactory.Accent, wrap: true).Into(list);
 
         _notices = new HFlowContainer { MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(PanelWidth, 0) }.Into(this);
@@ -98,10 +111,16 @@ public sealed partial class ObjectivesPanel : VBoxContainer
     public void Refresh()
     {
         var state = _session.Sim.State;
-        var active = ObjectiveSystem.Active(state).ToDictionary(o => o.Track);
-        _count.Text = $"{state.CompletedObjectives.Count}/{state.Config.Objectives.Count}";
+        var active = ObjectiveSystem.Active(state).ToList();
+        // Without the tutorial there is nothing to ask for until the base stands.
+        _button.Visible = state.Tutorial || ObjectiveSystem.MissionsOpen(state);
+        if (!_button.Visible) Hide();
+        var all = (state.Tutorial ? ObjectiveSystem.Steps(state) : ObjectiveSystem.Missions(state)).ToList();
+        _heading.Text = Text.T(state.Tutorial ? "TRACK_Tutorial" : "OBJECTIVES");
+        _count.Text = $"{all.Count(o => state.CompletedObjectives.Contains(o.Id))}/{all.Count}";
+        _help.Visible = state.Tutorial;
         // What there is to do now or, when nothing urgent is left, the next thing.
-        var current = active.Values.OrderBy(o => o.Track).FirstOrDefault();
+        var current = active.FirstOrDefault();
         _title.Text = Text.T(current is null ? "OBJECTIVES_DONE_SHORT" : "OBJECTIVE_" + current.Id);
         _progress.Text = current is { Target: > 1 } ? Steps(current) : "";
         _bar.MaxValue = current?.Target ?? 1;
@@ -110,24 +129,38 @@ public sealed partial class ObjectivesPanel : VBoxContainer
         if (Open)
         {
             _done.Visible = active.Count == 0;
-            foreach (var (track, entry) in _entries)
+            foreach (var (track, (section, entries)) in _tracks)
             {
-                entry.Box.Visible = active.TryGetValue(track, out var objective);
-                if (objective is null) continue;
-                entry.Title.Text = Name(objective);
-                entry.Hint.Text = Text.T("OBJECTIVE_" + objective.Id + "_HINT");
-                entry.Bar.MaxValue = objective.Target;
-                entry.Bar.Value = Progress(objective);
-                entry.Bar.Visible = objective.Target > 1;
-                entry.Reward.Visible = objective.Reward.Count > 0;
-                entry.Reward.Text = Text.T("REWARD", ToolController.CostText(objective.Reward));
+                var objectives = active.Where(o => o.Track == track).ToList();
+                section.Visible = objectives.Count > 0;
+                for (var i = 0; i < entries.Count; i++) Show(entries[i], i < objectives.Count ? objectives[i] : null);
             }
             _panel.ResetSize();
         }
         RefreshAlerts();
 
+        void Hide()
+        {
+            _panel.Visible = false;
+            _button.SetPressedNoSignal(false);
+        }
+        void Show(Entry entry, ObjectiveDef? objective)
+        {
+            entry.Box.Visible = objective is not null;
+            if (objective is null) return;
+            entry.Title.Text = Name(objective);
+            entry.Hint.Text = Text.T("OBJECTIVE_" + objective.Id + "_HINT");
+            entry.Bar.MaxValue = objective.Target;
+            entry.Bar.Value = Progress(objective);
+            entry.Bar.Visible = objective.Target > 1;
+            entry.Reward.Visible = objective.Reward.Count > 0;
+            entry.Reward.Text = Text.T("REWARD", ToolController.CostText(objective.Reward));
+        }
+
         double Progress(ObjectiveDef o) => Math.Min(ObjectiveSystem.Progress(state, o), o.Target);
-        string Steps(ObjectiveDef o) => $"{Text.Whole(Progress(o))}/{Text.Whole(o.Target)}";
+        // Of the building site, how much of what is needed.
+        string Steps(ObjectiveDef o) => o.Condition is ObjectiveCondition.SiteMeasured or ObjectiveCondition.SiteCleaned
+            ? $"{Text.Whole(Math.Floor(100 * Progress(o) / o.Target))} %" : $"{Text.Whole(Progress(o))}/{Text.Whole(o.Target)}";
         string Name(ObjectiveDef o) => o.Target > 1
             ? $"{Text.T("OBJECTIVE_" + o.Id)} ({Steps(o)})" : Text.T("OBJECTIVE_" + o.Id);
     }

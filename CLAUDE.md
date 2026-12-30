@@ -27,6 +27,7 @@ Herramientas del juego, tras `--` (no tocan las partidas): `--smoke` juega, guar
 - Números de balance: siempre en `game/data/*.json`. Textos visibles: siempre claves en `game/locale/es.po`.
 - Código, nombres y commits en inglés; documentación en español. `Nullable` activado.
 - Campo nuevo en el estado = añadirlo a `SaveData`. Si cambia el formato, subir `CurrentFormat` y añadir la conversión.
+- Nada puede depender de las recompensas de las misiones: `PlaythroughTests` juega sin ninguna.
 - Las capturas y pruebas empiezan con la cinemática: llamar a `session.Intro!.Skip()` antes de avanzar la simulación.
 - Edificio nuevo = entrada en `buildings.json`, textos `BUILDING_<ID>` y `BUILDING_<ID>_DESC`, y forma en `BuildingMeshes` (cuerpo y tapa que oculta Tab). Los tests avisan si faltan textos.
 - Mueble o máquina nueva = entrada en `furniture.json`, textos `FURNITURE_<id>` y `FURNITURE_<id>_DESC`, forma y sitios para personas en `FurnitureMeshes`, e icono en `InteriorPanel`.

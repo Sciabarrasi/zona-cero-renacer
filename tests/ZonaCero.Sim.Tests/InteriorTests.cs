@@ -29,14 +29,15 @@ public class InteriorTests
         var room = sim.Finished("housing", 3, 1);
         Assert.Equal(6, room.Beds);
         var scrap = sim.State.Economy.Stock(ResourceType.Scrap);
+        var half = TestGame.Config.FurnitureOf("bunk").Cost[ResourceType.Scrap] / 2;
         var piece = sim.Furnished(room, "bunk");
         Assert.Equal(8, room.Beds);
         Assert.True(sim.MoveFurniture(room.Id, piece.Id, 6, 6, 0).Ok);
         sim.RemoveFurniture(room.Id, piece.Id);
         Assert.Equal(6, room.Beds);
-        Assert.Equal(scrap - 6, sim.State.Economy.Stock(ResourceType.Scrap));
+        Assert.Equal(scrap - half, sim.State.Economy.Stock(ResourceType.Scrap));
         sim.RemoveFurniture(room.Id, 0); // It came with the building.
-        Assert.Equal(scrap - 6, sim.State.Economy.Stock(ResourceType.Scrap));
+        Assert.Equal(scrap - half, sim.State.Economy.Stock(ResourceType.Scrap));
         Assert.Equal(4, room.Beds);
     }
 
@@ -45,7 +46,7 @@ public class InteriorTests
     {
         var sim = TestGame.Clean();
         var def = TestGame.Config.Building("canteen");
-        Assert.Equal(Math.Ceiling(40 * 49 / 25.0), sim.CostOf(def, 2)[ResourceType.Scrap]);
+        Assert.Equal(Math.Ceiling(def.Cost[ResourceType.Scrap] * 49 / 25.0), sim.CostOf(def, 2)[ResourceType.Scrap]);
         Assert.True(sim.Place(def, sim.State.Sector.StartX + 3, sim.State.Sector.StartY + 1, 2).Ok);
         var canteen = sim.State.Buildings[^1];
         Assert.Equal((7, 7, 12), (canteen.Width, canteen.Height, Interior.Width(canteen)));

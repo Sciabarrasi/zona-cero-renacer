@@ -16,6 +16,8 @@ public sealed class ColonistSystem
     /// <summary>Distance that a team mate already at work is worth: dosimetrists prefer to go together.</summary>
     private const double CompanyWeight = 10;
     private const double CrowdPenalty = 6;
+    /// <summary>Hungry enough to leave the shelter for a meal.</summary>
+    private const double StarvingBelow = 0.15;
 
     /// <summary>What each speciality does, the most important first. Technicians follow the priorities of the player.</summary>
     private static readonly Dictionary<Role, JobType[]> Jobs = new()
@@ -95,6 +97,12 @@ public sealed class ColonistSystem
             return;
         }
         if (c.Job == JobType.Rest) c.Job = JobType.None;
+        if (state.Alarm != AlarmLevel.None)
+        {
+            ObeyAlarm(state, c);
+            return;
+        }
+        if (c.Job == JobType.Shelter) c.Job = JobType.None;
         if (!IsJobStillValid(state, c)) Assign(state, c, JobType.None, -1);
 
         // Whoever is carrying something or attending someone finishes first.
@@ -125,6 +133,34 @@ public sealed class ColonistSystem
                 }
 
         if (!hasWork && c.Arrived) Wander(state, c);
+    }
+
+    /// <summary>Everybody to a roof, except whoever is useful under one. What they had in hand waits.</summary>
+    private void ObeyAlarm(GameState state, Colonist c)
+    {
+        var working = IsJobStillValid(state, c);
+        if (c.Job == JobType.Eat && working) return;
+        // An alarm can be long: nobody starves because of it.
+        if (c.Nutrition < StarvingBelow && state.Economy.Stock(ResourceType.Food) >= 1 && FindSeat(state, c) is { } seat)
+        {
+            Assign(state, c, JobType.Eat, seat);
+            return;
+        }
+        if (c.Role == Role.Guard && state.Alarm == AlarmLevel.Orange)
+        {
+            if (c.Job == JobType.Operate && working) return;
+            if (FindTarget(state, c, JobType.Operate) is var post and >= 0)
+            {
+                Assign(state, c, JobType.Operate, post);
+                return;
+            }
+        }
+        if (state.Alarm != AlarmLevel.Red && working && c is { Arrived: true, Job: JobType.Operate or JobType.Treat } && HealthSystem.IsIndoors(state, CellOf(state, c))) return;
+        if (c.Job == JobType.Shelter && (c.Target == Camp || state.BuildingById(c.Target) is { } b && IsRoom(b))) return;
+        var here = state.BuildingAt(CellOf(state, c));
+        // Where they already are or the closest one, without all of them crowding into the same airlock.
+        var place = Closest(state, c, IsRoom, r => r == here ? -100 : 4 * Math.Max(0, Assigned(state, c, JobType.Shelter, r.Id) - r.Width * r.Height / 3));
+        Assign(state, c, JobType.Shelter, place >= 0 ? place : Camp);
     }
 
     private static int PriorityOf(GameState state, Colonist c, JobType job) => c.Role != Role.Technician
@@ -296,9 +332,11 @@ public sealed class ColonistSystem
         var destination = job switch
         {
             JobType.Clean or JobType.Wander => target,
-            JobType.Rest or JobType.Eat when target == Camp => CampSpot(state, c),
+            JobType.Rest or JobType.Eat or JobType.Shelter when target == Camp => CampSpot(state, c),
             JobType.Measure when state.SurveyById(target) is { } survey => SurveySystem.StandingCell(state, survey, Assigned(state, c, job, target)),
             JobType.Treat when state.ColonistById(target) is { } patient => CellOf(state, patient),
+            // Spread over the floor.
+            JobType.Shelter when state.BuildingById(target) is { } room => state.Grid.Index(room.X + c.Id % room.Width, room.Y + c.Id / room.Width % room.Height),
             _ when job != JobType.None && state.BuildingById(target) is { } b => state.Grid.Index((int)b.CenterX, (int)b.CenterY),
             _ => -1,
         };
@@ -382,7 +420,8 @@ public sealed class ColonistSystem
     {
         var config = state.Config.Balance.Colonists;
         var onCorridor = state.BuildingAt(CellOf(state, c)) is { Def.Corridor: true };
-        var left = config.SpeedCellsPerSecond * (onCorridor ? config.CorridorSpeedFactor : 1) * dt;
+        var running = state.Alarm != AlarmLevel.None && !HealthSystem.IsIndoors(state, CellOf(state, c));
+        var left = config.SpeedCellsPerSecond * (onCorridor ? config.CorridorSpeedFactor : 1) * (running ? state.Config.Balance.Alarm.RunFactor : 1) * dt;
         while (left > 0 && !c.Arrived)
         {
             var next = c.Path[c.PathStep];
@@ -415,6 +454,7 @@ public sealed class ColonistSystem
                 if (!site.Completed) break;
                 state.OnBuildingsChanged();
                 events.Add(new SimEvent(SimEventType.BuildingCompleted, Cell: state.Grid.Index(site.X, site.Y), Text: site.Def.Id));
+                if (site.Def.Alarm && !state.Buildings.Any(b => b != site && b is { Completed: true, Def.Alarm: true })) events.Add(new SimEvent(SimEventType.AlarmReady));
                 break;
             case JobType.Repair when state.BuildingById(c.Target) is { } broken && CanBeRepaired(state, broken):
                 broken.RepairProgress += amount / balance.Wear.RepairSeconds;

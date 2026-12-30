@@ -17,7 +17,14 @@ public enum SimEventType
     RaidRepelled,
     RaidStole,
     CrateOpened,
+    TutorialStepDone,
+    MissionsOpened,
     ObjectiveCompleted,
+    /// <summary>The first security centre is ready.</summary>
+    AlarmReady,
+    /// <summary>Text = level.</summary>
+    AlarmGiven,
+    AlarmLifted,
     GameLost,
 }
 

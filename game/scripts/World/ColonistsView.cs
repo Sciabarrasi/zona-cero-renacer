@@ -166,7 +166,7 @@ public sealed partial class ColonistsView : Node3D
             var angle = Mathf.Tau * Space.Hash(c.Id, 7);
             return new Spot(BuildingsView.Center(shelter) + new Vector3(Mathf.Sin(angle) * 2.05f, 0.2f, Mathf.Cos(angle) * 2.05f), angle + Mathf.Pi);
         }
-        if (!c.Arrived || c.Job is JobType.None or JobType.Wander or JobType.Build or JobType.Clean or JobType.Measure or JobType.Repair or JobType.Haul)
+        if (!c.Arrived || c.Job is JobType.None or JobType.Wander or JobType.Build or JobType.Clean or JobType.Measure or JobType.Repair or JobType.Haul or JobType.Shelter)
         {
             w.Spot = null;
             return null;

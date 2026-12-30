@@ -75,9 +75,9 @@ public sealed partial class Main : Node
         _menu.Setup(this, message);
     }
 
-    public void NewGame(int slot, Difficulty difficulty, ulong? seed = null)
+    public void NewGame(int slot, Difficulty difficulty, bool tutorial = false, ulong? seed = null)
     {
-        Start(Simulation.NewGame(Config, seed ?? (ulong)Time.GetTicksUsec() ^ (ulong)DateTime.UtcNow.Ticks, difficulty), slot);
+        Start(Simulation.NewGame(Config, seed ?? (ulong)Time.GetTicksUsec() ^ (ulong)DateTime.UtcNow.Ticks, difficulty, tutorial), slot);
         Session!.Save(manual: false);
     }
 

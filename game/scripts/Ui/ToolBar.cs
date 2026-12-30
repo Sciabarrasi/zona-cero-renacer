@@ -107,6 +107,14 @@ public sealed partial class ToolBar : VBoxContainer
         };
     }
 
+    /// <summary>Opens the menu with a building already chosen.</summary>
+    public void Choose(BuildingDef def)
+    {
+        _section = def.Category;
+        MenuOpen = true;
+        _session.Tools.Use(Tool.Build, def);
+    }
+
     public void Refresh()
     {
         var current = _session.Tools.Current;

@@ -1,6 +1,6 @@
 namespace ZonaCero.Sim.Colony;
 
-public enum JobType { None, Build, Operate, Repair, Clean, Measure, Mine, Haul, Treat, Eat, Rest, Wander }
+public enum JobType { None, Build, Operate, Repair, Clean, Measure, Mine, Haul, Treat, Eat, Rest, Wander, Shelter }
 
 public sealed class Colonist
 {

@@ -8,7 +8,7 @@ public sealed class LowPoly
     private static StandardMaterial3D? _solid, _glass, _lightOn, _lightOff;
 
     private readonly Surface _solidFaces = new(), _glassFaces = new(), _lightFaces = new();
-    private bool _seeThrough;
+    private bool _seeThrough, _closed;
     private Transform3D _transform = Transform3D.Identity;
 
     public static StandardMaterial3D SolidMaterial => _solid ??= new StandardMaterial3D
@@ -42,6 +42,9 @@ public sealed class LowPoly
 
     /// <summary>The following shapes are transparent, or stop being so.</summary>
     public LowPoly Glass(bool on = true) { _seeThrough = on; return this; }
+
+    /// <summary>The following solids have a bottom too. For what flies or hangs: on the ground nobody would see it.</summary>
+    public LowPoly Closed() { _closed = true; return this; }
 
     /// <summary>Hollow round wall made of straight pieces.</summary>
     public LowPoly Ring(float radius, float y, float height, float thickness, int sides, string color, bool light = false)
@@ -179,6 +182,7 @@ public sealed class LowPoly
             Face(inside, color, light, bottom[i], bottom[next], top[next], top[i]);
         }
         if (topScale > 0.01f && !(_seeThrough && topScale < 1)) Face(inside, color, light, top);
+        if (_closed) Face(inside, color, light, bottom);
     }
 
     /// <summary>Flat convex face, turned so that it looks away from <paramref name="inside"/>.</summary>

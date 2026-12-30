@@ -131,7 +131,7 @@ public sealed class SaveTests : IDisposable
     [Fact]
     public void A_game_from_a_newer_version_is_rejected_with_a_clear_reason()
     {
-        var json = Snapshot(TestGame.New()).Replace("\"format\":5", "\"format\":99");
+        var json = Snapshot(TestGame.New()).Replace($"\"format\":{SaveData.CurrentFormat}", "\"format\":99");
         Assert.Contains("newer", Assert.Throws<SaveException>(() => SaveSerializer.Deserialize(json)).Message);
     }
 

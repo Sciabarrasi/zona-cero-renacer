@@ -22,7 +22,7 @@ public class ExpeditionTests
     [Fact]
     public void The_crate_gives_its_contents_once_and_is_then_worth_some_scrap()
     {
-        var sim = Simulation.NewGame(TestGame.Settled, 42, Difficulty.Easy);
+        var sim = Simulation.NewGame(TestGame.Settled, 42, Difficulty.Easy, tutorial: true);
         var economy = sim.State.Economy;
         var crate = sim.State.Buildings.Single(b => b.Def.Crate);
         Assert.Equal("open_crate", ObjectiveSystem.Active(sim.State).First().Id);
@@ -38,12 +38,12 @@ public class ExpeditionTests
     }
 
     [Fact]
-    public void The_crate_is_enough_to_start_and_little_more()
+    public void The_crate_pays_for_everything_essential_and_little_more()
     {
         var crate = TestGame.Config.Balance.Start.Crate;
-        double Cost(ResourceType type) => new[] { "solar_panel", "well", "greenhouse", "housing" }.Sum(id => TestGame.Config.Building(id).Cost.GetValueOrDefault(type));
+        double Cost(ResourceType type) => new[] { "solar_panel", "well", "greenhouse", "housing", "workshop", "landing_pad" }.Sum(id => TestGame.Config.Building(id).Cost.GetValueOrDefault(type));
         foreach (var type in new[] { ResourceType.Scrap, ResourceType.Zirconium })
-            Assert.InRange(crate[type], Cost(type), Cost(type) * 1.6);
+            Assert.InRange(crate[type], Cost(type), Cost(type) * 2.5);
         Assert.All(crate, c => Assert.True(c.Value <= TestGame.Config.Building("supply_crate").StorageOf(c.Key)));
     }
 
