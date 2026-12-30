@@ -1,0 +1,20 @@
+{
+  "supplies": {
+    "flightSeconds": 45,
+    "cooldownSeconds": 150,
+    "cratesPerFlight": 3,
+    "sizes": [
+      { "id": "small", "contents": 1, "price": 1 },
+      { "id": "medium", "contents": 4, "price": 3 },
+      { "id": "large", "contents": 12, "price": 8 }
+    ],
+    "crates": [
+      { "id": "food", "price": 3, "contents": { "food": 40, "meat": 10 } },
+      { "id": "water", "price": 2, "contents": { "water": 60 } },
+      { "id": "medical", "price": 4, "contents": { "medicine": 6, "herbs": 6 } },
+      { "id": "spares", "price": 4, "contents": { "spares": 6 } },
+      { "id": "materials", "price": 5, "contents": { "scrap": 60, "zirconium": 40, "mycelium": 15 } },
+      { "id": "security", "price": 4, "contents": { "weapons": 3 } }
+    ]
+  }
+}

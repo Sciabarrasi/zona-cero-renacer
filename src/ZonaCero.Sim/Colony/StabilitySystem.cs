@@ -49,8 +49,11 @@ public static class StabilitySystem
         var comfort = 0.0;
         foreach (var b in state.Buildings)
             if (b is { Completed: true, Connected: true })
+            {
+                comfort += b.Def.Comfort * b.Efficiency;
                 foreach (var f in b.Furniture)
                     if (f.Def.Comfort > 0) comfort += f.Def.Comfort * (b.Stations.FirstOrDefault(s => s.Item == f)?.Efficiency ?? 1);
+            }
         return comfort;
     }
 

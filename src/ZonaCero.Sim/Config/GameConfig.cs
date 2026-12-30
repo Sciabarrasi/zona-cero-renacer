@@ -12,6 +12,8 @@ public sealed class GameConfig
         IReadOnlyList<FurnitureDef> furniture,
         IReadOnlyList<SectorDef> sectors,
         IReadOnlyList<ObjectiveDef> objectives,
+        IReadOnlyList<MilestoneDef> milestones,
+        SuppliesConfig supplies,
         IReadOnlyList<string> colonistNames)
     {
         Balance = balance;
@@ -19,6 +21,8 @@ public sealed class GameConfig
         Furniture = furniture;
         Sectors = sectors;
         Objectives = objectives;
+        Milestones = milestones;
+        Supplies = supplies;
         ColonistNames = colonistNames;
         _buildingsById = buildings.ToDictionary(b => b.Id);
         _furnitureById = furniture.ToDictionary(f => f.Id);
@@ -29,6 +33,8 @@ public sealed class GameConfig
     public IReadOnlyList<FurnitureDef> Furniture { get; }
     public IReadOnlyList<SectorDef> Sectors { get; }
     public IReadOnlyList<ObjectiveDef> Objectives { get; }
+    public IReadOnlyList<MilestoneDef> Milestones { get; }
+    public SuppliesConfig Supplies { get; }
     public IReadOnlyList<string> ColonistNames { get; }
 
     public BuildingDef Building(string id) => _buildingsById[id];
@@ -402,6 +408,10 @@ public sealed record BuildingDef
     /// <summary>What it already has inside when it is finished.</summary>
     public List<StarterDef> Starter { get; init; } = [];
     public bool Buildable { get; init; } = true;
+    /// <summary>Points of the State that its blueprint costs. 0 = everybody knows how to build it.</summary>
+    public int Blueprint { get; init; }
+    /// <summary>Building that this one takes further. If it has a blueprint too, that one comes first.</summary>
+    public string? Improves { get; init; }
     public bool Demolishable { get; init; } = true;
     public Dictionary<ResourceType, double> Cost { get; init; } = [];
     public double CostGrowth { get; init; } = 1;
@@ -429,6 +439,8 @@ public sealed record BuildingDef
     public double RefillSpeed { get; init; } = 1;
     public int Beds { get; init; }
     public int Seats { get; init; }
+    /// <summary>People who live better thanks to it.</summary>
+    public double Comfort { get; init; }
     /// <summary>Food needed per meal, compared with eating a cold ration.</summary>
     public double MealFactor { get; init; } = 1;
     /// <summary>Stretchers for the sick and injured.</summary>
@@ -593,6 +605,49 @@ public enum ObjectiveCondition
     ResourceProduced,
     /// <summary>Subject = piece of furniture.</summary>
     Furnished,
+    Day,
+    RaidsRepelled,
+    /// <summary>Whatever the player has built, except what is placed by dragging.</summary>
+    Buildings,
+    /// <summary>Different buildings with a blueprint.</summary>
+    AdvancedBuilt,
+}
+
+/// <summary>Something that the State recognises with its points.</summary>
+public sealed record MilestoneDef
+{
+    public required string Id { get; init; }
+    /// <summary>Part of the game that it belongs to, from 1 to 5.</summary>
+    public required int Stage { get; init; }
+    public required ObjectiveCondition Condition { get; init; }
+    public string? Subject { get; init; }
+    public required double Target { get; init; }
+    public required int Points { get; init; }
+}
+
+public sealed record SuppliesConfig
+{
+    public required double FlightSeconds { get; init; }
+    public required double CooldownSeconds { get; init; }
+    public required int CratesPerFlight { get; init; }
+    /// <summary>Every crate of a flight has the same size.</summary>
+    public required List<SupplySizeDef> Sizes { get; init; }
+    public required List<SupplyCrateDef> Crates { get; init; }
+}
+
+/// <summary>How many times the contents and the price of a small crate.</summary>
+public sealed record SupplySizeDef
+{
+    public required string Id { get; init; }
+    public required double Contents { get; init; }
+    public required int Price { get; init; }
+}
+
+public sealed record SupplyCrateDef
+{
+    public required string Id { get; init; }
+    public required int Price { get; init; }
+    public required Dictionary<ResourceType, double> Contents { get; init; }
 }
 
 public sealed record ObjectiveDef

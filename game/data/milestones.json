@@ -1,0 +1,45 @@
+{
+  "milestones": [
+    { "id": "pad_ready", "stage": 1, "condition": "buildingBuilt", "subject": "landing_pad", "target": 1, "points": 5 },
+    { "id": "first_arrivals", "stage": 1, "condition": "arrivals", "target": 1, "points": 5 },
+    { "id": "clean_5", "stage": 1, "condition": "reclaimedPercent", "target": 5, "points": 6 },
+    { "id": "ore_100", "stage": 1, "condition": "oreDelivered", "target": 100, "points": 6 },
+    { "id": "people_15", "stage": 1, "condition": "population", "target": 15, "points": 8 },
+    { "id": "stable_95", "stage": 1, "condition": "stability", "target": 95, "points": 8 },
+    { "id": "hotspot_1", "stage": 1, "condition": "hotspotsRemoved", "target": 1, "points": 10 },
+
+    { "id": "spares_40", "stage": 2, "condition": "resourceProduced", "subject": "spares", "target": 40, "points": 12 },
+    { "id": "water_1000", "stage": 2, "condition": "resourceProduced", "subject": "water", "target": 1000, "points": 12 },
+    { "id": "clean_20", "stage": 2, "condition": "reclaimedPercent", "target": 20, "points": 15 },
+    { "id": "people_30", "stage": 2, "condition": "population", "target": 30, "points": 15 },
+    { "id": "raid_1", "stage": 2, "condition": "raidsRepelled", "target": 1, "points": 15 },
+    { "id": "mines_4", "stage": 2, "condition": "minesFound", "target": 4, "points": 15 },
+
+    { "id": "day_8", "stage": 3, "condition": "day", "target": 8, "points": 25 },
+    { "id": "food_1500", "stage": 3, "condition": "resourceProduced", "subject": "food", "target": 1500, "points": 25 },
+    { "id": "buildings_80", "stage": 3, "condition": "buildings", "target": 80, "points": 30 },
+    { "id": "raids_4", "stage": 3, "condition": "raidsRepelled", "target": 4, "points": 30 },
+    { "id": "hotspots_4", "stage": 3, "condition": "hotspotsRemoved", "target": 4, "points": 35 },
+    { "id": "clean_50", "stage": 3, "condition": "reclaimedPercent", "target": 50, "points": 40 },
+    { "id": "people_60", "stage": 3, "condition": "population", "target": 60, "points": 40 },
+
+    { "id": "zirconium_1000", "stage": 4, "condition": "resourceProduced", "subject": "zirconium", "target": 1000, "points": 60 },
+    { "id": "day_15", "stage": 4, "condition": "day", "target": 15, "points": 60 },
+    { "id": "advanced_1", "stage": 4, "condition": "advancedBuilt", "target": 1, "points": 60 },
+    { "id": "raids_10", "stage": 4, "condition": "raidsRepelled", "target": 10, "points": 70 },
+    { "id": "hotspots_8", "stage": 4, "condition": "hotspotsRemoved", "target": 8, "points": 80 },
+    { "id": "clean_80", "stage": 4, "condition": "reclaimedPercent", "target": 80, "points": 80 },
+    { "id": "people_100", "stage": 4, "condition": "population", "target": 100, "points": 90 },
+
+    { "id": "food_20000", "stage": 5, "condition": "resourceProduced", "subject": "food", "target": 20000, "points": 150 },
+    { "id": "raids_25", "stage": 5, "condition": "raidsRepelled", "target": 25, "points": 180 },
+    { "id": "people_150", "stage": 5, "condition": "population", "target": 150, "points": 180 },
+    { "id": "clean_100", "stage": 5, "condition": "reclaimedPercent", "target": 99.5, "points": 150 },
+    { "id": "day_30", "stage": 5, "condition": "day", "target": 30, "points": 200 },
+    { "id": "advanced_5", "stage": 5, "condition": "advancedBuilt", "target": 5, "points": 160 },
+    { "id": "home_tower", "stage": 5, "condition": "buildingBuilt", "subject": "home_tower", "target": 1, "points": 250 },
+    { "id": "people_200", "stage": 5, "condition": "population", "target": 200, "points": 300 },
+    { "id": "ore_6000", "stage": 5, "condition": "oreDelivered", "target": 6000, "points": 180 },
+    { "id": "day_45", "stage": 5, "condition": "day", "target": 45, "points": 250 }
+  ]
+}

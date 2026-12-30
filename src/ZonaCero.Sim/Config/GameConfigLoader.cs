@@ -7,7 +7,7 @@ namespace ZonaCero.Sim.Config;
 public static class GameConfigLoader
 {
     public static readonly IReadOnlyList<string> FileNames =
-        ["balance.json", "buildings.json", "furniture.json", "sectors.json", "objectives.json", "names.json"];
+        ["balance.json", "buildings.json", "furniture.json", "sectors.json", "objectives.json", "milestones.json", "supplies.json", "names.json"];
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -24,13 +24,15 @@ public static class GameConfigLoader
         var furniture = Parse<FurnitureFile>(readFile, "furniture.json").Furniture;
         var sectors = Parse<SectorsFile>(readFile, "sectors.json").Sectors;
         var objectives = Parse<ObjectivesFile>(readFile, "objectives.json").Objectives;
+        var milestones = Parse<MilestonesFile>(readFile, "milestones.json").Milestones;
+        var supplies = Parse<SuppliesFile>(readFile, "supplies.json").Supplies;
         var names = Parse<NamesFile>(readFile, "names.json").Names;
 
-        var errors = Validate(balance, buildings, furniture, sectors, objectives, names);
+        var errors = Validate(balance, buildings, furniture, sectors, objectives, milestones, supplies, names);
         if (errors.Count > 0)
             throw new InvalidDataException("Invalid game data:\n" + string.Join('\n', errors));
 
-        return new GameConfig(balance, buildings, furniture, sectors, objectives, names);
+        return new GameConfig(balance, buildings, furniture, sectors, objectives, milestones, supplies, names);
     }
 
     private static T Parse<T>(Func<string, string> readFile, string name)
@@ -48,7 +50,7 @@ public static class GameConfigLoader
 
     internal static List<string> Validate(
         BalanceConfig balance, List<BuildingDef> buildings, List<FurnitureDef> furniture, List<SectorDef> sectors,
-        List<ObjectiveDef> objectives, List<string> names)
+        List<ObjectiveDef> objectives, List<MilestoneDef> milestones, SuppliesConfig supplies, List<string> names)
     {
         var errors = new List<string>();
         void Check(bool ok, string message) { if (!ok) errors.Add(message); }
@@ -79,6 +81,12 @@ public static class GameConfigLoader
             Check(b.CostGrowth is 1 or (>= 1.10 and <= 1.18),
                 $"buildings: '{b.Id}' cost growth must be 1 (infrastructure) or between 1.10 and 1.18");
             Check(!b.Buildable || b.BuildSeconds > 0, $"buildings: '{b.Id}' has no build time");
+        }
+
+        foreach (var b in buildings)
+        {
+            Check(b.Blueprint >= 0 && (b.Blueprint == 0 || b.Buildable), $"buildings: '{b.Id}' has a blueprint that is of no use");
+            Check(b.Improves is null || ids.Contains(b.Improves) && b.Improves != b.Id && b.Blueprint > 0, $"buildings: '{b.Id}' improves nothing known, or has no blueprint");
         }
 
         var pieces = new Dictionary<string, FurnitureDef>();
@@ -113,22 +121,39 @@ public static class GameConfigLoader
         foreach (var o in objectives)
         {
             Check(objectiveIds.Add(o.Id), $"objectives: duplicated id '{o.Id}'");
-            Check(o.Target > 0, $"objectives: '{o.Id}' has no target");
-            var needsBuilding = o.Condition is ObjectiveCondition.BuildingBuilt or ObjectiveCondition.BuildingWorking;
-            Check(!needsBuilding || (o.Subject is not null && ids.Contains(o.Subject)),
-                $"objectives: '{o.Id}' needs a known building as subject");
-            Check(o.Condition != ObjectiveCondition.Furnished || (o.Subject is not null && pieces.ContainsKey(o.Subject)),
-                $"objectives: '{o.Id}' needs a known piece of furniture as subject");
-            Check(o.Condition != ObjectiveCondition.ResourceProduced || Enum.TryParse<ResourceType>(o.Subject, true, out _),
-                $"objectives: '{o.Id}' needs a known resource as subject");
+            CheckGoal("objectives", o.Id, o.Condition, o.Subject, o.Target);
         }
+        var milestoneIds = new HashSet<string>();
+        foreach (var m in milestones)
+        {
+            Check(milestoneIds.Add(m.Id), $"milestones: duplicated id '{m.Id}'");
+            Check(m.Points > 0 && m.Stage is >= 1 and <= 5, $"milestones: '{m.Id}' needs points and a stage from 1 to 5");
+            CheckGoal("milestones", m.Id, m.Condition, m.Subject, m.Target);
+        }
+        Check(supplies.CratesPerFlight > 0 && supplies.Sizes.Count > 0 && supplies.Sizes.All(s => s is { Contents: > 0, Price: > 0 }), "supplies: a flight needs crates and sizes");
+        Check(supplies.Crates.Count > 0 && supplies.Crates.All(c => c.Price > 0 && c.Contents.Count > 0) && supplies.Crates.DistinctBy(c => c.Id).Count() == supplies.Crates.Count,
+            "supplies: every crate needs its own id, a price and contents");
 
         return errors;
+
+        void CheckGoal(string file, string id, ObjectiveCondition condition, string? subject, double target)
+        {
+            Check(target > 0, $"{file}: '{id}' has no target");
+            var needsBuilding = condition is ObjectiveCondition.BuildingBuilt or ObjectiveCondition.BuildingWorking;
+            Check(!needsBuilding || (subject is not null && ids.Contains(subject)),
+                $"{file}: '{id}' needs a known building as subject");
+            Check(condition != ObjectiveCondition.Furnished || (subject is not null && pieces.ContainsKey(subject)),
+                $"{file}: '{id}' needs a known piece of furniture as subject");
+            Check(condition != ObjectiveCondition.ResourceProduced || Enum.TryParse<ResourceType>(subject, true, out _),
+                $"{file}: '{id}' needs a known resource as subject");
+        }
     }
 
     private sealed record BuildingsFile { public required List<BuildingDef> Buildings { get; init; } }
     private sealed record FurnitureFile { public required List<FurnitureDef> Furniture { get; init; } }
     private sealed record SectorsFile { public required List<SectorDef> Sectors { get; init; } }
     private sealed record ObjectivesFile { public required List<ObjectiveDef> Objectives { get; init; } }
+    private sealed record MilestonesFile { public required List<MilestoneDef> Milestones { get; init; } }
+    private sealed record SuppliesFile { public required SuppliesConfig Supplies { get; init; } }
     private sealed record NamesFile { public required List<string> Names { get; init; } }
 }

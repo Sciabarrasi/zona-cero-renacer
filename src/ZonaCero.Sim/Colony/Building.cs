@@ -28,7 +28,7 @@ public sealed class Building
 
     /// <summary>Only for landing pads: which helicopters may land.</summary>
     public bool AcceptsPeople { get; set; } = true;
-    public bool AcceptsTrade { get; set; }
+    public bool AcceptsTrade { get; set; } = true;
 
     /// <summary>1 = as new, 0 = broken. Only electrical buildings wear out.</summary>
     public double Condition { get; set; } = 1;

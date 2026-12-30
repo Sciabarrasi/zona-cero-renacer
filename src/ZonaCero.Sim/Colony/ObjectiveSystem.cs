@@ -53,13 +53,16 @@ public static class ObjectiveSystem
         }
     }
 
-    public static double Progress(GameState state, ObjectiveDef o) => o.Condition switch
+    public static double Progress(GameState state, ObjectiveDef o) => Measure(state, o.Condition, o.Subject);
+
+    /// <summary>How far the colony has got in something that can be asked of it.</summary>
+    public static double Measure(GameState state, ObjectiveCondition condition, string? subject) => condition switch
     {
         ObjectiveCondition.SiteMeasured => SitePercent(state, cell => state.Grid.Measured[cell]),
         ObjectiveCondition.SiteCleaned => SitePercent(state, cell => state.Grid.Reclaimed[cell] && !state.Grid.Debris[cell]),
         ObjectiveCondition.PowerSourceBuilt => state.Buildings.Count(b => b.Completed && b.Def.Produces.ContainsKey(ResourceType.Energy)),
-        ObjectiveCondition.BuildingBuilt => state.Buildings.Count(b => b.Def.Id == o.Subject && b.Completed),
-        ObjectiveCondition.BuildingWorking => state.Buildings.Count(b => b.Def.Id == o.Subject && b.Efficiency > 0),
+        ObjectiveCondition.BuildingBuilt => state.Buildings.Count(b => b.Def.Id == subject && b.Completed),
+        ObjectiveCondition.BuildingWorking => state.Buildings.Count(b => b.Def.Id == subject && b.Efficiency > 0),
         ObjectiveCondition.Population => state.Colonists.Count,
         ObjectiveCondition.ReclaimedPercent => state.Grid.ReclaimedPercent,
         ObjectiveCondition.Beds => state.Beds,
@@ -68,10 +71,14 @@ public static class ObjectiveSystem
         ObjectiveCondition.MinesFound => state.MinesFound,
         ObjectiveCondition.OreDelivered => state.Stats.OreDelivered,
         ObjectiveCondition.CrateOpened => state.Buildings.Any(b => b.Def.Crate && !b.Opened) ? 0 : 1,
-        ObjectiveCondition.Furnished => state.Buildings.Where(b => b.Completed).Sum(b => b.Furniture.Count(f => f.Def.Id == o.Subject)),
+        ObjectiveCondition.Furnished => state.Buildings.Where(b => b.Completed).Sum(b => b.Furniture.Count(f => f.Def.Id == subject)),
         ObjectiveCondition.Stability => state.Stability,
-        ObjectiveCondition.ResourceProduced => state.Stats.Produced.GetValueOrDefault(Enum.Parse<ResourceType>(o.Subject!, ignoreCase: true)),
-        _ => throw new ArgumentOutOfRangeException(nameof(o)),
+        ObjectiveCondition.ResourceProduced => state.Stats.Produced.GetValueOrDefault(Enum.Parse<ResourceType>(subject!, ignoreCase: true)),
+        ObjectiveCondition.Day => state.Day,
+        ObjectiveCondition.RaidsRepelled => state.Stats.RaidsRepelled,
+        ObjectiveCondition.Buildings => state.Buildings.Count(b => b is { Completed: true, Def: { Buildable: true, DragPlace: false } }),
+        ObjectiveCondition.AdvancedBuilt => state.Buildings.Where(b => b is { Completed: true, Def.Blueprint: > 0 }).DistinctBy(b => b.Def.Id).Count(),
+        _ => throw new ArgumentOutOfRangeException(nameof(condition)),
     };
 
     /// <summary>Share, from 0 to 100, of the place chosen for the first buildings.</summary>

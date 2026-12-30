@@ -17,8 +17,8 @@ Juego de gestión y construcción de colonias con progresión incremental, para 
 | 1c | Llegada en helicóptero, caja de suministros, seis edificios, enfermedades, radiación, estabilidad, refuerzos y saqueadores | Hecha |
 | 1d | Tres dificultades e inicio desde cero, sin refugio | Hecha |
 | 1e | Día y noche, viento en km/h, turbinas, recolector, cables, interiores editables, pasillos continuos, pantalla más limpia y unidades | Hecha |
-| 1f | Tutorial opcional, misiones que llegan con la base en pie, precios más bajos y alerta general | Hecha, pendiente de tu prueba |
-| 1g | Helicópteros de suministros a cambio de puntos | Solo diseñada (sección 12) |
+| 1f | Tutorial opcional, misiones que llegan con la base en pie, precios más bajos y alerta general | Hecha |
+| 1g | El Estado: hitos, puntos, helicópteros de suministros y recetas de edificios avanzados | Hecha, pendiente de tu prueba |
 | 2 | Incremental: mejoras, investigación, hitos, automatización, progreso cerrado | Sin empezar |
 | 3 | Colonia: moral, relaciones, más eventos (roles, medicina, mantenimiento y lluvia ya están en la 1b) | Sin empezar |
 | 4 | Sectores 2 a 7 y contención del reactor | Sin empezar |
@@ -30,7 +30,7 @@ Juego de gestión y construcción de colonias con progresión incremental, para 
 src/ZonaCero.Sim          Reglas del juego. C# puro, no conoce a Godot.
 tests/ZonaCero.Sim.Tests  Tests xUnit de las reglas.
 game/                     Proyecto de Godot: gráficos, entrada, sonido e interfaz.
-  data/                   Balance, edificios, sectores, objetivos y nombres (JSON).
+  data/                   Balance, edificios, sectores, objetivos, hitos, suministros y nombres (JSON).
   locale/                 Textos (un archivo .po por idioma).
   scripts/Platform/       IPlatformService: la única puerta hacia Steam.
 ```
@@ -39,7 +39,7 @@ game/                     Proyecto de Godot: gráficos, entrada, sonido e interf
 
 1. La simulación avanza en ticks fijos de 0,1 s. x2 y x4 ejecutan más ticks, no ticks más largos, así que el resultado es el mismo.
 2. Es determinista: misma semilla y mismas órdenes en los mismos ticks dan la misma partida, bit a bit. El azar sale de un generador propio (`Rng`) cuyo estado se guarda.
-3. El jugador actúa solo mediante métodos de `Simulation` (`Place`, `OrderSurvey`, `MarkForCleaning`, `LayCable`, `Furnish`, `OpenCrate`, `RequestReinforcements`...). Si algo no se puede, devuelven el motivo (`Refusal`) y la interfaz lo traduce.
+3. El jugador actúa solo mediante métodos de `Simulation` (`Place`, `OrderSurvey`, `MarkForCleaning`, `LayCable`, `Furnish`, `OpenCrate`, `RequestReinforcements`, `RequestSupplies`, `BuyBlueprint`...). Si algo no se puede, devuelven el motivo (`Refusal`) y la interfaz lo traduce.
 4. Lo que pasa se comunica con `SimEvent`. La presentación lee el estado, nunca lo modifica.
 5. No hay números de balance en el código. Los JSON se validan al cargar y un nombre mal escrito es un error, no un silencio.
 
@@ -122,6 +122,8 @@ La contaminación no se crea ni desaparece: solo se mueve o sale por el borde de
 | Pasillo sellado | Terreno y pasillos | 1×1 | 1 chatarra | 1 | 1 s |  |  | conecta y lleva energía |
 | Pino | Terreno y pasillos | 1×1 | 2 chatarra, 1 agua | 1 | 3 s |  |  | fija el polvo |
 | Berma de tierra | Terreno y pasillos | 1×1 | 4 chatarra | 1 | 6 s |  |  | blindaje alrededor |
+
+Los diez edificios avanzados están en la sección 12.
 
 Varios tamaños: el primero es el normal; los otros cuestan en proporción a su superficie.
 
@@ -258,7 +260,7 @@ Las reservas de agua y comida puntúan completas con 3 minutos de consumo. La co
 
 ### Refuerzos
 
-La pista de aterrizaje es la única forma de sumar gente. El jugador elige cuántos de cada especialidad: 4 plazas con estabilidad «Buena», 6 con «Excelente». Hacen falta camas, 6 de agua y 5 de comida por persona pedida. El vuelo tarda 45 s y hay 150 s de espera entre vuelos. La reserva no depende de cuántos viven ya en la base: si dependiera, una colonia con poca comida no podría pedir botánicos. Una terminal de radio encendida en el centro de seguridad acorta el vuelo un 40 %. En el panel de la pista se elige qué helicópteros acepta: científicos, comercio o ambos. El comercio aún no vuela (sección 12) y la interfaz lo dice.
+La pista de aterrizaje es la única forma de sumar gente. El jugador elige cuántos de cada especialidad: 4 plazas con estabilidad «Buena», 6 con «Excelente». Hacen falta camas, 6 de agua y 5 de comida por persona pedida. El vuelo tarda 45 s y hay 150 s de espera entre vuelos. La reserva no depende de cuántos viven ya en la base: si dependiera, una colonia con poca comida no podría pedir botánicos. Una terminal de radio encendida en el centro de seguridad acorta el vuelo un 40 %. En el panel de la pista se elige qué helicópteros acepta: científicos, suministros del Estado (sección 12) o ambos.
 
 ### Saqueadores
 
@@ -283,7 +285,7 @@ Llega con el primer centro de seguridad, que la presenta con una ventana. Se da 
 
 ## 6. Sector 1: Puesto avanzado
 
-**Llegada.** Una cinemática dentro del propio mapa: el helicóptero militar entra, los científicos bajan por la escalera, deja la caja colgada de un cable y se va. La carga es un péndulo que se balancea con el movimiento y el viento, y la escalera, una cuerda con peso; el cálculo es siempre el mismo, así que saltar o repetir la escena no la cambia. La simulación espera a que termine. Se puede saltar con Espacio, Esc o el botón, y solo se ve al empezar una partida.
+**Llegada.** Una cinemática dentro del propio mapa: el helicóptero militar entra, los científicos bajan por la escalera, deja la caja colgada de un cable y se va. La carga cuelga de un cable siempre tenso: se queda un poco atrás cuando el helicóptero frena y se mece despacio, nunca más de unos 7 grados (lo comprueba la partida de prueba). La escalera es una cuerda con peso; el cálculo es siempre el mismo, así que saltar o repetir la escena no la cambia. La simulación espera a que termine. Se puede saltar con Espacio, Esc o el botón, y solo se ve al empezar una partida.
 
 **Caja de suministros:** 40 agua, 36 comida, 200 chatarra, 80 circonio, 30 micelio, 4 repuestos y 10 suministros médicos. Alcanza para todo lo esencial (panel, extractor, cúpula, dormitorios, taller y pista) con un pequeño margen; lo demás hay que producirlo. Hasta abrirla solo hay 20 de energía, 10 de agua y 9 de comida.
 
@@ -335,7 +337,7 @@ Punto de partida, por ajustar con la herramienta de simulación de la fase 2.
 - Tres ranuras en `user://partidas/`, autoguardado cada 30 s, guardado manual con F5.
 - **Sin tirones:** en el hilo principal solo se copia el estado; convertirlo a texto y escribirlo ocurre en otro hilo.
 - **Seguro:** se escribe un temporal, se vuelca al disco y reemplaza al anterior, que queda como `.bak`. Si el principal está dañado, se carga la copia y se avisa.
-- **Versión de formato** (`format`), con conversiones paso a paso. Una partida de una versión más nueva se rechaza con un mensaje claro. Las de las rondas 1b a 1e (formatos 2 a 5) se convierten y conservan todo, también su refugio y su generador, y sus edificios reciben los muebles que les corresponden; las anteriores a la 1d cuentan como Fácil. **Las del primer prototipo (formato 1) no se convierten:** el mapa, los recursos y los científicos son otros. El menú lo explica y el archivo no se toca hasta que se borra.
+- **Versión de formato** (`format`), con conversiones paso a paso. Una partida de una versión más nueva se rechaza con un mensaje claro. Las de las rondas 1b a 1f (formatos 2 a 6) se convierten y conservan todo, también su refugio y su generador, y sus edificios reciben los muebles que les corresponden; las anteriores a la 1d cuentan como Fácil. Las anteriores a la 1g reciben al abrirse los hitos que ya habían cumplido. **Las del primer prototipo (formato 1) no se convierten:** el mapa, los recursos y los científicos son otros. El menú lo explica y el archivo no se toca hasta que se borra.
 
 ## 9. Steam
 
@@ -372,6 +374,12 @@ Descartado GodotSteam: está orientado a GDScript y obliga a usar una extensión
 
 | Decisión | Motivo |
 |---|---|
+| Los puntos de Estado son una moneda aparte y solo salen de los hitos | Pedido. Ganarlos por esperar días premiaría no hacer nada |
+| Sin tope de puntos ni subida de precios por repetir | Los puntos son finitos: cada caja ya aleja una receta. Con un tope no se podría ahorrar |
+| Sin ayuda de emergencia gratis | La partida se puede sostener sin ella y quitaría sentido a guardar unos puntos |
+| Suministros y refuerzos tienen esperas distintas y comparten pista | Pedir comida no debe cerrar la llegada de gente; una segunda pista tiene así una razón |
+| Los edificios avanzados siguen las reglas de todos: terreno seguro, energía, personal y desgaste | Son mejores, no gratis |
+| El primer hito abre una ventana y los demás son avisos breves | Explicar los puntos una vez sin interrumpir después |
 | Las teclas 1 a 4 son las alertas; la velocidad pasa a «,» y «.» | Pedido: la alerta amarilla en el 2. Las cuatro juntas se encuentran sin mirar |
 | La lluvia ácida es la lluvia radiactiva que ya existía | Dos lluvias distintas pedirían la misma respuesta |
 | La alerta se levanta sola al pasar el peligro | Olvidarla encendida pararía la base sin que se note por qué |
@@ -410,63 +418,78 @@ Descartado GodotSteam: está orientado a GDScript y obliga a usar una extensión
 | Quienes viven en la base son científicos, y su especialidad es su clase | Pedido tras probar la fase 1b. En el código la clase sigue llamándose `Colonist` |
 | Código e identificadores en inglés; textos y documentación en español | Convención habitual y repositorio preparado para colaborar |
 
-## 12. Helicópteros de suministros (diseño, sin implementar)
+## 12. El Estado: hitos, suministros y recetas
 
-**Idea.** La pista también recibe carga. Se paga con puntos que la colonia gana por estar bien, no con recursos.
+Los **puntos de Estado** son la moneda con la que se trata con el Estado que envió la expedición a repoblar la zona. No tienen que ver con la estabilidad. Se ganan solo con hitos y se gastan en dos cosas: suministros, que ayudan hoy, o recetas de edificios, que piden ahorrar casi toda la partida.
 
-**Qué son los puntos.** Se propone una moneda aparte, *puntos de estado*, y no gastar la propia estabilidad. Si comprar bajara la estabilidad, pedir ayuda cerraría los refuerzos y castigaría justo a quien la necesita.
+Todo está en el panel **Estado** (tecla P), con tres pestañas: Hitos, Suministros y Recetas. Los puntos se ven en su botón de la barra inferior.
 
-**Cómo se ganan** (valores de partida, por ajustar con el piloto automático)
+### Hitos
 
-| Fuente | Puntos |
-|---|---|
-| Terminar un día con estabilidad Buena / Excelente | 4 / 8 |
-| Regular o menos | 0 |
-| Objetivo medio cumplido | 10 |
-| Rechazar a un grupo de saqueadores | 3 |
-| Un día entero sin enfermos graves | 2 |
+Son logros propios del juego, cada uno se reconoce una vez y están abiertos desde el primer minuto. Las misiones guían y dan recursos; los hitos miden toda la partida y dan puntos. Cada etapa da más que la anterior. En la fase 5, cada hito será también un logro de Steam: `IPlatformService` ya recibe el aviso.
 
-Máximo guardado: 60, para que se usen en lugar de acumularse.
-
-**Qué se compra**
-
-| Lote | Contenido | Puntos |
+| Etapa | Puntos | Hitos |
 |---|---|---|
-| Alimentos | 40 comida y 10 carne | 10 |
-| Agua | 60 agua | 8 |
-| Médico | 6 suministros médicos | 12 |
-| Repuestos | 5 repuestos | 12 |
-| Construcción | 60 circonio y 30 micelio | 15 |
-| Seguridad | 2 armas | 14 |
+| Llegada | 48 | termina una pista de aterrizaje (5); recibe al primer grupo de científicos (5); recupera el 5 % de la zona (6); lleva 100 kg de mineral a la base (6); llega a 15 científicos (8); lleva la estabilidad a 95 (8); elimina un foco radiactivo (10) |
+| Arraigo | 84 | fabrica 40 repuestos (12); extrae 1000 L de agua (12); recupera el 20 % de la zona (15); llega a 30 científicos (15); rechaza un saqueo (15); descubre las 4 minas (15) |
+| Crecimiento | 225 | llega al día 8 (25); produce 1500 kg de comida (25); ten 80 edificios en pie (30); rechaza 4 saqueos (30); elimina 4 focos radiactivos (35); recupera el 50 % de la zona (40); llega a 60 científicos (40) |
+| Ciudad | 500 | produce 1000 kg de circonio (60); llega al día 15 (60); construye un edificio avanzado (60); rechaza 10 saqueos (70); elimina los 8 focos radiactivos (80); recupera el 80 % de la zona (80); llega a 100 científicos (90) |
+| Renacer | 2000 | produce 20 000 kg de comida (150); rechaza 25 saqueos (180); llega a 150 científicos (180); recupera toda la zona (150); llega al día 30 (200); ten 5 edificios avanzados distintos (160); construye el barrio vertical (250); llega a 200 científicos (300); lleva 6000 kg de mineral a la base (180); llega al día 45 (250) |
 
-No se venden energía, chatarra ni mineral: son la base del bucle y comprarlos lo vaciaría.
+Total: 2857 puntos.
 
-**Límites**
+### Suministros
 
-- Personas y carga comparten pista, helicóptero y espera: cada vuelo es una elección.
-- Hasta 3 lotes por vuelo. El precio de un lote sube un 25 % cada vez que se repite y baja con los días.
-- No exige estabilidad «Buena»: es la salida de una mala racha, con los puntos ganados antes.
-- **Ayuda de emergencia:** con 0 de agua o de comida y sin puntos, un único lote gratis por partida.
-- Lo que no cabe en los depósitos espera en la caja hasta que haya sitio.
+Un helicóptero trae hasta 3 cajas colgadas de un cable y las deja en la pista. Tarda 45 s (un 40 % menos con la terminal de radio) y hay 150 s de espera entre pedidos.
 
-**Ya preparado (1e).** La pista permite aceptar comercio y existe la terminal de radio, que sería el requisito para hablar con estos helicópteros.
+| Caja pequeña | Contenido | Puntos |
+|---|---|---|
+| Alimentos | 40 comida, 10 carne | 3 |
+| Agua | 60 agua | 2 |
+| Medicina | 6 sum. médicos, 6 plantas med. | 4 |
+| Repuestos | 6 repuestos | 4 |
+| Materiales de construcción | 60 chatarra, 40 circonio, 15 micelio | 5 |
+| Seguridad | 3 armas | 4 |
 
-**Interfaz.** El panel de la pista tendría dos pestañas, *Refuerzos* y *Suministros*, con el mismo botón de llamada y el mismo motivo cuando no se puede. Los puntos irían en ese panel y en Colonia, no en la barra superior, que ya está llena.
+Las medianas llevan 4 veces más y cuestan 3; las grandes, 12 y 8.
 
-**Riesgos y cómo evitarlos**
+- Se paga al pedir. Si al llegar no hay pista, se devuelven los puntos.
+- Lo que no cabe en los almacenes no se pierde: queda por encima de la capacidad hasta gastarlo.
+- Una pista atiende los dos tipos de vuelo, uno cada vez. Con dos pistas pueden venir a la vez. En el panel de cada pista se elige qué recibe.
+- No se venden energía ni mineral: son la base del bucle.
 
-| Riesgo | Medida |
+### Recetas y edificios avanzados
+
+Cinco líneas con dos escalones. En cada escalón se multiplican el tamaño, lo que da y lo que cuesta. La receta se consigue una vez y vale para construir tantos como se quiera; la segunda de cada línea pide la primera.
+
+| Edificio | Mejora a | Celdas | Receta | Coste base | Da (por minuto) |
+|---|---|---|---|---|---|
+| Campo solar | Panel solar | 6×6 | 120 | 240 chatarra, 60 circonio | 84 kW con sol |
+| Torre solar | Campo solar | 11×11 | 420 | 900 chatarra, 380 circonio, 30 repuestos | 360 kW de día y de noche; guarda 4000 kWh |
+| Pozo profundo | Extractor de agua | 5×5 | 120 | 200 chatarra, 90 circonio | 54 agua |
+| Planta de aguas | Pozo profundo | 9×9 | 400 | 800 chatarra, 400 circonio, 30 repuestos | 320 agua y su reserva |
+| Granja vertical | Cúpula botánica | 7×7 | 140 | 240 chatarra, 110 circonio, 60 micelio | 60 comida, 2 botánicos |
+| Biosfera | Granja vertical | 11×11 | 440 | 950 chatarra, 420 circonio, 240 micelio | 320 comida, 6 botánicos; alegra a 80 |
+| Residencia | Dormitorios | 7×7 | 140 | 260 chatarra, 130 circonio, 80 micelio | 80 camas, 24 plazas de comedor, aire para 40 |
+| Barrio vertical | Residencia | 11×11 | 520 | 1000 chatarra, 480 circonio, 280 micelio | 400 camas, 120 plazas, aire para 300 |
+| Planta de reciclaje | Desguace | 6×6 | 160 | 220 chatarra, 120 circonio | 72 chatarra, 2 técnicos; almacena |
+| Complejo de materiales | Planta de reciclaje | 10×10 | 380 | 900 chatarra, 450 circonio, 40 repuestos | 320 chatarra, 80 circonio y 6 repuestos con 90 mineral, 5 técnicos; almacena |
+
+Todas cuestan 2840 puntos de los 2857 que existen: tenerlas todas pide todos los hitos y casi no gastar en suministros. Su coste crece un 18 % por unidad, el máximo del encargo. Los del segundo escalón cuestan más de lo que cabe en un almacén corriente, así que antes hay que ampliar los depósitos; el panel lo marca en rojo. No se amueblan por dentro: ya traen lo suyo.
+
+### Equilibrio medido
+
+El piloto automático jugó siete partidas de 180 minutos (cuatro en Fácil, dos en Normal y una en Difícil) ahorrando siempre para recetas, sin ninguna muerte. Decide al instante; una persona tardará más.
+
+| Momento | Minuto |
 |---|---|
-| Comprar sale mejor que producir | Un lote equivale a unos 5 minutos de un edificio; se comprueba con el piloto automático |
-| Bola de nieve: a quien le va bien le va mejor | Tope de 60 puntos y precios que suben |
-| Esperar sin hacer nada para juntar puntos | Los objetivos pesan más que los días |
+| Primera receta | 41 a 49 |
+| Las cinco recetas del primer escalón | 79 a 92 |
+| Primera receta del segundo escalón | 109 a 119 |
+| Tercera del segundo escalón, si llega | 146 a 158 |
 
-**Pasos de implementación**
+Tras 180 minutos había ganado unos 2000 de los 2857 puntos: las dos últimas recetas quedan para quien siga más allá.
 
-1. Simulación: puntos en `GameState`, sistema que los suma al cerrar el día, lotes en `balance.json`, orden `RequestSupplies` y sus motivos de rechazo.
-2. Guardado: un formato nuevo con su conversión.
-3. Vuelo: `ArrivalSystem` pasa a llevar personas o carga. Se reutilizan el helicóptero, el cable y la caja que se abre.
-4. Interfaz: pestañas de la pista, avisos y textos.
-5. Tests y balance: que comprar nunca supere a producir en 8 partidas simuladas de 2 horas.
+Gastar en suministros no adelanta a producir: en partidas de 90 minutos, el piloto que gasta los puntos en pedidos (5 a 7 vuelos) acabó con la misma gente que el que los ahorra (100 a 102 frente a 82 a 110).
 
-**Por decidir:** si «puntos de estado» debe ser esta moneda aparte o la propia estabilidad, y si la ayuda de emergencia encaja con la dificultad buscada.
+Reglas que comprueban los tests: nadie necesita puntos para avanzar (ninguna misión pide un edificio avanzado), cada etapa de hitos da más que la anterior y cada escalón de edificios multiplica tamaño, beneficio y coste.

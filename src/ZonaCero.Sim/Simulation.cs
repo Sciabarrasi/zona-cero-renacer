@@ -109,8 +109,10 @@ public sealed class Simulation
             ProductionSystem.LeakWaste(State, 1);
             StabilitySystem.Step(State, 1);
             ArrivalSystem.Step(State, 1, _events);
+            SupplySystem.Step(State, 1, _events);
             AlarmSystem.Step(State, _events);
             ObjectiveSystem.Step(State, _events);
+            MilestoneSystem.Step(State, _events);
             Alerts = AlertSystem.Evaluate(State);
         }
         State.Economy.Flows.Advance(_dt);
@@ -199,6 +201,7 @@ public sealed class Simulation
     {
         var (width, height) = (def.SizeAt(size).Width, def.SizeAt(size).Height);
         if (State.GameOver) return new(Refusal.GameOver);
+        if (!MilestoneSystem.Knows(State, def)) return new(Refusal.NoBlueprint);
         var grid = State.Grid;
         var worst = RadiationLevel.Safe;
         for (var cy = y; cy < y + height; cy++)
@@ -359,6 +362,42 @@ public sealed class Simulation
         if (ArrivalSystem.Blocker(State) is var refusal and not Refusal.None) return new(refusal);
         State.ArrivalIn = ArrivalSystem.FlightSeconds(State);
         _events.Add(new SimEvent(SimEventType.ArrivalAnnounced, Amount: State.ArrivalIn));
+        return CommandResult.Success;
+    }
+
+    // ---- The State ----
+
+    /// <summary>Crates of a kind wanted on the next supply flight. The total never exceeds what the helicopter can carry.</summary>
+    public void SetOrder(string crate, int count)
+    {
+        if (State.Config.Supplies.Crates.All(c => c.Id != crate)) return;
+        var others = State.Order.Where(o => o.Key != crate).Sum(o => o.Value);
+        State.Order[crate] = Math.Clamp(count, 0, Math.Max(0, State.Config.Supplies.CratesPerFlight - others));
+    }
+
+    public void SetOrderSize(int size) => State.OrderSize = Math.Clamp(size, 0, State.Config.Supplies.Sizes.Count - 1);
+
+    /// <summary>Pays the order made with <see cref="SetOrder"/> and calls the helicopter that brings it.</summary>
+    public CommandResult RequestSupplies()
+    {
+        if (SupplySystem.Blocker(State) is var refusal and not Refusal.None) return new(refusal);
+        State.CargoPrice = SupplySystem.Price(State);
+        State.StatePoints -= State.CargoPrice;
+        State.Cargo.Clear();
+        foreach (var (type, amount) in SupplySystem.Contents(State)) State.Cargo[type] = amount;
+        State.Order.Clear();
+        State.SupplyIn = SupplySystem.FlightSeconds(State);
+        _events.Add(new SimEvent(SimEventType.SuppliesAnnounced, Amount: State.SupplyIn));
+        return CommandResult.Success;
+    }
+
+    /// <summary>Exchanges points for the blueprint of a building. It is for ever.</summary>
+    public CommandResult BuyBlueprint(BuildingDef def)
+    {
+        if (MilestoneSystem.BlueprintBlocker(State, def) is var refusal and not Refusal.None) return new(refusal);
+        State.StatePoints -= def.Blueprint;
+        State.Blueprints.Add(def.Id);
+        _events.Add(new SimEvent(SimEventType.BlueprintObtained, Text: def.Id));
         return CommandResult.Success;
     }
 

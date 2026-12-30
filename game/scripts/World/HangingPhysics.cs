@@ -68,15 +68,26 @@ public sealed class Rope(int pieces)
     }
 }
 
-/// <summary>A heavy box hanging from a cable: a pendulum that also turns on itself, until it rests on the ground.</summary>
+/// <summary>
+/// A heavy box hanging from a cable that is always taut: it trails behind the helicopter and sways a little, until it rests
+/// on the ground. It is worked out from the helicopter, not from the ground, so that no jerk of the cable can throw it about.
+/// </summary>
 public sealed class HangingLoad(float height)
 {
     /// <summary>From the hook to the top of the box.</summary>
     public const float Slings = 1.15f;
-    private const float Gravity = 20, Drag = 0.5f;
+    private const float Gravity = 9.8f;
+    /// <summary>How much of the braking and turning of the helicopter reaches the box, and how soon the sway dies out (1 = without swaying).</summary>
+    private const float Follow = 0.13f, Damping = 0.55f;
+    /// <summary>Seconds that the pull of the helicopter takes to be noticed: a ton of cargo does not react at once.</summary>
+    private const float Inertia = 0.45f;
 
-    private Vector3 _now, _before;
-    private float _turn = 0.3f, _turning;
+    /// <summary>Lean of the cable to each side (its tangent), and its speed.</summary>
+    private Vector3 _lean, _leaning;
+    private Vector3 _belly, _speed, _pull;
+    private Vector3 _now;
+    private float _turn, _turning;
+    private int _steps;
 
     /// <summary>Of the bottom of the box.</summary>
     public Transform3D Transform { get; private set; }
@@ -86,31 +97,40 @@ public sealed class HangingLoad(float height)
 
     public void Reset(Vector3 belly, float cable)
     {
-        (_turn, _turning, Resting) = (0.3f, 0, 0);
-        _now = _before = belly + Vector3.Down * (cable + Slings + height / 2);
+        (_lean, _leaning, _speed, _pull, _belly, _steps) = (Vector3.Zero, Vector3.Zero, Vector3.Zero, Vector3.Zero, belly, 0);
+        (_turn, _turning, Resting) = (0.12f, 0, 0);
+        _now = belly + Vector3.Down * (cable + Slings + height / 2);
         Place(belly);
     }
 
     public void Advance(Vector3 belly, float cable, Vector3 push)
     {
-        var speed = (_now - _before) * (1 - Drag * Rope.Step);
-        _before = _now;
-        _now += speed + (Vector3.Down * Gravity + push) * Rope.Step * Rope.Step;
-        // The cable can go slack, but not stretch.
-        var way = _now - belly;
+        // How the helicopter speeds up or brakes. The first two steps only tell its speed: it was already flying.
+        var speed = (belly - _belly) / Rope.Step;
+        var pull = _steps++ < 2 ? Vector3.Zero : (speed - _speed) / Rope.Step;
+        (_belly, _speed) = (belly, speed);
+        _pull += ((pull with { Y = 0 }).LimitLength(12) - _pull) * (Rope.Step / Inertia);
+
         var reach = cable + Slings + height / 2;
-        if (way.Length() > reach) _now = belly + way.Normalized() * reach;
+        var pace = Mathf.Sqrt(Gravity / reach);
+        var force = (push * 0.3f - _pull * Follow) with { Y = 0 };
+        _leaning += (force / reach - _lean * pace * pace - _leaning * 2 * Damping * pace) * Rope.Step;
+        _lean += _leaning * Rope.Step;
 
         // Wound up by the wind, the cable unwinds slowly.
-        _turning += (-_turn * 0.9f - _turning * 0.22f + (push.X - push.Z) * 0.05f) * Rope.Step;
+        _turning += (-_turn * 0.5f - _turning * 0.7f + (push.X - push.Z) * 0.012f) * Rope.Step;
         _turn += _turning * Rope.Step;
-        if (_now.Y <= height / 2)
+
+        var hanging = belly + (Vector3.Down + _lean).Normalized() * reach;
+        if (hanging.Y <= height / 2)
         {
-            // Friction stops it, and its flat base straightens it.
-            _now = _now.Lerp(_before, 0.35f) with { Y = height / 2 };
+            // Friction holds it where it touched down, and its flat base straightens it.
+            if (Resting == 0) _now = hanging;
+            _now = _now.Lerp(hanging, 0.5f * Rope.Step) with { Y = height / 2 };
             Resting = Mathf.Min(1, Resting + Rope.Step * 2.5f);
             _turning *= 1 - 6 * Rope.Step;
         }
+        else if (Resting == 0) _now = hanging;
         Place(belly);
     }
 

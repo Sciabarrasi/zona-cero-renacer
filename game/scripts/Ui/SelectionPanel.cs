@@ -16,7 +16,7 @@ public sealed partial class SelectionPanel : PanelContainer
     private VBoxContainer _requestBox = null!, _cables = null!;
     private CheckBox _people = null!, _trade = null!;
     private Label _seats = null!, _refusal = null!;
-    private Button _call = null!, _open = null!;
+    private Button _call = null!, _open = null!, _supplies = null!;
     private readonly List<(Button Button, int[] Other)> _cableButtons = [];
     /// <summary>Whether the explanations are shown. Folded, the panel only says what matters while playing.</summary>
     private bool _expanded;
@@ -58,12 +58,13 @@ public sealed partial class SelectionPanel : PanelContainer
         }
         _call = Make.Button(Text.T("PAD_CALL"), CallHelicopter, "helicopter").Into(_requestBox);
         _refusal = Make.Label(size: 12, color: ThemeFactory.Warm, wrap: true).Into(_requestBox);
+        _supplies = Make.Button(Text.T("PAD_SUPPLIES"), () => _session.Hud.ShowState(StateTab.Supplies), "crate", Text.T("PAD_SUPPLIES_HINT")).Into(_requestBox);
         // Without a width, a text that wraps asks for a very tall panel until the first layout.
         _seats.CustomMinimumSize = _refusal.CustomMinimumSize = new Vector2(WideWidth, 0);
         _furnish = Make.Button(Text.T("FURNISH"), () => _session.Furnish(_session.Selection.Id), "furnish", Text.T("FURNISH_HINT")).Into(box);
         _toggle = Make.Button("", ToggleBuilding).Into(box);
         _demolish = Make.Button("", Demolish, "demolish").Into(box);
-        foreach (var button in new[] { _furnish, _toggle, _demolish, _call, _open })
+        foreach (var button in new[] { _furnish, _toggle, _demolish, _call, _open, _supplies })
         {
             button.AddThemeFontSizeOverride("font_size", 13);
             button.AddThemeConstantOverride("icon_max_width", 18);
@@ -309,6 +310,7 @@ public sealed partial class SelectionPanel : PanelContainer
         {
             _people.SetPressedNoSignal(pad.AcceptsPeople);
             _trade.SetPressedNoSignal(pad.AcceptsTrade);
+            _supplies.Text = State.SupplyIn >= 0 ? Text.T("PAD_SUPPLIES_COMING", Text.Whole(State.SupplyIn)) : Text.T("PAD_SUPPLIES");
         }
         _seats.Text = Text.T("PAD_REQUEST", State.Request.Values.Sum(), ArrivalSystem.Seats(State));
         foreach (var (role, label) in _wanted) label.Text = State.Request.GetValueOrDefault(role).ToString();

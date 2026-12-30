@@ -69,6 +69,21 @@ public sealed class GameState
     public Stats Stats { get; init; } = new();
     public HashSet<string> CompletedObjectives { get; } = [];
 
+    /// <summary>What the State owes the colony for its milestones, to be exchanged for supplies or blueprints.</summary>
+    public int StatePoints { get; set; }
+    public HashSet<string> CompletedMilestones { get; } = [];
+    /// <summary>Advanced buildings whose blueprint has been obtained.</summary>
+    public HashSet<string> Blueprints { get; } = [];
+    /// <summary>Crates of each kind that the player wants on the next supply flight, and their size.</summary>
+    public Dictionary<string, int> Order { get; } = [];
+    public int OrderSize { get; set; }
+    /// <summary>Seconds until the supplies land, or -1 if none are on their way.</summary>
+    public double SupplyIn { get; set; } = -1;
+    public double SupplyCooldown { get; set; }
+    /// <summary>What the helicopter on its way brings, and the points paid for it.</summary>
+    public Dictionary<ResourceType, double> Cargo { get; } = [];
+    public int CargoPrice { get; set; }
+
     /// <summary>Seconds until the helicopter lands with the group requested, or -1 if there is none on its way.</summary>
     public double ArrivalIn { get; set; } = -1;
     public double ArrivalCooldown { get; set; }
@@ -137,6 +152,7 @@ public sealed record Stats
     public int HotspotsRemoved { get; set; }
     public int Deaths { get; set; }
     public int Arrivals { get; set; }
+    public int SupplyFlights { get; set; }
     public int Injuries { get; set; }
     public int Illnesses { get; set; }
     public int RaidsRepelled { get; set; }

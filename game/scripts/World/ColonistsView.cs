@@ -151,7 +151,7 @@ public sealed partial class ColonistsView : Node3D
     {
         if (ShowIndoors || c.Job == JobType.Build && c.Arrived) return true;
         var building = _state.BuildingAt(ColonistSystem.CellOf(_state, c));
-        return building is not { Def.Seals: true, Completed: true } || building.Def.Corridor || building.Def.Id == "greenhouse"
+        return building is not { Def.Seals: true, Completed: true } || building.Def.Corridor || building.Def.Id is "greenhouse" or "biosphere"
             || building.Id == EditedId || !BuildingMeshes.IsRoom(building.Def) && BuildingMeshes.For(building.Def).Roof is null;
     }
 

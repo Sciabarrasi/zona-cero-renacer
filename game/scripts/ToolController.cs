@@ -396,7 +396,9 @@ public sealed partial class ToolController : Node3D
                     worst = Math.Max(worst ?? 0, Grid.Dose[Grid.Index(cx, cy)]);
         if (worst is { } dose) Tips.Add(new($"{Text.Dose(dose)} · {Text.T("LEVEL_" + LevelOf(dose))}", LevelOf(dose) > def.MaxLevel));
 
-        if (!check.Ok) Tips.Add(new(Reason(check), true));
+        // What costs more than the stores can hold will never be paid by waiting.
+        if (check.Missing is { } type && Sim.State.Economy.Capacity(type) < Sim.CostOf(def, Size)[type]) Tips.Add(new(Text.T("COST_OVER_STORES", Text.AmountOf(type, Sim.CostOf(def, Size)[type])), true));
+        else if (!check.Ok) Tips.Add(new(Reason(check), true));
         else if (Sim.AutoCableTarget(def, x, y, Size) is { } target)
         {
             var cost = CableSystem.CostOf(Sim.State, CableSystem.Gap(x, y, size.Width, size.Height, target));

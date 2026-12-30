@@ -70,7 +70,7 @@ msgid "PAUSE_CONTROLS"
 msgstr "Controles"
 
 msgid "CONTROLS_TEXT"
-msgstr "WASD o flechas: mover la cámara\nQ y E, o botón derecho y arrastrar: girar\nRueda: acercar y alejar\nBotón central y arrastrar: desplazar\n\nG: pedir medición   L: pedir limpieza\nB: construir   K: cable   X: demoler\nF: amueblar el edificio elegido   R: girar o cambiar de tamaño\nTab: ver todos los interiores   H: mapa de calor\nO: misiones   C: colonia\nEspacio: pausa   Coma y punto: más lento y más rápido\nCon centro de seguridad: 2, 3 y 4 dan la alerta; 1 la quita\nF5: guardar   F11: pantalla completa\nEsc o clic derecho: soltar la herramienta"
+msgstr "WASD o flechas: mover la cámara\nQ y E, o botón derecho y arrastrar: girar\nRueda: acercar y alejar\nBotón central y arrastrar: desplazar\n\nG: pedir medición   L: pedir limpieza\nB: construir   K: cable   X: demoler\nF: amueblar el edificio elegido   R: girar o cambiar de tamaño\nTab: ver todos los interiores   H: mapa de calor\nO: misiones   C: colonia   P: el Estado\nEspacio: pausa   Coma y punto: más lento y más rápido\nCon centro de seguridad: 2, 3 y 4 dan la alerta; 1 la quita\nF5: guardar   F11: pantalla completa\nEsc o clic derecho: soltar la herramienta"
 
 msgid "SAVED"
 msgstr "Partida guardada"
@@ -1801,10 +1801,10 @@ msgid "PAD_PEOPLE_HINT"
 msgstr "Si lo quitas, no se pueden pedir refuerzos a esta pista."
 
 msgid "PAD_TRADE"
-msgstr "Comercio (todavía sin vuelos)"
+msgstr "Suministros del Estado"
 
 msgid "PAD_TRADE_HINT"
-msgstr "Queda elegido para cuando existan los helicópteros de comercio, que aún no forman parte del prototipo."
+msgstr "Si lo quitas, los helicópteros de suministros no usan esta pista. Con dos pistas, pueden venir a la vez que los refuerzos."
 
 msgid "BUILDING_WIND_TURBINE"
 msgstr "Turbina eólica"
@@ -1966,7 +1966,7 @@ msgid "FURNITURE_radio_terminal"
 msgstr "Terminal de radio"
 
 msgid "FURNITURE_radio_terminal_DESC"
-msgstr "Guía a los helicópteros: los refuerzos llegan antes. Más adelante servirá para hablar con los vuelos de suministros."
+msgstr "Guía a los helicópteros: los refuerzos y los suministros llegan antes."
 
 msgid "PER_MINUTE"
 msgstr "{0}/min"
@@ -2093,3 +2093,471 @@ msgstr "Construye un taller"
 
 msgid "OBJECTIVE_build_workshop_HINT"
 msgstr "Hace circonio con el mineral de las minas, y también micelio. Con él ya no dependes de lo que venía en la caja."
+
+msgid "TOOL_STATE"
+msgstr "Estado"
+
+msgid "TOOL_STATE_HINT"
+msgstr "El Estado (P)\nHitos, pedidos de suministros y recetas de edificios avanzados. El número son tus puntos."
+
+msgid "STATE_TITLE"
+msgstr "El Estado"
+
+msgid "STATE_POINTS"
+msgstr "{0} puntos"
+
+msgid "STATE_POINTS_HINT"
+msgstr "Puntos de Estado: los da el Estado que envió la expedición cada vez que consigues un hito."
+
+msgid "STATE_TAB_Milestones"
+msgstr "Hitos"
+
+msgid "STATE_TAB_Supplies"
+msgstr "Suministros"
+
+msgid "STATE_TAB_Blueprints"
+msgstr "Recetas"
+
+msgid "STATE_TAB_Milestones_HINT"
+msgstr "El Estado que os envió a repoblar la zona premia cada hito con puntos. Los últimos son los que más dan."
+
+msgid "STATE_TAB_Supplies_HINT"
+msgstr "Un helicóptero trae hasta 3 cajas a la pista de aterrizaje. Cuanto más grandes, mejor precio."
+
+msgid "STATE_TAB_Blueprints_HINT"
+msgstr "Cómo construir los mejores edificios. Cada receta se consigue una vez y para siempre. En rojo, lo que no cabe en tus almacenes."
+
+msgid "STAGE_1"
+msgstr "Llegada"
+
+msgid "STAGE_2"
+msgstr "Arraigo"
+
+msgid "STAGE_3"
+msgstr "Crecimiento"
+
+msgid "STAGE_4"
+msgstr "Ciudad"
+
+msgid "STAGE_5"
+msgstr "Renacer"
+
+msgid "MILESTONE_DONE"
+msgstr "Conseguido"
+
+msgid "SUPPLY_SIZE_small"
+msgstr "Cajas pequeñas"
+
+msgid "SUPPLY_SIZE_medium"
+msgstr "Cajas medianas"
+
+msgid "SUPPLY_SIZE_large"
+msgstr "Cajas grandes"
+
+msgid "SUPPLY_food"
+msgstr "Alimentos"
+
+msgid "SUPPLY_water"
+msgstr "Agua"
+
+msgid "SUPPLY_medical"
+msgstr "Medicina"
+
+msgid "SUPPLY_spares"
+msgstr "Repuestos"
+
+msgid "SUPPLY_materials"
+msgstr "Materiales de construcción"
+
+msgid "SUPPLY_security"
+msgstr "Seguridad"
+
+msgid "SUPPLY_TOTAL"
+msgstr "{0} de {1} cajas · {2} puntos"
+
+msgid "SUPPLY_CALL"
+msgstr "Pedir"
+
+msgid "BLUEPRINT_BUILD"
+msgstr "Construir"
+
+msgid "BLUEPRINT_BUILD_HINT"
+msgstr "Ya tienes la receta. Elige dónde construirlo."
+
+msgid "BLUEPRINT_GET_HINT"
+msgstr "Conseguir la receta con tus puntos"
+
+msgid "BLUEPRINT_AFTER"
+msgstr "Antes hace falta la receta de: {0}"
+
+msgid "BLUEPRINT_MISSING"
+msgstr "Te faltan {0} puntos"
+
+msgid "BLUEPRINT_BEDS"
+msgstr "{0} camas"
+
+msgid "BUILDING_BLUEPRINT"
+msgstr "Receta del Estado: {0} puntos"
+
+msgid "COST_OVER_STORES"
+msgstr "No cabe en tus almacenes: construye más para reunir {0}"
+
+msgid "STATE_NEWS_TITLE"
+msgstr "El Estado reconoce vuestro trabajo"
+
+msgid "STATE_NEWS_ONE"
+msgstr "Habéis conseguido el primer hito. Por cada uno, el Estado que os envió a repoblar la zona da puntos. Ya tienes {1}."
+
+msgid "STATE_NEWS_MANY"
+msgstr "Habéis conseguido {0} hitos. Por cada uno, el Estado que os envió a repoblar la zona da puntos. Ya tienes {1}."
+
+msgid "STATE_NEWS_SUPPLIES"
+msgstr "Gástalos en suministros: un helicóptero los trae a la pista."
+
+msgid "STATE_NEWS_BLUEPRINTS"
+msgstr "O ahórralos para las recetas de los mejores edificios, que cuestan mucho más."
+
+msgid "STATE_NEWS_OPEN"
+msgstr "Ver los hitos"
+
+msgid "EVENT_Milestone"
+msgstr "Hito: {0} · +{1} puntos de Estado"
+
+msgid "EVENT_Milestones"
+msgstr "{0} hitos conseguidos · +{1} puntos de Estado"
+
+msgid "EVENT_SuppliesAnnounced"
+msgstr "Suministros en camino: llegan en {0} s"
+
+msgid "EVENT_SuppliesArrived"
+msgstr "Han llegado los suministros"
+
+msgid "EVENT_SuppliesCancelled"
+msgstr "No hay pista donde dejar los suministros. Se devuelven {0} puntos"
+
+msgid "EVENT_BlueprintObtained"
+msgstr "Nueva receta: {0}. Está en Construir, Avanzados"
+
+msgid "CATEGORY_advanced"
+msgstr "Avanzados"
+
+msgid "CATEGORY_advanced_HINT"
+msgstr "Los mejores edificios. Hace falta su receta, que da el Estado a cambio de puntos."
+
+msgid "PAD_SUPPLIES"
+msgstr "Pedir suministros"
+
+msgid "PAD_SUPPLIES_HINT"
+msgstr "Cambia puntos de Estado por cajas de suministros"
+
+msgid "PAD_SUPPLIES_COMING"
+msgstr "Suministros: {0} s"
+
+msgid "REASON_PadClosedToSupplies"
+msgstr "La pista no acepta suministros: actívalo en su panel"
+
+msgid "REASON_PadBusy"
+msgstr "Otro helicóptero va a usar la pista. Con una segunda, podrían venir los dos"
+
+msgid "REASON_SuppliesComing"
+msgstr "Los suministros llegan en {0} s"
+
+msgid "REASON_SuppliesCooldown"
+msgstr "El helicóptero está cargando: {0} s"
+
+msgid "REASON_EmptyOrder"
+msgstr "Elige al menos una caja"
+
+msgid "REASON_NotEnoughPoints"
+msgstr "No tienes puntos suficientes: consigue más hitos"
+
+msgid "REASON_NoBlueprint"
+msgstr "Hace falta la receta, que da el Estado"
+
+msgid "REASON_NeedsPreviousBlueprint"
+msgstr "Antes hace falta la receta anterior"
+
+msgid "REASON_AlreadyKnown"
+msgstr "Ya tienes esta receta"
+
+msgid "MILESTONE_pad_ready"
+msgstr "Pista operativa"
+
+msgid "MILESTONE_pad_ready_HINT"
+msgstr "Termina una pista de aterrizaje"
+
+msgid "MILESTONE_first_arrivals"
+msgstr "Los primeros refuerzos"
+
+msgid "MILESTONE_first_arrivals_HINT"
+msgstr "Recibe al primer grupo de científicos"
+
+msgid "MILESTONE_clean_5"
+msgstr "Tierra firme"
+
+msgid "MILESTONE_clean_5_HINT"
+msgstr "Recupera el 5 % de la zona"
+
+msgid "MILESTONE_ore_100"
+msgstr "Bajo la montaña"
+
+msgid "MILESTONE_ore_100_HINT"
+msgstr "Lleva 100 kg de mineral a la base"
+
+msgid "MILESTONE_people_15"
+msgstr "Un equipo de verdad"
+
+msgid "MILESTONE_people_15_HINT"
+msgstr "Llega a 15 científicos"
+
+msgid "MILESTONE_stable_95"
+msgstr "Todo en orden"
+
+msgid "MILESTONE_stable_95_HINT"
+msgstr "Lleva la estabilidad a 95"
+
+msgid "MILESTONE_hotspot_1"
+msgstr "Un peligro menos"
+
+msgid "MILESTONE_hotspot_1_HINT"
+msgstr "Elimina un foco radiactivo"
+
+msgid "MILESTONE_spares_40"
+msgstr "Taller propio"
+
+msgid "MILESTONE_spares_40_HINT"
+msgstr "Fabrica 40 repuestos"
+
+msgid "MILESTONE_water_1000"
+msgstr "Mil litros"
+
+msgid "MILESTONE_water_1000_HINT"
+msgstr "Extrae 1000 L de agua"
+
+msgid "MILESTONE_clean_20"
+msgstr "Vuelve el verde"
+
+msgid "MILESTONE_clean_20_HINT"
+msgstr "Recupera el 20 % de la zona"
+
+msgid "MILESTONE_people_30"
+msgstr "Una comunidad"
+
+msgid "MILESTONE_people_30_HINT"
+msgstr "Llega a 30 científicos"
+
+msgid "MILESTONE_raid_1"
+msgstr "Puertas cerradas"
+
+msgid "MILESTONE_raid_1_HINT"
+msgstr "Rechaza un saqueo"
+
+msgid "MILESTONE_mines_4"
+msgstr "El mapa completo"
+
+msgid "MILESTONE_mines_4_HINT"
+msgstr "Descubre las 4 minas"
+
+msgid "MILESTONE_day_8"
+msgstr "Una semana en pie"
+
+msgid "MILESTONE_day_8_HINT"
+msgstr "Llega al día 8"
+
+msgid "MILESTONE_food_1500"
+msgstr "Despensa llena"
+
+msgid "MILESTONE_food_1500_HINT"
+msgstr "Produce 1500 kg de comida"
+
+msgid "MILESTONE_buildings_80"
+msgstr "Se ve desde lejos"
+
+msgid "MILESTONE_buildings_80_HINT"
+msgstr "Ten 80 edificios en pie"
+
+msgid "MILESTONE_raids_4"
+msgstr "Aquí no se entra"
+
+msgid "MILESTONE_raids_4_HINT"
+msgstr "Rechaza 4 saqueos"
+
+msgid "MILESTONE_hotspots_4"
+msgstr "Medio mapa apagado"
+
+msgid "MILESTONE_hotspots_4_HINT"
+msgstr "Elimina 4 focos radiactivos"
+
+msgid "MILESTONE_clean_50"
+msgstr "La mitad del camino"
+
+msgid "MILESTONE_clean_50_HINT"
+msgstr "Recupera el 50 % de la zona"
+
+msgid "MILESTONE_people_60"
+msgstr "Barrio nuevo"
+
+msgid "MILESTONE_people_60_HINT"
+msgstr "Llega a 60 científicos"
+
+msgid "MILESTONE_zirconium_1000"
+msgstr "Industria pesada"
+
+msgid "MILESTONE_zirconium_1000_HINT"
+msgstr "Produce 1000 kg de circonio"
+
+msgid "MILESTONE_day_15"
+msgstr "Dos semanas"
+
+msgid "MILESTONE_day_15_HINT"
+msgstr "Llega al día 15"
+
+msgid "MILESTONE_advanced_1"
+msgstr "Obra mayor"
+
+msgid "MILESTONE_advanced_1_HINT"
+msgstr "Construye un edificio avanzado"
+
+msgid "MILESTONE_raids_10"
+msgstr "Zona segura"
+
+msgid "MILESTONE_raids_10_HINT"
+msgstr "Rechaza 10 saqueos"
+
+msgid "MILESTONE_hotspots_8"
+msgstr "Ningún foco activo"
+
+msgid "MILESTONE_hotspots_8_HINT"
+msgstr "Elimina los 8 focos radiactivos"
+
+msgid "MILESTONE_clean_80"
+msgstr "Casi un valle"
+
+msgid "MILESTONE_clean_80_HINT"
+msgstr "Recupera el 80 % de la zona"
+
+msgid "MILESTONE_people_100"
+msgstr "Cien vidas"
+
+msgid "MILESTONE_people_100_HINT"
+msgstr "Llega a 100 científicos"
+
+msgid "MILESTONE_food_20000"
+msgstr "Granero de la región"
+
+msgid "MILESTONE_food_20000_HINT"
+msgstr "Produce 20 000 kg de comida"
+
+msgid "MILESTONE_raids_25"
+msgstr "Leyenda en los caminos"
+
+msgid "MILESTONE_raids_25_HINT"
+msgstr "Rechaza 25 saqueos"
+
+msgid "MILESTONE_people_150"
+msgstr "Una ciudad"
+
+msgid "MILESTONE_people_150_HINT"
+msgstr "Llega a 150 científicos"
+
+msgid "MILESTONE_clean_100"
+msgstr "Zona cero, renacida"
+
+msgid "MILESTONE_clean_100_HINT"
+msgstr "Recupera toda la zona"
+
+msgid "MILESTONE_day_30"
+msgstr "Un mes entero"
+
+msgid "MILESTONE_day_30_HINT"
+msgstr "Llega al día 30"
+
+msgid "MILESTONE_advanced_5"
+msgstr "Ciudad modelo"
+
+msgid "MILESTONE_advanced_5_HINT"
+msgstr "Ten 5 edificios avanzados distintos"
+
+msgid "MILESTONE_home_tower"
+msgstr "Hogar en las alturas"
+
+msgid "MILESTONE_home_tower_HINT"
+msgstr "Construye el barrio vertical"
+
+msgid "MILESTONE_people_200"
+msgstr "Doscientas razones"
+
+msgid "MILESTONE_people_200_HINT"
+msgstr "Llega a 200 científicos"
+
+msgid "MILESTONE_ore_6000"
+msgstr "La montaña hueca"
+
+msgid "MILESTONE_ore_6000_HINT"
+msgstr "Lleva 6000 kg de mineral a la base"
+
+msgid "MILESTONE_day_45"
+msgstr "Los que se quedaron"
+
+msgid "MILESTONE_day_45_HINT"
+msgstr "Llega al día 45"
+
+msgid "BUILDING_SOLAR_FIELD"
+msgstr "Campo solar"
+
+msgid "BUILDING_SOLAR_FIELD_DESC"
+msgstr "Hileras de paneles grandes que giran todas a una. Da la energía de seis paneles."
+
+msgid "BUILDING_SOLAR_TOWER"
+msgstr "Torre solar"
+
+msgid "BUILDING_SOLAR_TOWER_DESC"
+msgstr "Sesenta espejos calientan la punta de la torre. Guarda el calor y da la misma energía de día y de noche."
+
+msgid "BUILDING_DEEP_WELL"
+msgstr "Pozo profundo"
+
+msgid "BUILDING_DEEP_WELL_DESC"
+msgstr "Llega a un acuífero limpio, lejos de la contaminación. Saca el agua de seis pozos."
+
+msgid "BUILDING_WATER_PLANT"
+msgstr "Planta de aguas"
+
+msgid "BUILDING_WATER_PLANT_DESC"
+msgstr "Balsas y filtros que tratan un río entero. Agua para una ciudad y su reserva."
+
+msgid "BUILDING_VERTICAL_FARM"
+msgstr "Granja vertical"
+
+msgid "BUILDING_VERTICAL_FARM_DESC"
+msgstr "Tres pisos de cultivos bajo cristal. Dan de comer a más de cien personas con dos botánicos."
+
+msgid "BUILDING_BIOSPHERE"
+msgstr "Biosfera"
+
+msgid "BUILDING_BIOSPHERE_DESC"
+msgstr "Un valle entero bajo una cúpula, con huertos, árboles y un estanque. Produce sin descanso y alegra a quien pasea por él."
+
+msgid "BUILDING_RESIDENCE"
+msgstr "Residencia"
+
+msgid "BUILDING_RESIDENCE_DESC"
+msgstr "Pisos con luz, comedor y aire limpio. Un hogar para 80 personas."
+
+msgid "BUILDING_HOME_TOWER"
+msgstr "Barrio vertical"
+
+msgid "BUILDING_HOME_TOWER_DESC"
+msgstr "Tres torres con terrazas, comedores y aire limpio. Viven 400 personas, como en cualquier ciudad."
+
+msgid "BUILDING_RECYCLING_PLANT"
+msgstr "Planta de reciclaje"
+
+msgid "BUILDING_RECYCLING_PLANT_DESC"
+msgstr "Clasifica y tritura lo que dejó la zona. La chatarra de seis chatarrerías, y sitio para guardarla."
+
+msgid "BUILDING_MATERIALS_COMPLEX"
+msgstr "Complejo de materiales"
+
+msgid "BUILDING_MATERIALS_COMPLEX_DESC"
+msgstr "Hornos, prensas y silos. Da chatarra, circonio y repuestos a la vez, y guarda mucho más que ningún almacén."

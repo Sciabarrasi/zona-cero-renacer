@@ -13,18 +13,22 @@ public sealed partial class ToolBar : VBoxContainer
         ["pine"] = "tree", ["berm"] = "berm", ["water_tank"] = "tank", ["canteen"] = "canteen", ["factory"] = "factory", ["infirmary"] = "infirmary",
         ["airlock"] = "airlock", ["oxygen_pump"] = "oxygen", ["security_center"] = "shield", ["laboratory"] = "lab", ["landing_pad"] = "helicopter",
         ["wind_turbine"] = "turbine", ["energy_collector"] = "battery",
+        ["solar_field"] = "sun", ["solar_tower"] = "sun", ["deep_well"] = "water", ["water_plant"] = "water", ["vertical_farm"] = "food", ["biosphere"] = "food",
+        ["residence"] = "home", ["home_tower"] = "home", ["recycling_plant"] = "scrap", ["materials_complex"] = "factory",
     };
 
     /// <summary>Sections of the building menu.</summary>
     private static readonly (string Id, string Icon)[] Categories =
-        [("utilities", "energy"), ("common", "home"), ("extraction", "scrap"), ("terrain", "tree")];
+        [("utilities", "energy"), ("common", "home"), ("extraction", "scrap"), ("terrain", "tree"), ("advanced", "blueprint")];
+
+    public static string IconOf(BuildingDef def) => BuildingIcons.GetValueOrDefault(def.Id, "build");
 
     private readonly Dictionary<Tool, Button> _tools = [];
     private readonly Dictionary<string, (Button Tab, Control Cards)> _sections = [];
-    private readonly List<(BuildingDef Def, Button Button, Dictionary<Sim.ResourceType, Label> Cost)> _cards = [];
+    private readonly List<(BuildingDef Def, Button Button, Dictionary<Sim.ResourceType, Label> Cost, TextureRect Icon)> _cards = [];
     private GameSession _session = null!;
     private string _section = Categories[0].Id;
-    private Button _heat = null!, _colony = null!, _roofs = null!;
+    private Button _heat = null!, _colony = null!, _roofs = null!, _state = null!;
     private PanelContainer _menu = null!, _legend = null!;
     private HBoxContainer _sizes = null!;
     private readonly List<Button> _sizeButtons = [];
@@ -65,7 +69,9 @@ public sealed partial class ToolBar : VBoxContainer
             var grid = new GridContainer { Columns = 5 }.Into(menu);
             grid.AddThemeConstantOverride("h_separation", 5);
             grid.AddThemeConstantOverride("v_separation", 5);
-            foreach (var def in session.Sim.State.Config.Buildings.Where(b => b.Buildable && b.Category == id)) AddCard(grid, def);
+            foreach (var def in session.Sim.State.Config.Buildings.Where(b => b.Buildable && b.Category == id)
+                // Of the advanced ones, the smaller of each line on top of the larger.
+                .OrderBy(b => b.Improves is { } previous && session.Sim.State.Config.Building(previous).Blueprint > 0)) AddCard(grid, def);
             _sections[id] = (tab, grid);
         }
         _sizes = new HBoxContainer().Into(menu);
@@ -100,6 +106,7 @@ public sealed partial class ToolBar : VBoxContainer
         _heat = AddButton(bar, "heat", "TOOL_HEAT", session.ToggleHeatMap);
         _roofs = AddButton(bar, "roof", "TOOL_ROOFS", session.ToggleRoofs);
         _colony = AddButton(bar, "colony", "TOOL_COLONY", () => session.Hud.ToggleColony());
+        _state = AddButton(bar, "state", "TOOL_STATE", () => session.Hud.ToggleState());
         session.Tools.Changed += () =>
         {
             if (session.Tools.Current is not (Tool.Select or Tool.Build)) _menu.Visible = false;
@@ -122,6 +129,8 @@ public sealed partial class ToolBar : VBoxContainer
             button.SetPressedNoSignal(tool == Tool.Build ? MenuOpen || current == Tool.Build : tool == current && !MenuOpen);
         _heat.SetPressedNoSignal(_session.Terrain.HeatMap);
         _colony.SetPressedNoSignal(_session.Hud.ColonyOpen);
+        _state.SetPressedNoSignal(_session.Hud.StateOpen);
+        _state.Text = $"{Text.T("TOOL_STATE")} · {_session.Sim.State.StatePoints}";
         _legend.Visible = _session.Terrain.HeatMap;
         _roofs.SetPressedNoSignal(_session.BuildingsView.RoofsHidden);
         _interior.Refresh();
@@ -141,8 +150,13 @@ public sealed partial class ToolBar : VBoxContainer
             tab.SetPressedNoSignal(id == _section);
             cards.Visible = id == _section;
         }
-        foreach (var (def, button, cost) in _cards)
+        foreach (var (def, button, cost, picture) in _cards)
         {
+            var known = Sim.Colony.MilestoneSystem.Knows(_session.Sim.State, def);
+            // Without its blueprint, a padlock in place of its picture.
+            picture.Texture = Make.Icon(known ? IconOf(def) : "lock");
+            picture.Modulate = known ? ThemeFactory.Accent : ThemeFactory.Warm;
+            button.GetChild<Control>(0).Modulate = known ? Colors.White : new Color(1, 1, 1, 0.65f);
             var price = _session.Sim.CostOf(def, blueprint == def ? _session.Tools.Size : 0);
             foreach (var (type, label) in cost)
             {
@@ -171,7 +185,9 @@ public sealed partial class ToolBar : VBoxContainer
     {
         var button = Make.Button("", () =>
         {
-            _session.Tools.Use(Tool.Build, def);
+            // Without its blueprint, where to get it.
+            if (Sim.Colony.MilestoneSystem.Knows(_session.Sim.State, def)) _session.Tools.Use(Tool.Build, def);
+            else _session.Hud.ShowState(StateTab.Blueprints);
             Refresh();
         }).Into(grid);
         button.ToggleMode = true;
@@ -179,7 +195,7 @@ public sealed partial class ToolBar : VBoxContainer
         button.TooltipText = Describe(def);
         var line = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }.Into(button);
         line.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, 6);
-        Make.Image(BuildingIcons.GetValueOrDefault(def.Id, "build"), 23, ThemeFactory.Accent).Into(line);
+        var picture = Make.Image(IconOf(def), 23, ThemeFactory.Accent).Into(line);
         var texts = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter }.Into(line);
         texts.AddThemeConstantOverride("separation", -1);
         Make.Label(Text.BuildingName(def.Id), 13).Into(texts);
@@ -191,12 +207,12 @@ public sealed partial class ToolBar : VBoxContainer
             var (icon, color) = TopBar.Look(type);
             Make.Image(icon, 14, color).Into(prices);
             cost[type] = Make.Label(size: 12).Into(prices);
-            cost[type].CustomMinimumSize = new Vector2(24, 0);
+            cost[type].CustomMinimumSize = new Vector2(def.Cost.Count > 3 ? 0 : 24, 0);
         }
-        _cards.Add((def, button, cost));
+        _cards.Add((def, button, cost, picture));
     }
 
-    private string Describe(BuildingDef def)
+    public string Describe(BuildingDef def)
     {
         var lines = new List<string> { Text.BuildingDescription(def.Id), "", $"{Text.T("COST")}: {ToolController.CostText(_session.Sim.CostOf(def))}" };
         if (def.Produces.Count > 0) lines.Add($"{Text.T("BUILDING_PRODUCES")}: {Rates(def.Produces)}");
@@ -216,6 +232,8 @@ public sealed partial class ToolBar : VBoxContainer
         if (def.Electrical) lines.Add(Text.T("BUILDING_ELECTRICAL"));
         lines.Add(Text.T("BUILDING_SIZE", string.Join(", ", Enumerable.Range(0, def.SizeCount).Select(i => $"{def.SizeAt(i).Width} × {def.SizeAt(i).Height}"))));
         if (def.Beds > 0) lines.Add(Text.T("BUILDING_BEDS", def.Beds));
+        if (def.Comfort > 0) lines.Add(Text.T("PIECE_COMFORT", Text.Number(def.Comfort)));
+        if (def.Blueprint > 0) lines.Add(Text.T("BUILDING_BLUEPRINT", def.Blueprint));
         if (def.WasteEmission > 0) lines.Add(Text.T("BUILDING_EMITS", Text.Number(def.WasteEmission)));
         if (def.Fixation > 0) lines.Add(Text.T("BUILDING_FIXATION", Text.Number(def.FixationRadius)));
         if (def.AreaShielding > 0) lines.Add(Text.T("BUILDING_AREA_SHIELD", Text.Number(def.AreaShielding)));

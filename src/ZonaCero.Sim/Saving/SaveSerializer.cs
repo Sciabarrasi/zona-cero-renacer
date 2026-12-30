@@ -25,7 +25,21 @@ public static class SaveSerializer
         [4] = FromFormat4,
         // Before the tutorial and the alarm. The missions done stay done.
         [5] = root => (root["tutorial"], root["alarm"], root["alarmServed"]) = (false, "none", false),
+        [6] = FromFormat6,
     };
+
+    /// <summary>
+    /// Before the State and its points. What was already achieved is recognised as soon as the game goes on. Pads could be
+    /// marked for supplies, but there were none: they all take them now.
+    /// </summary>
+    private static void FromFormat6(JsonObject root)
+    {
+        (root["statePoints"], root["completedMilestones"], root["blueprints"]) = (0, new JsonArray(), new JsonArray());
+        (root["order"], root["orderSize"], root["supplyIn"], root["supplyCooldown"]) = (new JsonObject(), 0, -1, 0);
+        (root["cargo"], root["cargoPrice"]) = (new JsonObject(), 0);
+        root["stats"]!["supplyFlights"] = 0;
+        foreach (var building in root["buildings"]!.AsArray().OfType<JsonObject>()) building["acceptsTrade"] = true;
+    }
 
     /// <summary>
     /// Before the furniture: every building keeps the size it had and gets the basic pieces when the game is restored.

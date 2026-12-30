@@ -22,7 +22,14 @@ public sealed class Autopilot(Simulation sim)
         ("compactor", 3), ("canteen", 2), ("housing", 4), ("pine", 60), ("oxygen_pump", 4), ("laboratory", 2), ("compactor", 4),
     ];
 
+    /// <summary>Blueprints in the order in which it saves for them.</summary>
+    private static readonly string[] Wishes =
+        ["recycling_plant", "deep_well", "solar_field", "residence", "vertical_farm", "materials_complex", "home_tower", "solar_tower", "water_plant", "biosphere"];
+
     private GameState State => sim.State;
+
+    /// <summary>Whether it keeps the points of the State for the blueprints. If not, it spends them on supplies as they come.</summary>
+    public bool Patient { get; init; } = true;
 
     public void Act()
     {
@@ -43,13 +50,17 @@ public sealed class Autopilot(Simulation sim)
         }
         if (AlarmSystem.Suggested(State) is var alarm and not AlarmLevel.None) sim.SetAlarm(alarm);
         ChooseMachines();
-        if (State.Seconds % 10 < 1) AskForPeople();
+        if (State.Seconds % 10 < 1)
+        {
+            AskForPeople();
+            SpendPoints();
+        }
         if (State.Buildings.Find(b => b.Def.Crate && !b.Opened) is { } crate) sim.OpenCrate(crate.Id);
 
         var urgent = Needed();
         if (State.Seconds % 3 < 1 && (urgent is null || State.Economy.CanPay(sim.CostOf(State.Config.Building(urgent))))) Furnish();
-        if (urgent is not null) TryBuild(State.Config.Building(urgent));
-        else
+        if (urgent is not null) TryBuild(Best(urgent));
+        else if (!BuildAdvanced())
         {
             var reserved = new Dictionary<ResourceType, double>();
             foreach (var (id, count) in _plan)
@@ -61,6 +72,40 @@ public sealed class Autopilot(Simulation sim)
                 foreach (var (type, amount) in cost) reserved[type] = reserved.GetValueOrDefault(type) + amount;
             }
         }
+    }
+
+    /// <summary>The largest version of a building that it knows and can pay.</summary>
+    private BuildingDef Best(string id)
+    {
+        var best = State.Config.Building(id);
+        while (State.Config.Buildings.FirstOrDefault(b => b.Improves == best.Id) is { } next && MilestoneSystem.Knows(State, next) && State.Economy.CanPay(sim.CostOf(next))) best = next;
+        return best;
+    }
+
+    /// <summary>One of each, once the rest of the base stands. True while it is saving for the next one.</summary>
+    private bool BuildAdvanced()
+    {
+        if (Wishes.Select(State.Config.Building).FirstOrDefault(b => State.Blueprints.Contains(b.Id) && State.CountOf(b.Id) == 0) is not { } def) return false;
+        var cost = sim.CostOf(def);
+        // It does not fit in the stores: another one.
+        if (cost.Any(c => State.Economy.Capacity(c.Key) < c.Value))
+        {
+            if (State.Buildings.All(b => b.Def.Id != "depot" || b.Completed)) TryBuild(State.Config.Building("depot"));
+            return true;
+        }
+        return !State.Economy.CanPay(cost) || TryBuild(def);
+    }
+
+    private void SpendPoints()
+    {
+        if (Patient)
+        {
+            if (Wishes.Select(State.Config.Building).FirstOrDefault(b => !State.Blueprints.Contains(b.Id)) is { } wish) sim.BuyBlueprint(wish);
+            return;
+        }
+        sim.SetOrderSize(State.StatePoints >= 40 ? 2 : State.StatePoints >= 15 ? 1 : 0);
+        foreach (var crate in new[] { "materials", "spares", "food" }) sim.SetOrder(crate, 1);
+        sim.RequestSupplies();
     }
 
     /// <summary>What the tutorial asks for: measuring and cleaning the place of the first buildings.</summary>

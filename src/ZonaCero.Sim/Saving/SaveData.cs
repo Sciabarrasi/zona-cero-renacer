@@ -11,7 +11,7 @@ namespace ZonaCero.Sim.Saving;
 public sealed record SaveData
 {
     /// <summary>Raise it when the format changes, and add the conversion in <see cref="SaveSerializer"/>.</summary>
-    public const int CurrentFormat = 6;
+    public const int CurrentFormat = 7;
 
     public required int Format { get; init; }
     public required DateTime SavedAtUtc { get; init; }
@@ -54,6 +54,15 @@ public sealed record SaveData
     public required List<string> CompletedObjectives { get; init; }
     public required double ArrivalIn { get; init; }
     public required double ArrivalCooldown { get; init; }
+    public required int StatePoints { get; init; }
+    public required List<string> CompletedMilestones { get; init; }
+    public required List<string> Blueprints { get; init; }
+    public required Dictionary<string, int> Order { get; init; }
+    public required int OrderSize { get; init; }
+    public required double SupplyIn { get; init; }
+    public required double SupplyCooldown { get; init; }
+    public required Dictionary<ResourceType, double> Cargo { get; init; }
+    public required int CargoPrice { get; init; }
     public required bool GameOver { get; init; }
 
     public static SaveData Capture(GameState s, DateTime savedAtUtc)
@@ -110,6 +119,15 @@ public sealed record SaveData
             CompletedObjectives = [.. s.CompletedObjectives.Order(StringComparer.Ordinal)],
             ArrivalIn = s.ArrivalIn,
             ArrivalCooldown = s.ArrivalCooldown,
+            StatePoints = s.StatePoints,
+            CompletedMilestones = [.. s.CompletedMilestones.Order(StringComparer.Ordinal)],
+            Blueprints = [.. s.Blueprints.Order(StringComparer.Ordinal)],
+            Order = new(s.Order),
+            OrderSize = s.OrderSize,
+            SupplyIn = s.SupplyIn,
+            SupplyCooldown = s.SupplyCooldown,
+            Cargo = new(s.Cargo),
+            CargoPrice = s.CargoPrice,
             GameOver = s.GameOver,
         };
     }
@@ -131,6 +149,8 @@ public sealed record SaveData
             ArrivalIn = ArrivalIn, ArrivalCooldown = ArrivalCooldown, GameOver = GameOver,
             Stability = Stability, Shock = Shock, IntroPending = IntroPending,
             Tutorial = Tutorial, Alarm = Alarm, AlarmServed = AlarmServed,
+            StatePoints = StatePoints, SupplyIn = SupplyIn, SupplyCooldown = SupplyCooldown, CargoPrice = CargoPrice,
+            OrderSize = Math.Clamp(OrderSize, 0, config.Supplies.Sizes.Count - 1),
         };
         (state.Raid.NextIn, state.Raid.Size, state.Raid.Path) = (Raid.NextIn, Raid.Size, [.. Raid.Path]);
         (state.Raid.Progress, state.Raid.Leaving) = (Raid.Progress, Raid.Leaving);
@@ -204,6 +224,10 @@ public sealed record SaveData
             state.Surveys.Add(new Survey { Id = v.Id, X = v.X, Y = v.Y, Width = v.Width, Height = v.Height, Progress = v.Progress });
         foreach (var (role, count) in Request) state.Request[role] = count;
         state.CompletedObjectives.UnionWith(CompletedObjectives);
+        state.CompletedMilestones.UnionWith(CompletedMilestones);
+        state.Blueprints.UnionWith(Blueprints);
+        foreach (var (crate, count) in Order) if (config.Supplies.Crates.Any(c => c.Id == crate)) state.Order[crate] = count;
+        foreach (var (type, amount) in Cargo) state.Cargo[type] = amount;
 
         state.OnBuildingsChanged();
         // The dose is refreshed every few ticks, so the one in force is restored instead of recalculated.

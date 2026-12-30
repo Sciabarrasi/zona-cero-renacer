@@ -24,7 +24,7 @@ public readonly record struct Spot(Vector3 Position, float Yaw, bool Lying = fal
 /// Shape of each building. If there is a final model at res://models/&lt;id&gt;.glb (and &lt;id&gt;_roof.glb) it is used instead:
 /// replacing the provisional art needs no code.
 /// </summary>
-public static class BuildingMeshes
+public static partial class BuildingMeshes
 {
     private const string White = "d9d6cb", Grey = "8d9491", Dark = "4b5455", Orange = "d9803b", Blue = "5b8fa8",
         Green = "6f9a4d", Yellow = "e0b43f", Rust = "9a5a3a", Glass = "a9cfc9", Earth = "77664e", Floor = "a39d8f",
@@ -43,7 +43,7 @@ public static class BuildingMeshes
     private static readonly Dictionary<string, Mesh> Ghosts = [];
 
     /// <summary>Whether it is walked into: it has walls with doors, and corridors open into it.</summary>
-    public static bool IsRoom(BuildingDef def) => Rooms.Contains(def.Id);
+    public static bool IsRoom(BuildingDef def) => Rooms.Contains(def.Id) || AdvancedRooms.Contains(def.Id);
 
     public static BuildingShape For(BuildingDef def) => For(def, def.Width, def.Height, FrontDoor);
 
@@ -118,7 +118,7 @@ public static class BuildingMeshes
     }
 
     /// <summary>Where people stand, sit or lie in a building.</summary>
-    public static IReadOnlyList<Spot> Spots(string id, SpotKind kind) => SpotTable.TryGetValue((id, kind), out var spots) ? spots : [];
+    public static IReadOnlyList<Spot> Spots(string id, SpotKind kind) => SpotTable.TryGetValue((id, kind), out var spots) || AdvancedSpots.TryGetValue((id, kind), out spots) ? spots : [];
 
     private static readonly Dictionary<(string, SpotKind), Spot[]> SpotTable = new()
     {
@@ -337,6 +337,7 @@ public static class BuildingMeshes
     private static void Generate(BuildingDef def, int width, int height, IReadOnlyList<Door> doors, LowPoly s, LowPoly roof)
     {
         float w = width * Space.Cell - 0.3f, d = height * Space.Cell - 0.3f;
+        if (GenerateAdvanced(def.Id, w, d, doors, s, roof)) return;
         switch (def.Id)
         {
             case "shelter":
@@ -399,23 +400,7 @@ public static class BuildingMeshes
                 roof.Glass(false);
                 Walls(roof, w - 0.16f, d - 0.16f, DoorHeight, 0.2f, White, []);
                 Doors(s, roof, w, d, doors, Orange);
-                {
-                    // A glass vault with cut corners: each ring is smaller than the previous one, and the ridge follows the long side.
-                    const int rings = 5;
-                    const float rise = 2.6f, foot = DoorHeight + 0.2f;
-                    float halfW = w / 2 - 0.15f, halfD = d / 2 - 0.15f, small = Math.Min(halfW, halfD);
-                    Vector2[] RingAt(float a) => CutCorners(halfW - small * (1 - Mathf.Cos(a)), halfD - small * (1 - Mathf.Cos(a)), small * 0.42f * Mathf.Cos(a));
-                    for (var i = 0; i < rings; i++)
-                    {
-                        float a = Mathf.Pi / 2 * 0.86f * i / rings, b = Mathf.Pi / 2 * 0.86f * (i + 1) / rings;
-                        Vector2[] low = RingAt(a), high = RingAt(b);
-                        float y = foot + rise * Mathf.Sin(a), top = foot + rise * Mathf.Sin(b);
-                        roof.Glass().Loft(low, y, high, top, Glass).Glass(false);
-                        for (var j = 0; j < low.Length; j++) roof.Beam(new(low[j].X, y, low[j].Y), new(high[j].X, top, high[j].Y), 0.1f, White);
-                        if (i < rings - 1) continue;
-                        roof.Slab(high, top, 0.14f, White).Box(0, top + 0.14f, 0, 1.2f, 0.25f, 0.9f, Orange);
-                    }
-                }
+                Vault(roof, w, d, DoorHeight + 0.2f, 2.6f, 5, 0.1f);
                 break;
             case "solar_panel":
                 s.Box(0, 0, 0, w, 0.15f, d, Dark);

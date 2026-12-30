@@ -176,8 +176,8 @@ public class InteriorTests
         sim.Run(1);
         Assert.Equal(before * 0.6, ArrivalSystem.FlightSeconds(sim.State), 6);
 
-        Assert.True(pad is { AcceptsPeople: true, AcceptsTrade: false });
-        sim.SetPad(pad.Id, people: true, trade: true);
+        Assert.True(pad is { AcceptsPeople: true, AcceptsTrade: true });
+        sim.SetPad(pad.Id, people: true, trade: false);
         Assert.NotNull(ArrivalSystem.Pad(sim.State));
         sim.SetPad(pad.Id, people: false, trade: true);
         Assert.Equal(Refusal.PadClosed, ArrivalSystem.Blocker(sim.State));

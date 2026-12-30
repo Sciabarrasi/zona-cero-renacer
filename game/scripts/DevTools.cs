@@ -71,7 +71,7 @@ public sealed partial class DevTools : Node
     {
         Advance(session.Sim, seconds);
         await Frames(3);
-        session.Hud.CloseModal();
+        session.DismissAnnouncements();
     }
 
     private async Task Smoke()
@@ -94,6 +94,7 @@ public sealed partial class DevTools : Node
         await Play(session, 420);
         await FurnishAndLayCables(session);
         await GiveAlarms(session);
+        await TradeWithTheState(session);
         foreach (var tool in Enum.GetValues<Tool>())
         {
             session.Tools.Use(tool, tool == Tool.Build ? _main.Config.Building("well") : null);
@@ -161,7 +162,16 @@ public sealed partial class DevTools : Node
     {
         var state = session.Sim.State;
         Check(session.Intro is not null && session.Paused && !session.Hud.Visible, "start with the arrival of the helicopter");
-        for (var t = 0f; t < session.Intro!.Length; t += 1.5f)
+        var helicopter = Helicopters(session.Intro!).First();
+        var (lean, shake, last) = (0f, 0f, 0f);
+        for (var step = 0; step * 0.05f < session.Intro!.DropTime; step++)
+        {
+            session.Intro.Seek(step * 0.05f);
+            if (step % 30 == 0) await Frames(1);
+            Measure(helicopter, 0.05f, step, ref lean, ref shake, ref last);
+        }
+        CheckLoad("arrival", lean, shake);
+        for (var t = session.Intro.DropTime; t < session.Intro.Length; t += 1.5f)
         {
             session.Intro.Seek(t);
             await Frames(1);
@@ -173,6 +183,24 @@ public sealed partial class DevTools : Node
         await Frames(20);
         await Click(FindButtons(session.Hud).First(b => b.Text == Text.T("CRATE_OPEN") && b.IsVisibleInTree()).GetGlobalRect().GetCenter());
         Check(state.Buildings.Any(b => b.Opened) && state.Economy.Stock(ResourceType.Scrap) >= 150, "open the supply crate");
+    }
+
+    private static IEnumerable<World.Helicopter> Helicopters(Node root) => root.FindChildren("*", "", true, false).OfType<World.Helicopter>();
+
+    /// <summary>How far from upright the load that hangs is, in degrees, and how fast that changes, in degrees per second.</summary>
+    private static void Measure(World.Helicopter helicopter, float seconds, int step, ref float lean, ref float shake, ref float last)
+    {
+        var now = Mathf.RadToDeg(helicopter.Load.Basis.Y.AngleTo(Vector3.Up));
+        lean = Math.Max(lean, now);
+        if (step > 0) shake = Math.Max(shake, Math.Abs(now - last) / seconds);
+        last = now;
+    }
+
+    /// <summary>A heavy crate sways a little; it is not thrown about.</summary>
+    private static void CheckLoad(string flight, float lean, float shake)
+    {
+        GD.Print($"LOAD {flight} lean={lean:0.0} shake={shake:0.0}/s");
+        Check(lean < 10 && shake < 12, $"keep the crate calm in the {flight}");
     }
 
     /// <summary>The card of the tutorial, its help and the way out.</summary>
@@ -351,20 +379,91 @@ public sealed partial class DevTools : Node
         session.SetSpeed(1);
         GD.Print("FURNISH_OK");
 
-        Building Put(string id, int size, double away)
-        {
-            var def = _main.Config.Building(id);
-            foreach (var type in sim.CostOf(def, size).Keys) state.Economy.SetStock(type, 1000);
-            state.Economy.SetStock(ResourceType.Scrap, 1000);
-            var center = grid.Index(state.Sector.StartX, state.Sector.StartY);
-            var cell = grid.CellsWithin(center, 30).Where(c => grid.Distance(c, center) > away).OrderBy(c => grid.Distance(c, center))
-                .First(c => sim.CanPlace(def, grid.X(c), grid.Y(c), size).Ok && (away == 0 || !CableSystem.Touches(state, grid.X(c), grid.Y(c), def.Width, def.Height)));
-            sim.Place(def, grid.X(cell), grid.Y(cell), size);
-            state.Buildings[^1].BuiltSeconds = def.BuildSeconds;
-            return state.Buildings[^1];
-        }
+        Building Put(string id, int size, double away) => DevTools.Put(session, id, size, away);
         Vector2 On(Building building) => session.CameraRig.Camera.UnprojectPosition(World.BuildingsView.Center(building));
         Vector2 Tile(Building room, float x, float y) => session.CameraRig.Camera.UnprojectPosition(World.FurnitureView.PointOf(room, x, y));
+    }
+
+    /// <summary>The announcement, the panel with its three tabs, an order that arrives and a blueprint that is used, with the mouse.</summary>
+    private async Task TradeWithTheState(GameSession session)
+    {
+        var (sim, state) = (session.Sim, session.Sim.State);
+        session.DismissAnnouncements();
+        session.Hud.AnnounceState(1);
+        await Frames(5);
+        await Press(Text.T("STATE_NEWS_OPEN"));
+        Check(!session.Interrupted && session.Hud.StateOpen, "go from the announcement to the milestones");
+        await Key(Godot.Key.Escape);
+        Check(!session.Hud.StateOpen, "close the panel of the State");
+        state.StatePoints = 200;
+        state.Blueprints.Clear();
+        if (SupplySystem.Pad(state) is null) Put(session, "landing_pad");
+        state.ArrivalIn = -1;
+
+        await Key(Godot.Key.P);
+        await Press(Text.T("STATE_TAB_Supplies"));
+        await Press("+");
+        Check(SupplySystem.CratesOrdered(state) == 1, "order a crate");
+        await Press(Text.T("SUPPLY_CALL"));
+        Check(state.SupplyIn > 0 && state.StatePoints < 200, "call the supplies");
+        // The last seconds, as they are seen.
+        state.SupplyIn = 11;
+        session.SetSpeed(4);
+        World.Helicopter? helicopter = null;
+        var (lean, shake, last, before, steps) = (0f, 0f, 0f, state.SupplyIn, 0);
+        while (state.SupplyIn > 0.5)
+        {
+            await Frames(1);
+            helicopter ??= Helicopters(session).FirstOrDefault(h => h.Visible && h.GetParent() is World.PadFlight);
+            if (helicopter is null || before - state.SupplyIn < 0.09) continue;
+            Measure(helicopter, (float)(before - state.SupplyIn), steps++, ref lean, ref shake, ref last);
+            before = state.SupplyIn;
+        }
+        session.SetSpeed(1);
+        CheckLoad("supply flight", lean, shake);
+        // Without the autopilot, which has its own plans for the points.
+        for (var t = 0; t < (SupplySystem.FlightSeconds(state) + 1) * state.Config.Balance.TicksPerSecond; t++) sim.Tick();
+        Check(state.Stats.SupplyFlights == 1, "receive the supplies");
+
+        var def = _main.Config.Building("solar_field");
+        await Press(Text.T("STATE_TAB_Blueprints"));
+        await Press(Text.T("STATE_POINTS", def.Blueprint));
+        Check(state.Blueprints.Contains(def.Id), "get a blueprint");
+        await Press(Text.T("BLUEPRINT_BUILD"));
+        Check(!session.Hud.StateOpen && session.Tools.Blueprint == def, "take the building out of its blueprint");
+        await Key(Godot.Key.Escape);
+        foreach (var type in sim.CostOf(def).Keys) state.Economy.SetStock(type, 1000);
+        Put(session, def.Id);
+        foreach (var advanced in _main.Config.Buildings.Where(b => b.Blueprint > 0)) World.BuildingMeshes.For(advanced);
+        await Frames(10);
+        session.DismissAnnouncements();
+        GD.Print("STATE_OK");
+
+        async Task Press(string text)
+        {
+            await Frames(12);
+            await Click(FindButtons(session.Hud).First(b => b.IsVisibleInTree() && !b.Disabled && b.Text == text && (text != Text.T("TOOL_BUILD") || b.TooltipText == Text.T("BLUEPRINT_BUILD_HINT"))).GetGlobalRect().GetCenter());
+            await Frames(3);
+        }
+    }
+
+    /// <summary>A finished building in the free place closest to the start, at some distance if asked.</summary>
+    private static Building Put(GameSession session, string id, int size = 0, double away = 0)
+    {
+        var (sim, state) = (session.Sim, session.Sim.State);
+        var grid = state.Grid;
+        var def = state.Config.Building(id);
+        foreach (var type in sim.CostOf(def, size).Keys) state.Economy.SetStock(type, 1000);
+        state.Economy.SetStock(ResourceType.Scrap, 1000);
+        var center = grid.Index(state.Sector.StartX, state.Sector.StartY);
+        var refusals = grid.CellsWithin(center, 55).Select(c => sim.CanPlace(def, grid.X(c), grid.Y(c), size).Refusal).CountBy(r => r).ToList();
+        if (refusals.All(r => r.Key != Refusal.None)) throw new InvalidOperationException($"No room for {id}: {string.Join(", ", refusals)}");
+        var cell = grid.CellsWithin(center, 55).Where(c => grid.Distance(c, center) > away).OrderBy(c => grid.Distance(c, center))
+            .First(c => sim.CanPlace(def, grid.X(c), grid.Y(c), size).Ok && (away == 0 || !CableSystem.Touches(state, grid.X(c), grid.Y(c), def.Width, def.Height)));
+        sim.Place(def, grid.X(cell), grid.Y(cell), size);
+        state.Buildings[^1].BuiltSeconds = def.BuildSeconds;
+        state.OnBuildingsChanged();
+        return state.Buildings[^1];
     }
 
     private static void Check(bool ok, string what)
@@ -416,6 +515,12 @@ public sealed partial class DevTools : Node
         // The size of a Steam Deck, the smallest supported.
         DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
         DisplayServer.WindowSetSize(new Vector2I(1280, 800));
+        if (part == "4")
+        {
+            await StateShots();
+            GD.Print("SHOTS_OK");
+            return;
+        }
         if (part is null or "1")
         {
             _main.ShowMenu();
@@ -429,7 +534,7 @@ public sealed partial class DevTools : Node
         await Frames(20);
         if (part is null or "1") for (var (i, intro) = (0, session.Intro!); i < 8; i++)
         {
-            float[] times = [2.5f, 5.2f, 9.5f, 15, intro.DropTime - 2.2f, intro.DropTime + 0.6f, intro.DropTime + 3, intro.Length - 1];
+            float[] times = [0.9f, 3.2f, 9.5f, 15, intro.DropTime - 2.2f, intro.DropTime + 0.6f, intro.DropTime + 3, intro.Length - 1];
             intro.Seek(times[i] - 0.5f);
             await Seconds(0.5);
             await Shot("0-intro-" + (i + 1), 1);
@@ -503,6 +608,102 @@ public sealed partial class DevTools : Node
             await Advanced();
         }
         GD.Print("SHOTS_OK");
+
+        // The panel of the State, the helicopter with the supplies and the ten advanced buildings, on clean ground.
+        async Task StateShots()
+        {
+            _main.NewGame(1, Difficulty.Easy, seed: 42);
+            var session = _main.Session!;
+            session.Intro!.Skip();
+            var (sim, state) = (session.Sim, session.Sim.State);
+            await Play(session, 420);
+            state.StatePoints = 260;
+            foreach (var id in new[] { "deep_well", "vertical_farm" }) sim.BuyBlueprint(_main.Config.Building(id));
+            state.StatePoints = 187;
+            session.Hud.AnnounceState(1);
+            await Shot("20-aviso", 30);
+            session.DismissAnnouncements();
+            session.Hud.ShowState(Ui.StateTab.Milestones);
+            await Shot("20-hitos", 30);
+            (state.OrderSize, state.Order["spares"], state.Order["food"]) = (1, 1, 2);
+            session.Hud.ShowState(Ui.StateTab.Supplies);
+            await Shot("20-suministros", 30);
+            session.Hud.ShowState(Ui.StateTab.Blueprints);
+            await Shot("20-recetas", 30);
+            session.Hud.ToggleState();
+            session.Hud.ToggleBuildMenu();
+            await Frames(10);
+            await Click(FindButtons(session.Hud).First(b => b.Text == Text.T("CATEGORY_advanced")).GetGlobalRect().GetCenter());
+            await Shot("20-menu", 30);
+            session.Hud.ToggleBuildMenu();
+
+            var grid = state.Grid;
+            (state.SupplyCooldown, state.ArrivalIn) = (0, -1);
+            var pad = SupplySystem.Pad(state) ?? Put(session, "landing_pad");
+            session.CameraRig.LookAtPoint(World.BuildingsView.Center(pad), 30, 0.4f);
+            session.Select(new(SelectionKind.Building, pad.Id));
+            state.StatePoints = 100;
+            GD.Print("SUPPLIES " + sim.RequestSupplies().Refusal);
+            session.SetSpeed(1);
+            // From farther away, to see it come in.
+            state.SupplyIn = 9.5;
+            session.CameraRig.LookAtPoint(World.BuildingsView.Center(pad) + new Vector3(-22, 0, 0), 62, 0.4f);
+            await Seconds(1.8);
+            await Shot("21-suministros-lejos", 1);
+            session.CameraRig.LookAtPoint(World.BuildingsView.Center(pad), 30, 0.4f);
+            await Seconds(5.4);
+            await Shot("21-suministros-llegan", 1);
+            await Seconds(2.6);
+            await Shot("21-suministros-sueltan", 1);
+            await Seconds(3.5);
+            await Shot("21-suministros-en-pista", 1);
+            session.Select(Selection.None);
+            session.DismissAnnouncements();
+
+            await UntilNoon();
+            // A field of its own, with a road to nowhere: only to see them.
+            foreach (var b in state.Buildings.Where(b => !b.Def.Mine).ToList()) if (state.Buildings.Contains(b)) state.Buildings.Remove(b);
+            Array.Clear(grid.Ground);
+            Array.Clear(grid.Debris);
+            Array.Clear(grid.Tree);
+            Array.Fill(grid.Measured, true);
+            grid.Hotspots.Clear();
+            foreach (var type in Enum.GetValues<ResourceType>()) if (type != ResourceType.Waste) state.Economy.SetStock(type, 100000);
+            state.OnBuildingsChanged();
+            Sim.World.RadiationSystem.UpdateDose(state);
+            sim.Tick();
+            session.Hud.Visible = false;
+            var shown = new List<Building>();
+            foreach (var def in _main.Config.Buildings.Where(b => b.Blueprint > 0))
+            {
+                state.Blueprints.Add(def.Id);
+                foreach (var type in sim.CostOf(def).Keys) state.Economy.SetStock(type, 100000);
+                shown.Add(Put(session, def.Id));
+            }
+            var before = Put(session, "housing");
+            Put(session, "solar_panel");
+            foreach (var type in new[] { ResourceType.Energy, ResourceType.Water, ResourceType.Food }) state.Economy.SetStock(type, 100000);
+            for (var t = 0; t < 30; t++) sim.Tick();
+            session.SetSpeed(1);
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(state.Sector.StartX, state.Sector.StartY), 95, 0.6f);
+            await Shot("22-avanzados", 60);
+            foreach (var building in shown)
+            {
+                session.DismissAnnouncements();
+                session.CameraRig.LookAtPoint(World.BuildingsView.Center(building), 6 + building.Width * 3.6f, 0.6f);
+                await Shot("22-" + building.Def.Id, 30);
+                if (!World.BuildingMeshes.IsRoom(building.Def)) continue;
+                session.ToggleRoofs();
+                await Shot($"22-{building.Def.Id}-dentro", 20);
+                session.ToggleRoofs();
+            }
+
+            async Task UntilNoon()
+            {
+                while (Math.Abs(state.Hour - 12) > 0.15) Advance(sim, 1);
+                await Play(session, 0);
+            }
+        }
 
         async Task Colony()
         {

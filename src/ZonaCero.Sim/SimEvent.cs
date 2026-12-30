@@ -20,6 +20,15 @@ public enum SimEventType
     TutorialStepDone,
     MissionsOpened,
     ObjectiveCompleted,
+    /// <summary>Text = milestone, Amount = points.</summary>
+    MilestoneReached,
+    /// <summary>Amount = seconds.</summary>
+    SuppliesAnnounced,
+    SuppliesArrived,
+    /// <summary>There is nowhere to land. Amount = points given back.</summary>
+    SuppliesCancelled,
+    /// <summary>Text = building.</summary>
+    BlueprintObtained,
     /// <summary>The first security centre is ready.</summary>
     AlarmReady,
     /// <summary>Text = level.</summary>

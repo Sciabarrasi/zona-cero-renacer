@@ -12,8 +12,10 @@ public static class ArrivalSystem
     public static Building? Pad(GameState state) => state.Buildings.Find(b => b.Def.LandingPad && b is { Completed: true, Connected: true, Enabled: true, AcceptsPeople: true });
 
     /// <summary>With a radio in the security centre they do not have to look for the colony.</summary>
-    public static double FlightSeconds(GameState state) =>
-        state.Config.Balance.Arrivals.FlightSeconds * (state.Buildings.Any(b => b.HasRadio) ? state.Config.Balance.Arrivals.RadioFlightFactor : 1);
+    public static double FlightSeconds(GameState state) => WithRadio(state, state.Config.Balance.Arrivals.FlightSeconds);
+
+    public static double WithRadio(GameState state, double seconds) =>
+        seconds * (state.Buildings.Any(b => b.HasRadio) ? state.Config.Balance.Arrivals.RadioFlightFactor : 1);
 
     /// <summary>Why a group cannot be asked for right now.</summary>
     public static Refusal Blocker(GameState state)
@@ -23,6 +25,7 @@ public static class ArrivalSystem
         if (Pad(state) is null) return state.Buildings.Any(b => b is { Def.LandingPad: true, Completed: true, AcceptsPeople: false }) ? Refusal.PadClosed : Refusal.NoLandingPad;
         if (state.ArrivalIn >= 0) return Refusal.FlightComing;
         if (state.ArrivalCooldown > 0) return Refusal.FlightCooldown;
+        if (state.SupplyIn >= 0 && SupplySystem.Pad(state) == Pad(state)) return Refusal.PadBusy;
         if (count == 0) return Refusal.EmptyRequest;
         if (count > Seats(state)) return Refusal.TooManyRequested;
         if (StabilitySystem.LevelOf(state) < StabilityLevel.Good) return Refusal.LowStability;

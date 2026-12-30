@@ -20,6 +20,17 @@ public enum Refusal
     AlreadyOpened,
     NoLandingPad,
     PadClosed,
+    PadClosedToSupplies,
+    /// <summary>A helicopter of the other kind is on its way to the only pad.</summary>
+    PadBusy,
+    SuppliesComing,
+    SuppliesCooldown,
+    EmptyOrder,
+    NotEnoughPoints,
+    /// <summary>The State has not handed over the blueprint of that building.</summary>
+    NoBlueprint,
+    NeedsPreviousBlueprint,
+    AlreadyKnown,
     FlightComing,
     FlightCooldown,
     EmptyRequest,

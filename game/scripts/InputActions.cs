@@ -8,7 +8,7 @@ public static class InputActions
     public const string CameraForward = "camera_forward", CameraBack = "camera_back", CameraLeft = "camera_left",
         CameraRight = "camera_right", RotateLeft = "camera_rotate_left", RotateRight = "camera_rotate_right",
         ToolMeasure = "tool_measure", ToolClean = "tool_clean", ToolBuild = "tool_build",
-        ToolDemolish = "tool_demolish", ToolCable = "tool_cable", Furnish = "furnish", Turn = "turn_piece", Objectives = "objectives", HeatMap = "heat_map", Roofs = "toggle_roofs", Colony = "colony", Pause = "pause_simulation",
+        ToolDemolish = "tool_demolish", ToolCable = "tool_cable", Furnish = "furnish", Turn = "turn_piece", Objectives = "objectives", State = "state", HeatMap = "heat_map", Roofs = "toggle_roofs", Colony = "colony", Pause = "pause_simulation",
         Slower = "speed_slower", Faster = "speed_faster",
         AlarmNone = "alarm_none", AlarmYellow = "alarm_yellow", AlarmOrange = "alarm_orange", AlarmRed = "alarm_red", Save = "save_game", Fullscreen = "fullscreen",
         Cancel = "cancel";
@@ -29,6 +29,7 @@ public static class InputActions
         [Furnish] = [Key.F],
         [Turn] = [Key.R],
         [Objectives] = [Key.O],
+        [State] = [Key.P],
         [HeatMap] = [Key.H],
         [Roofs] = [Key.Tab],
         [Colony] = [Key.C],
