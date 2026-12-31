@@ -190,20 +190,23 @@ public sealed class Simulation
     /// The cable that would be laid with a building placed there, for those that take one by themselves. Null when it
     /// touches the base, when there is no base yet or when nothing is within reach.
     /// </summary>
-    public Building? AutoCableTarget(BuildingDef def, int x, int y, int size = 0)
+    public Building? AutoCableTarget(BuildingDef def, int x, int y, int size = 0, int turn = 0)
     {
-        var chosen = def.SizeAt(size);
+        var chosen = def.Footprint(size, turn);
         return !def.AutoCable || CableSystem.Touches(State, x, y, chosen.Width, chosen.Height) ? null
             : CableSystem.Closest(State, x, y, chosen.Width, chosen.Height);
     }
 
-    public CommandResult CanPlace(BuildingDef def, int x, int y, int size = 0)
+    /// <param name="x">First cell, once turned.</param>
+    /// <param name="turn">Quarter turns, from 0 to 3.</param>
+    public CommandResult CanPlace(BuildingDef def, int x, int y, int size = 0, int turn = 0)
     {
-        var (width, height) = (def.SizeAt(size).Width, def.SizeAt(size).Height);
+        var (width, height) = (def.Footprint(size, turn).Width, def.Footprint(size, turn).Height);
         if (State.GameOver) return new(Refusal.GameOver);
         if (!MilestoneSystem.Knows(State, def)) return new(Refusal.NoBlueprint);
         var grid = State.Grid;
         var worst = RadiationLevel.Safe;
+        var post = def.MinerPost ? MiningSystem.CheckPost(State, x, y, width, height) : Refusal.None;
         for (var cy = y; cy < y + height; cy++)
             for (var cx = x; cx < x + width; cx++)
             {
@@ -217,20 +220,22 @@ public sealed class Simulation
                 var level = State.Config.Balance.Radiation.LevelOf(grid.Dose[cell]);
                 if (level > worst) worst = level;
             }
+        if (post != Refusal.None) return new(post);
         if (worst > def.MaxLevel) return new(Refusal.TooRadioactive, Level: def.MaxLevel);
         if (State.Economy.MissingFor(CostOf(def, size)) is { } missing) return new(Refusal.MissingResource, Missing: missing);
         return CommandResult.Success;
     }
 
-    public CommandResult Place(BuildingDef def, int x, int y, int size = 0)
+    public CommandResult Place(BuildingDef def, int x, int y, int size = 0, int turn = 0)
     {
         if (!def.Buildable) throw new ArgumentException($"'{def.Id}' cannot be built by the player.", nameof(def));
-        var check = CanPlace(def, x, y, size);
+        var check = CanPlace(def, x, y, size, turn);
         if (!check.Ok) return check;
         var cost = CostOf(def, size);
-        var closest = AutoCableTarget(def, x, y, size);
+        var closest = AutoCableTarget(def, x, y, size, turn);
         State.Economy.Pay(cost);
-        var building = new Building { Id = State.NextBuildingId++, Def = def, X = x, Y = y, Width = def.SizeAt(size).Width, Height = def.SizeAt(size).Height, Paid = cost };
+        var footprint = def.Footprint(size, turn);
+        var building = new Building { Id = State.NextBuildingId++, Def = def, X = x, Y = y, Width = footprint.Width, Height = footprint.Height, Turn = def.Turnable ? turn & 3 : 0, Paid = cost };
         Interior.AddStarter(building, State.Config);
         State.Buildings.Add(building);
         for (var cy = y; cy < y + building.Height; cy++)

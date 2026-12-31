@@ -74,8 +74,9 @@ public class SpecialityTests
     {
         var sim = TestGame.Clean();
         sim.Finished("workshop", 3, 1);
+        sim.WithPost(sim.Mine());
         sim.State.Economy.SetStock(ResourceType.Zirconium, 0);
-        sim.Run(150);
+        sim.Run(180);
         Assert.True(sim.State.Stats.OreDelivered >= 8);
         Assert.True(sim.State.Stats.Produced[ResourceType.Zirconium] > 1);
     }
@@ -101,6 +102,7 @@ public class SpecialityTests
     public void Accidents_happen_only_in_the_mine()
     {
         var sim = TestGame.Clean();
+        foreach (var nth in new[] { 0, 1, 2 }) sim.WithPost(sim.Mine(nth));
         sim.State.Economy.SetStock(ResourceType.Water, 1e6);
         sim.State.Economy.SetStock(ResourceType.Food, 1e6);
         foreach (var c in sim.State.Colonists.Where(c => c.Role != Role.Medic)) c.Role = Role.Miner;

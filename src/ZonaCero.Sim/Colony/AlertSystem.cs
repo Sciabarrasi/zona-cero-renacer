@@ -2,7 +2,7 @@ using ZonaCero.Sim.World;
 
 namespace ZonaCero.Sim.Colony;
 
-public enum AlertType { NoWater, LowWater, NoFood, LowFood, LowPower, NightReserve, WasteOverflow, WasteHigh, Raid, Ill, NoMedicine, HighRadiation, LowProtein, Rain, Broken, NoSpares, NoWeapons, NoBeds, Disconnected, NoWorkers }
+public enum AlertType { NoWater, LowWater, NoFood, LowFood, LowPower, NightReserve, WasteOverflow, WasteHigh, Raid, Ill, NoMedicine, HighRadiation, LowProtein, Rain, Broken, NoSpares, NoWeapons, NoBeds, Disconnected, NoWorkers, NoMinerPost }
 
 public readonly record struct Alert(AlertType Type, bool Critical, int Count = 0);
 
@@ -45,6 +45,8 @@ public static class AlertSystem
         CountStatus(AlertType.Disconnected, BuildingStatus.Disconnected);
         var idle = state.Buildings.Count(b => b.Status == BuildingStatus.NoWorkers && !b.Def.Mine);
         if (idle > 0) alerts.Add(new Alert(AlertType.NoWorkers, false, idle));
+
+        if (MiningSystem.NeedsPost(state)) alerts.Add(new Alert(AlertType.NoMinerPost, false));
 
         alerts.Sort((a, b) => b.Critical.CompareTo(a.Critical) is var c and not 0 ? c : a.Type.CompareTo(b.Type));
         return alerts;

@@ -57,6 +57,7 @@ public sealed class Autopilot(Simulation sim)
         }
         if (State.Buildings.Find(b => b.Def.Crate && !b.Opened) is { } crate) sim.OpenCrate(crate.Id);
 
+        BuildMinerPost();
         var urgent = Needed();
         if (State.Seconds % 3 < 1 && (urgent is null || State.Economy.CanPay(sim.CostOf(State.Config.Building(urgent))))) Furnish();
         if (urgent is not null) TryBuild(Best(urgent));
@@ -72,6 +73,27 @@ public sealed class Autopilot(Simulation sim)
                 foreach (var (type, amount) in cost) reserved[type] = reserved.GetValueOrDefault(type) + amount;
             }
         }
+    }
+
+    /// <summary>One at the closest mine once the base has its first rooms, and another one when the miners no longer fit.</summary>
+    private void BuildMinerPost()
+    {
+        // At the start there is hardly anyone to clean the ground, and the base needs it more.
+        if (State.Seconds % 3 >= 1 || State.CountOf("landing_pad") == 0 || State.CountOf("housing") == 0) return;
+        var posts = State.CountOf("miner_post");
+        var mines = State.Buildings.Where(b => b.Def.Mine && State.IsExplored(b)).ToList();
+        if (posts >= mines.Count || posts > 0 && State.Colonists.Count(c => c.Role == Role.Miner) <= posts * mines[0].Def.Workers) return;
+        var def = State.Config.Building("miner_post");
+        if (!State.Economy.CanPay(sim.CostOf(def))) return;
+        var mine = mines.Where(m => MiningSystem.PostOf(State, m) is null).MinBy(m => State.Grid.Distance(State.Grid.Index(m.X, m.Y), State.Grid.Index(State.Sector.StartX, State.Sector.StartY)))!;
+        var reach = (int)State.Config.Balance.Mining.PostReach;
+        // On the side of the base, which is where the mouth is.
+        var spots = from x in Enumerable.Range(mine.X - reach - def.Width, 2 * (reach + def.Width) + mine.Width)
+                    from y in Enumerable.Range(mine.Y - reach - def.Height, 2 * (reach + def.Height) + mine.Height)
+                    orderby Math.Pow(x - State.Sector.StartX, 2) + Math.Pow(y - State.Sector.StartY, 2)
+                    select (x, y);
+        if (spots.Any(s => sim.Place(def, s.x, s.y).Ok)) return;
+        sim.MarkForCleaning(mine.X - reach, mine.Y - reach, mine.X + mine.Width + reach, mine.Y + mine.Height + reach, true);
     }
 
     /// <summary>The largest version of a building that it knows and can pay.</summary>

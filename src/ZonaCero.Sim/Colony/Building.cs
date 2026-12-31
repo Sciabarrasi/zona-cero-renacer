@@ -4,7 +4,7 @@ namespace ZonaCero.Sim.Colony;
 
 public enum BuildingStatus
 {
-    UnderConstruction, Disabled, Disconnected, NoWorkers, NoPower, LowPower, NoInput, StorageFull, Broken, Unexplored, Empty, NoSun, NoWind, Working,
+    UnderConstruction, Disabled, Disconnected, NoWorkers, NoPower, LowPower, NoInput, StorageFull, Broken, Unexplored, Empty, NoSun, NoWind, NoPost, Working,
 }
 
 public sealed class Building
@@ -15,6 +15,8 @@ public sealed class Building
     public required int Y { get; init; }
     public required int Width { get; init; }
     public required int Height { get; init; }
+    /// <summary>Quarter turns, from 0 to 3, like those of the furniture. <see cref="Width"/> and <see cref="Height"/> already count it.</summary>
+    public int Turn { get; init; }
     /// <summary>What was paid for it, needed to refund part of it.</summary>
     public required Dictionary<ResourceType, double> Paid { get; init; }
 

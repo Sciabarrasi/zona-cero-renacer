@@ -109,6 +109,8 @@ public static class GameConfigLoader
             }
         }
         Check(0 <= balance.Sun.Sunrise && balance.Sun.Sunrise < balance.Sun.Sunset && balance.Sun.Sunset <= 24, "balance: the sun must rise before it sets");
+        Check(balance.Mining is { LoadSize: > 0, SecondsPerUnit: > 0, PostReach: >= 1 }, "balance: miners need a load, a time per unit and a reach for their post");
+        Check(buildings.Any(b => b is { MinerPost: true, Buildable: true }) || !buildings.Any(b => b.Mine), "buildings: mines cannot be worked without a miners' post");
         Check(balance.Turbine.StartsAt < balance.Turbine.FullAt, "balance: turbines must start before they reach their maximum");
 
         Check(sectors.Count > 0, "sectors: at least one is needed");

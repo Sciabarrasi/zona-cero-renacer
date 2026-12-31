@@ -12,6 +12,7 @@
 
     { "id": "store_water", "track": "short", "condition": "buildingBuilt", "subject": "water_tank", "target": 1, "reward": { "scrap": 20 } },
     { "id": "build_collector", "track": "short", "condition": "buildingBuilt", "subject": "energy_collector", "target": 1, "reward": { "scrap": 25 } },
+    { "id": "build_miner_post", "track": "short", "condition": "buildingBuilt", "subject": "miner_post", "target": 1, "reward": { "scrap": 15 } },
     { "id": "first_ore", "track": "short", "condition": "oreDelivered", "target": 12, "reward": { "scrap": 30 } },
     { "id": "make_zirconium", "track": "short", "condition": "resourceProduced", "subject": "zirconium", "target": 10, "reward": { "zirconium": 10 } },
     { "id": "store_waste", "track": "short", "condition": "buildingBuilt", "subject": "waste_store", "target": 1, "reward": { "scrap": 20 } },

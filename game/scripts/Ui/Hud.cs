@@ -13,6 +13,7 @@ public sealed partial class Hud : CanvasLayer
 
     private readonly List<(Control Node, double Until)> _toasts = [];
     private GameSession _session = null!;
+    public MineMarks MineMarks { get; private set; } = null!;
     private Control _root = null!;
     private TopBar _topBar = null!;
     private ObjectivesPanel _objectives = null!;
@@ -39,6 +40,9 @@ public sealed partial class Hud : CanvasLayer
         _root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Theme = GetTree().Root.Theme }.Into(this);
         _root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
+        // Behind everything else.
+        MineMarks = new MineMarks().Into(_root);
+        MineMarks.Setup(session);
         _objectives = new ObjectivesPanel().Into(_root);
         _objectives.Setup(session);
         _objectives.Position = new Vector2(8, 50);

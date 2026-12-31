@@ -62,6 +62,12 @@ public sealed partial class StatePanel : PanelContainer
         AddBlueprints((Container)_tabs[StateTab.Blueprints].Page);
     }
 
+    /// <summary>The first time a tab is seen its texts do not know their width yet, and ask for much more height than they need.</summary>
+    public override void _Process(double delta)
+    {
+        if (Visible && Size.Y > GetCombinedMinimumSize().Y + 1) ResetSize();
+    }
+
     public void Open(StateTab tab)
     {
         (_tab, _stage, Visible) = (tab, 0, true);

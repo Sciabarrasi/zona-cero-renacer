@@ -112,7 +112,7 @@ public sealed class ColonistSystem
             Assign(state, c, JobType.Eat, seat);
             return;
         }
-        if (c.Load > 0 && c.Job != JobType.Mine && FindStore(state, c) is var store and >= 0)
+        if (MiningSystem.Carried(c) > 0 && c.Job != JobType.Mine && FindStore(state, c) is var store and >= 0)
         {
             Assign(state, c, JobType.Haul, store);
             return;
@@ -182,8 +182,8 @@ public sealed class ColonistSystem
             JobType.Repair => state.BuildingById(c.Target) is { } b && CanBeRepaired(state, b),
             JobType.Clean => CanBeCleaned(state, c.Target),
             JobType.Measure => state.SurveyById(c.Target) is not null,
-            JobType.Mine => state.BuildingById(c.Target) is { } b && CanBeMined(state, b),
-            JobType.Haul => c.Load > 0 && state.BuildingById(c.Target) is { Completed: true },
+            JobType.Mine => state.BuildingById(c.Target) is { } b && MiningSystem.CanBeWorked(state, b),
+            JobType.Haul => MiningSystem.Carried(c) > 0 && state.BuildingById(c.Target) is { Completed: true },
             JobType.Treat => state.ColonistById(c.Target) is { } patient && CanBeTreated(state, patient),
             JobType.Eat => c.Hungry && state.Economy.Stock(ResourceType.Food) > 0 && (c.Target == Camp || state.BuildingById(c.Target) is not null),
             _ => true,
@@ -198,9 +198,6 @@ public sealed class ColonistSystem
     private static bool CanBeRepaired(GameState state, Building b) =>
         b.Def.Electrical && b.Completed && state.Economy.Stock(ResourceType.Spares) >= 1
         && (b.Condition < state.Config.Balance.Wear.RepairBelow || b.RepairProgress > 0);
-
-    private static bool CanBeMined(GameState state, Building b) =>
-        b.Def.Mine && b.Enabled && state.IsExplored(b) && state.Economy.Capacity(ResourceType.Ore) > 0 && state.Economy.Fill(ResourceType.Ore) < 0.98;
 
     private static bool CanBeTreated(GameState state, Colonist patient) =>
         patient is { Job: JobType.Rest, Arrived: true } && HealthSystem.DefOf(state, patient) is { Medicine: > 0 } illness
@@ -237,7 +234,7 @@ public sealed class ColonistSystem
                 break;
             case JobType.Mine:
                 foreach (var b in state.Buildings)
-                    if (CanBeMined(state, b) && Assigned(state, c, job, b.Id) < b.Def.Workers)
+                    if (b.Def.Mine && MiningSystem.CanBeWorked(state, b) && Assigned(state, c, job, b.Id) < b.Def.Workers)
                         Consider(b.Id, b.CenterX, b.CenterY, 0);
                 break;
             case JobType.Treat:
@@ -469,13 +466,14 @@ public sealed class ColonistSystem
                 CleanAround(state, c, amount * balance.Colonists.CleanPerSecond, events);
                 if (!state.Grid.Marked[c.Target]) Finish(c);
                 break;
-            case JobType.Mine when state.BuildingById(c.Target) is { } mine && CanBeMined(state, mine):
+            case JobType.Mine when state.BuildingById(c.Target) is { } mine && MiningSystem.CanBeWorked(state, mine):
                 Dig(state, c, dt, amount, events);
                 break;
-            case JobType.Haul when c.Load > 0:
-                state.Economy.AddUnlimited(ResourceType.Ore, c.Load, "mines");
-                state.Stats.OreDelivered += c.Load;
-                c.Load = 0;
+            case JobType.Haul when MiningSystem.Carried(c) is var units and > 0:
+                state.Economy.AddUnlimited(ResourceType.Ore, units, "mines");
+                state.Stats.OreDelivered += units;
+                // The unit left halfway goes on where it was.
+                c.Load = Math.Max(0, c.Load - units);
                 Finish(c);
                 break;
             case JobType.Treat when state.ColonistById(c.Target) is { } patient && CanBeTreated(state, patient):
@@ -516,13 +514,13 @@ public sealed class ColonistSystem
     private void Dig(GameState state, Colonist c, double dt, double amount, List<SimEvent> events)
     {
         var config = state.Config.Balance.Mining;
-        c.Load = Math.Min(config.LoadSize, c.Load + config.LoadSize * amount / config.SecondsPerLoad);
+        c.Load = Math.Min(config.LoadSize, c.Load + amount / config.SecondsPerUnit);
         if (state.Rng.NextDouble() < config.AccidentPerMinute * dt / 60 && c.Illness == Illness.None)
         {
             state.Stats.Injuries++;
             HealthSystem.FallIll(state, c, Illness.Fracture, events);
         }
-        else if (c.Load >= config.LoadSize && FindStore(state, c) is var store and >= 0) Assign(state, c, JobType.Haul, store);
+        else if (MiningSystem.Carried(c) >= config.LoadSize && FindStore(state, c) is var store and >= 0) Assign(state, c, JobType.Haul, store);
     }
 
     private static void Treat(GameState state, Colonist medic, Colonist patient, double amount, List<SimEvent> events)

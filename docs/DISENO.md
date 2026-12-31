@@ -18,7 +18,8 @@ Juego de gestión y construcción de colonias con progresión incremental, para 
 | 1d | Tres dificultades e inicio desde cero, sin refugio | Hecha |
 | 1e | Día y noche, viento en km/h, turbinas, recolector, cables, interiores editables, pasillos continuos, pantalla más limpia y unidades | Hecha |
 | 1f | Tutorial opcional, misiones que llegan con la base en pie, precios más bajos y alerta general | Hecha |
-| 1g | El Estado: hitos, puntos, helicópteros de suministros y recetas de edificios avanzados | Hecha, pendiente de tu prueba |
+| 1g | El Estado: hitos, puntos, helicópteros de suministros y recetas de edificios avanzados | Hecha |
+| 1h | Puesto minero, extracción por unidades con barra de progreso y animaciones propias de cada oficio. Edificios que se giran, constructores repartidos y postes en las esquinas | Hecha, pendiente de tu prueba |
 | 2 | Incremental: mejoras, investigación, hitos, automatización, progreso cerrado | Sin empezar |
 | 3 | Colonia: moral, relaciones, más eventos (roles, medicina, mantenimiento y lluvia ya están en la 1b) | Sin empezar |
 | 4 | Sectores 2 a 7 y contención del reactor | Sin empezar |
@@ -98,7 +99,8 @@ La contaminación no se crea ni desaparece: solo se mueve o sale por el borde de
 | Edificio | Sección | Celdas | Coste base | Crec. | Obra | Produce | Consume | Otros |
 |---|---|---|---|---|---|---|---|---|
 | Caja de suministros | Comunes | 2×2 |  |  |  |  |  | se abre una vez; abierta guarda un poco de todo |
-| Mina natural | Extracción y almacén | 3×3 |  |  |  |  |  | hasta 4 mineros |
+| Mina natural | Extracción y almacén | 3×3 |  |  |  |  |  | hasta 4 mineros, con un puesto minero en la entrada |
+| Puesto minero | Extracción y almacén | 3×2 | 16 chatarra | 1,1 | 25 s |  |  | solo mineros; a 4 celdas o menos de una mina descubierta; no necesita energía ni conexión |
 | Panel solar | Energía y servicios | 3×3 | 24 chatarra | 1,1 | 30 s | 14 kW |  | solo de día; se desgasta; se une sola con un cable |
 | Turbina eólica | Energía y servicios | 2×2 | 28 chatarra, 4 circonio | 1,1 | 35 s | 12 kW |  | según el viento; se desgasta; se une sola con un cable |
 | Recolector de energía | Energía y servicios | 2×2 | 18 chatarra, 3 circonio | 1,1 | 30 s |  |  | guarda 200 kWh; se une sola con un cable |
@@ -180,7 +182,9 @@ Los edificios de servicios, los de extracción y la pista ya no tienen que tocar
 - **Agua:** el extractor la saca y el tanque la guarda. Son edificios separados.
 - **Excepción:** pasillos, pinos y bermas no encarecen. Se colocan por decenas y subir su precio castigaría construir bien.
 - **Energía:** si falta, todos los edificios bajan de rendimiento por igual; nada se apaga de golpe.
-- **Sin callejones sin salida:** el taller, el desguace, el panel solar y el pasillo solo cuestan chatarra, y la caja no se puede reciclar mientras sea el único almacén de algo. Siempre se puede volver a empezar limpiando.
+- **Sin callejones sin salida:** el taller, el desguace, el panel solar, el puesto minero y el pasillo solo cuestan chatarra, y la caja no se puede reciclar mientras sea el único almacén de algo. Siempre se puede volver a empezar limpiando.
+- **Minas:** solo se trabajan desde un puesto minero terminado, uno por mina. Cada minero que está dentro saca unidades de una en una, 4 s cada una si está en forma; con 8 las lleva a la base. Si tiene que irse a mitad de una unidad, la retoma al volver.
+- **Girar:** al colocar, T (o el botón del menú) da un cuarto de vuelta al edificio. Cambian las celdas que ocupa, el lado de la puerta y los muebles con los que viene; el precio y lo que produce, no. Pasillos, pinos y bermas no se giran: ocupan una celda y son iguales por todos lados.
 - **Demoler** devuelve el 50 %, o todo si la obra no estaba terminada.
 
 ## 5. Científicos
@@ -193,7 +197,7 @@ Cada científico tiene una especialidad fija, que se reconoce por el color del t
 | Dosimetrista | Mide bloques de 9 × 9 celdas. Hasta 4 por bloque; cada uno que se suma acelera a todos un 25 % |
 | Descontaminador | Limpia lo marcado y extrae focos |
 | Botánico | Cultiva en las cúpulas y en el laboratorio |
-| Minero | Extrae mineral y lo lleva a la base. 5 % de riesgo por minuto de romperse un hueso |
+| Minero | Entra en la mina desde su puesto, saca mineral y lo lleva a la base. 5 % de riesgo por minuto de romperse un hueso |
 | Médico | Cura a heridos y enfermos, y fabrica suministros |
 | Seguridad | Vigila desde el centro de seguridad |
 
@@ -337,7 +341,7 @@ Punto de partida, por ajustar con la herramienta de simulación de la fase 2.
 - Tres ranuras en `user://partidas/`, autoguardado cada 30 s, guardado manual con F5.
 - **Sin tirones:** en el hilo principal solo se copia el estado; convertirlo a texto y escribirlo ocurre en otro hilo.
 - **Seguro:** se escribe un temporal, se vuelca al disco y reemplaza al anterior, que queda como `.bak`. Si el principal está dañado, se carga la copia y se avisa.
-- **Versión de formato** (`format`), con conversiones paso a paso. Una partida de una versión más nueva se rechaza con un mensaje claro. Las de las rondas 1b a 1f (formatos 2 a 6) se convierten y conservan todo, también su refugio y su generador, y sus edificios reciben los muebles que les corresponden; las anteriores a la 1d cuentan como Fácil. Las anteriores a la 1g reciben al abrirse los hitos que ya habían cumplido. **Las del primer prototipo (formato 1) no se convierten:** el mapa, los recursos y los científicos son otros. El menú lo explica y el archivo no se toca hasta que se borra.
+- **Versión de formato** (`format`), con conversiones paso a paso. Una partida de una versión más nueva se rechaza con un mensaje claro. Las de las rondas 1b a 1f (formatos 2 a 6) se convierten y conservan todo, también su refugio y su generador, y sus edificios reciben los muebles que les corresponden; las anteriores a la 1d cuentan como Fácil. Las anteriores a la 1g reciben al abrirse los hitos que ya habían cumplido. Las minas de una partida anterior a la 1h quedan a la espera de su puesto: una alerta lo avisa. **Las del primer prototipo (formato 1) no se convierten:** el mapa, los recursos y los científicos son otros. El menú lo explica y el archivo no se toca hasta que se borra.
 
 ## 9. Steam
 
@@ -364,6 +368,22 @@ Descartado GodotSteam: está orientado a GDScript y obliga a usar una extensión
 - Mapa de calor (tecla H): color **y** trama distinta por nivel, para no depender del color.
 - **Sustituir modelos:** si existe `game/models/<id>.glb`, se usa en lugar de la malla generada por código.
 - **Interiores (Tab):** cada edificio tiene un cuerpo (suelo, media pared con sus puertas) y una tapa (resto de pared y techo). Tab oculta las tapas y muestra a los científicos en sus camas, mesas y puestos. Es solo una forma de mirar: no cambia nada en el juego. Un modelo propio puede traer su tapa en `<id>_roof.glb`, y un mueble, ir en `models/furniture/<id>.glb`.
+- **Científicos:** cada figura tiene cabeza, torso, brazos y piernas que se mueven por separado (`Figures`), y cada oficio sus gestos y herramientas (`Motions`):
+
+| Trabajo | Lo que se ve |
+|---|---|
+| Medir | Camina en círculo barriendo el suelo con la sonda, que emite pulsos, y se detiene a leer el medidor |
+| Limpiar | Tanque a la espalda y lanza a presión; después friega con una rodilla en tierra. Los escombros, con pala |
+| Construir | El técnico alterna martillo y soldadura; los demás ayudan con la pala. Trabajan desde el borde de la obra, cada uno en un sitio distinto: quien se suma ocupa el más alejado del resto |
+| Reparar | De rodillas, llave inglesa y algo de soldadura |
+| Máquinas | Palanca y botones; el horno se atiza con chispas y el tanque de micelio se remueve |
+| Cultivar | Riega y después trabaja la tierra con las manos |
+| Laboratorio y enfermería | Mira el frasco al trasluz y gotea; al paciente lo venda y le pone una inyección |
+| Vigilar | Cámaras y radio, con el fusil a la espalda; en un saqueo, en las manos |
+| Resto | Camina con la herramienta de su próxima tarea, carga el mineral en un cajón, come sentado y se agacha en una alerta (en la roja, se cubre) |
+
+  Son funciones de un reloj, sin estado: se detienen con la pausa y no afectan a la simulación. Los mineros no se ven dentro de la mina: sobre ella hay una barra por cada uno, que se llena con cada unidad de mineral.
+- **Cables:** los postes van siempre en una esquina del edificio, donde no tapan puertas ni ventanas. De todas las parejas de esquinas se elige la más corta que no caiga sobre otro edificio ni cruce por encima de los dos que une. Si después se construye en esa esquina, el poste pasa a otra.
 - **Puertas y pasillos:** las puertas se calculan según lo que haya al lado: una abertura hacia cada pasillo o edificio que lo toca y una puerta a la calle. Los pasillos se dibujan como un solo túnel con sus curvas y cruces.
 - **Luz:** el sol se mueve, cambia de color al amanecer y al atardecer, y de noche hay luna y ventanas encendidas. La luz ambiente la fija el juego en lugar de sacarla del cielo, que sería caro.
 - **Pantalla:** las misiones son un botón que se despliega (O) y no aparece hasta que las hay; los avisos leves, un icono con su número; el panel de la derecha muestra lo esencial y «Más» añade las explicaciones. Con una herramienta en la mano se oculta.
@@ -389,6 +409,13 @@ Descartado GodotSteam: está orientado a GDScript y obliga a usar una extensión
 | La ciudad no tiene nombre en los textos | Es un lugar inventado; el nombre se puede elegir más adelante |
 | Medir y limpiar son órdenes que cumplen los científicos; el jugador ya no lo hace a mano | Pedido tras probar el prototipo |
 | La mina se descubre al medir su entrada; la montaña se ve desde el principio | Hay algo a lo que apuntar y algo que descubrir |
+| Un puesto por mina, a 4 celdas como mucho. No sirve de almacén | Pedido: a pocas casillas de la entrada. Si guardara mineral, el viaje a la base perdería sentido |
+| T gira y R sigue cambiando el tamaño | R ya tenía ese uso al construir. Dentro de un edificio las dos giran el mueble |
+| El giro de un panel solar no cambia lo que produce | Es solo estético; premiar una orientación obligaría a girarlos todos igual |
+| Una barra por minero, no una por mina | Con varios dentro, una sola se llenaría varias veces por segundo y no se leería |
+| Si no queda ningún minero, un técnico entra en su lugar, más despacio | La misma regla que en los demás oficios: ninguna pérdida bloquea la partida |
+| Las partidas anteriores no reciben puestos gratis | Aparecerían edificios que nadie puso; cuestan 16 de chatarra y la alerta los pide |
+| Las animaciones van como mucho al doble de velocidad, aunque el juego vaya a ×4 | Más rápido no se distinguiría nada |
 | El extractor de agua funciona sin personal | Ya depende de energía y repuestos |
 | Las recetas pasan a ser máquinas que se colocan dentro | Pedido: cada edificio se edita por dentro. Trabajan a la vez si hay gente |
 | Los cables se tienden solos al construir lejos | Que unir edificios no sea otra tarea. La herramienta queda para quien quiera decidir el trazado |
@@ -493,3 +520,5 @@ Tras 180 minutos había ganado unos 2000 de los 2857 puntos: las dos últimas re
 Gastar en suministros no adelanta a producir: en partidas de 90 minutos, el piloto que gasta los puntos en pedidos (5 a 7 vuelos) acabó con la misma gente que el que los ahorra (100 a 102 frente a 82 a 110).
 
 Reglas que comprueban los tests: nadie necesita puntos para avanzar (ninguna misión pide un edificio avanzado), cada etapa de hitos da más que la anterior y cada escalón de edificios multiplica tamaño, beneficio y coste.
+
+Con el puesto minero y la extracción por unidades (ronda 1h), en ocho partidas en Fácil de 180 minutos el mineral va cerca de un 10 % más lento: los 6000 kg del último hito llegan entre los minutos 144 y 167, antes entre el 137 y el 146. Tampoco hubo muertes.

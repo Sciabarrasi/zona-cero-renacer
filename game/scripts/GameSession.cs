@@ -122,6 +122,8 @@ public sealed partial class GameSession : Node3D
                 Sim.Tick();
             }
         }
+        // Twice as fast at most: any faster, arms would be a blur.
+        ColonistsView.Pace = Paused ? 0 : Math.Min(_speed, 2);
         var events = Sim.DrainEvents();
         foreach (var e in events) Handle(e);
         Recognise(events.Where(e => e.Type == SimEventType.MilestoneReached).ToList());
@@ -148,6 +150,7 @@ public sealed partial class GameSession : Node3D
         else if (Is(InputActions.ToolCable)) Tools.Use(Tool.Cable);
         else if (Is(InputActions.Furnish)) ToggleFurnishing();
         else if (Is(InputActions.Turn)) Tools.Turn();
+        else if (Is(InputActions.Rotate)) Tools.Rotate();
         else if (Is(InputActions.Objectives)) Hud.ToggleObjectives();
         else if (Is(InputActions.ToolBuild)) Hud.ToggleBuildMenu();
         else if (Is(InputActions.State)) Hud.ToggleState();

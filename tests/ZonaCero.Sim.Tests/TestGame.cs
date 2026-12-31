@@ -68,6 +68,27 @@ internal static class TestGame
         return building;
     }
 
+    /// <summary>The closest mine, or the nth one.</summary>
+    public static Building Mine(this Simulation sim, int nth = 0) => sim.State.Buildings.Where(b => b.Def.Mine)
+        .OrderBy(b => Math.Pow(b.CenterX - sim.State.Sector.StartX, 2) + Math.Pow(b.CenterY - sim.State.Sector.StartY, 2)).ElementAt(nth);
+
+    /// <summary>A finished miners' post, as close as possible to a mine.</summary>
+    public static Building WithPost(this Simulation sim, Building mine)
+    {
+        var def = sim.State.Config.Building("miner_post");
+        for (var reach = 1; reach <= 4; reach++)
+            for (var y = mine.Y - reach - def.Height; y <= mine.Y + mine.Height + reach; y++)
+                for (var x = mine.X - reach - def.Width; x <= mine.X + mine.Width + reach; x++)
+                {
+                    if (!sim.Place(def, x, y).Ok) continue;
+                    var post = sim.State.Buildings[^1];
+                    post.BuiltSeconds = def.BuildSeconds;
+                    sim.State.OnBuildingsChanged();
+                    return post;
+                }
+        throw new InvalidOperationException("There is no room for a post.");
+    }
+
     /// <summary>Places a piece wherever it fits.</summary>
     public static Furniture Furnished(this Simulation sim, Building building, string id)
     {

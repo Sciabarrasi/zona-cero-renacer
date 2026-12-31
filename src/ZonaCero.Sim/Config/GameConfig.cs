@@ -200,8 +200,11 @@ public sealed record WearConfig
 
 public sealed record MiningConfig
 {
-    public required double LoadSize { get; init; }
-    public required double SecondsPerLoad { get; init; }
+    /// <summary>Whole units carried back to the base on each trip.</summary>
+    public required int LoadSize { get; init; }
+    public required double SecondsPerUnit { get; init; }
+    /// <summary>Cells between a miners' post and its mine, at most.</summary>
+    public required double PostReach { get; init; }
     public required double AccidentPerMinute { get; init; }
 }
 
@@ -421,6 +424,8 @@ public sealed record BuildingDef
     public Role Role { get; init; }
     /// <summary>Natural mine: it comes with the map and needs only to be explored.</summary>
     public bool Mine { get; init; }
+    /// <summary>Miners work the closest mine from here.</summary>
+    public bool MinerPost { get; init; }
     /// <summary>Radiation and rain damage it, and it needs spare parts.</summary>
     public bool Electrical { get; init; }
     public PowerSource PowerSource { get; init; }
@@ -473,6 +478,12 @@ public sealed record BuildingDef
     /// <summary>The one by default is the first.</summary>
     public int SizeCount => 1 + Bigger.Count;
     public SizeDef SizeAt(int index) => index <= 0 ? new SizeDef { Width = Width, Height = Height } : Bigger[Math.Min(index, Bigger.Count) - 1];
+
+    /// <summary>What comes one by one can be turned. What is dragged by the dozen is one cell and looks the same from every side.</summary>
+    public bool Turnable => Buildable && !DragPlace;
+    /// <summary>Cells it takes up with one of its sizes, after some quarter turns.</summary>
+    public SizeDef Footprint(int size, int turn) =>
+        SizeAt(size) is var s && turn % 2 == 0 ? s : new SizeDef { Width = s.Height, Height = s.Width };
 }
 
 public enum PowerSource { Constant, Sun, Wind }

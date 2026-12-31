@@ -43,7 +43,7 @@ public sealed class Colonist
     /// <summary>Seconds in bed that are left after a serious treatment.</summary>
     public double Convalescence { get; set; }
 
-    /// <summary>Ore on their back.</summary>
+    /// <summary>Units of ore on their back, and as decimals the one that they are digging out.</summary>
     public double Load { get; set; }
 
     // They stay true until the colonist fully recovers.

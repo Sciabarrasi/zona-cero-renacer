@@ -70,7 +70,7 @@ msgid "PAUSE_CONTROLS"
 msgstr "Controles"
 
 msgid "CONTROLS_TEXT"
-msgstr "WASD o flechas: mover la cámara\nQ y E, o botón derecho y arrastrar: girar\nRueda: acercar y alejar\nBotón central y arrastrar: desplazar\n\nG: pedir medición   L: pedir limpieza\nB: construir   K: cable   X: demoler\nF: amueblar el edificio elegido   R: girar o cambiar de tamaño\nTab: ver todos los interiores   H: mapa de calor\nO: misiones   C: colonia   P: el Estado\nEspacio: pausa   Coma y punto: más lento y más rápido\nCon centro de seguridad: 2, 3 y 4 dan la alerta; 1 la quita\nF5: guardar   F11: pantalla completa\nEsc o clic derecho: soltar la herramienta"
+msgstr "WASD o flechas: mover la cámara\nQ y E, o botón derecho y arrastrar: girar\nRueda: acercar y alejar\nBotón central y arrastrar: desplazar\n\nG: pedir medición   L: pedir limpieza\nB: construir   K: cable   X: demoler\nF: amueblar el edificio elegido\nAl colocar: T: girar   R: cambiar de tamaño\nTab: ver todos los interiores   H: mapa de calor\nO: misiones   C: colonia   P: el Estado\nEspacio: pausa   Coma y punto: más lento y más rápido\nCon centro de seguridad: 2, 3 y 4 dan la alerta; 1 la quita\nF5: guardar   F11: pantalla completa\nEsc o clic derecho: soltar la herramienta"
 
 msgid "SAVED"
 msgstr "Partida guardada"
@@ -916,7 +916,7 @@ msgid "BUILDING_MINE"
 msgstr "Mina natural"
 
 msgid "BUILDING_MINE_DESC"
-msgstr "Los mineros sacan mineral de aquí. El trabajo es duro: a veces alguien se rompe un hueso."
+msgstr "Los mineros entran a sacar mineral, unidad a unidad, si hay un puesto minero en la entrada. A veces alguien se rompe un hueso."
 
 msgid "BUILDING_WATER_TANK"
 msgstr "Tanque de agua"
@@ -952,7 +952,7 @@ msgid "OBJECTIVE_first_ore"
 msgstr "Trae el primer mineral"
 
 msgid "OBJECTIVE_first_ore_HINT"
-msgstr "Mide hasta encontrar una mina al pie de una montaña. Los mineros irán solos."
+msgstr "Los mineros entran en la mina desde su puesto y traen el mineral a la base."
 
 msgid "OBJECTIVE_make_zirconium"
 msgstr "Procesa circonio en el taller"
@@ -1630,7 +1630,7 @@ msgid "PLACE_NO_CABLE"
 msgstr "No alcanza para el cable a {0} ({1}): quedará sin conexión"
 
 msgid "SIZE_TIP"
-msgstr "Tamaño: {0} × {1} celdas (R para cambiar)"
+msgstr "Tamaño: {0} × {1} celdas (R: tamaño · T: girar)"
 
 msgid "SIZE_CHOOSE"
 msgstr "Tamaño:"
@@ -2561,3 +2561,42 @@ msgstr "Complejo de materiales"
 
 msgid "BUILDING_MATERIALS_COMPLEX_DESC"
 msgstr "Hornos, prensas y silos. Da chatarra, circonio y repuestos a la vez, y guarda mucho más que ningún almacén."
+
+msgid "BUILDING_MINER_POST"
+msgstr "Puesto minero"
+
+msgid "BUILDING_MINER_POST_DESC"
+msgstr "Solo para mineros. Va a la entrada de una mina descubierta, a pocas casillas. Desde aquí entran a sacar mineral y lo llevan a la base."
+
+msgid "REASON_NoMineNear"
+msgstr "Va a la entrada de una mina descubierta, a pocas casillas"
+
+msgid "REASON_MineHasPost"
+msgstr "Esa mina ya tiene su puesto minero"
+
+msgid "STATUS_NoPost"
+msgstr "Falta un puesto minero en la entrada"
+
+msgid "SHORT_STATUS_NoPost"
+msgstr "sin puesto minero"
+
+msgid "ALERT_NoMinerPost"
+msgstr "Mina descubierta sin puesto minero"
+
+msgid "OBJECTIVE_build_miner_post"
+msgstr "Construye un puesto minero"
+
+msgid "OBJECTIVE_build_miner_post_HINT"
+msgstr "Mide hasta encontrar una mina al pie de una montaña y ponlo en su entrada."
+
+msgid "MINE_UNIT"
+msgstr "Sacando una unidad"
+
+msgid "MINE_LOAD"
+msgstr "{0} % · lleva {1} de {2}"
+
+msgid "TURN_TIP"
+msgstr "T: girar"
+
+msgid "TURN_HINT"
+msgstr "Da un cuarto de vuelta al edificio (T). Decide hacia dónde quedan la puerta y los muebles"

@@ -262,15 +262,21 @@ public sealed partial class SelectionPanel : PanelContainer
 
     private void ShowCrew(Building b, List<Row> rows)
     {
-        var job = b.Def.Mine ? JobType.Mine : JobType.Operate;
-        var crew = State.Colonists.Where(c => c.Job == job && c.Target == b.Id).ToList();
-        if (b.Def.Mine) rows.Add(new(Text.T("ROLE_" + b.Def.Role), $"{crew.Count}/{b.Def.Workers}"));
-        else
-            foreach (var role in b.Stations.Where(s => s.NeedsPeople).Select(s => s.Role).Distinct())
-            {
-                var (there, posts) = (crew.Count(c => c.Role == role), b.PostsFor(role));
-                rows.Add(new(Text.T("ROLE_" + role), $"{there}/{posts}", there < posts ? ThemeFactory.Warm : ThemeFactory.Ink));
-            }
+        // The post shows the same as its mine: who is inside and how each one is doing.
+        if ((b.Def.MinerPost ? MiningSystem.MineOf(State, b) : b.Def.Mine ? b : null) is { } mine)
+        {
+            var miners = State.Colonists.Where(c => c.Job == JobType.Mine && c.Target == mine.Id).ToList();
+            if (mine.Status is BuildingStatus.NoPost or BuildingStatus.Unexplored) return;
+            rows.Add(new(Text.T("ROLE_" + mine.Def.Role), $"{miners.Count}/{mine.Def.Workers}"));
+            foreach (var c in miners) rows.Add(c.Arrived ? Digging(c, c.Name) : new(c.Name, Text.T("DOING_GOING")));
+            return;
+        }
+        var crew = State.Colonists.Where(c => c.Job == JobType.Operate && c.Target == b.Id).ToList();
+        foreach (var role in b.Stations.Where(s => s.NeedsPeople).Select(s => s.Role).Distinct())
+        {
+            var (there, posts) = (crew.Count(c => c.Role == role), b.PostsFor(role));
+            rows.Add(new(Text.T("ROLE_" + role), $"{there}/{posts}", there < posts ? ThemeFactory.Warm : ThemeFactory.Ink));
+        }
         foreach (var c in crew) Detail(rows, new(c.Name, c.Arrived ? " " : Text.T("DOING_GOING")));
     }
 
@@ -371,12 +377,17 @@ public sealed partial class SelectionPanel : PanelContainer
             new(Text.T("NEED_Radiation"), $"{Text.Whole(c.Radiation * 100)} % · {RadiationState(State, c)}", RadiationColor(State, c), c.Radiation),
             .. illness,
             new(Text.T("BUILDING_EFFICIENCY", Text.Whole(ColonistSystem.Efficiency(State, c) * 100))),
-            .. c.Load > 0 ? new[] { new Row(Text.T("CARRYING", Text.Amount(ResourceType.Ore, c.Load))) } : [],
+            .. c is { Job: JobType.Mine, Arrived: true } ? new[] { Digging(c, Text.T("MINE_UNIT")) } : [],
+            .. MiningSystem.Carried(c) is var carried and > 0 && !(c is { Job: JobType.Mine, Arrived: true }) ? new[] { new Row(Text.T("CARRYING", Text.Amount(ResourceType.Ore, carried))) } : [],
             .. c.TreatmentProgress > 0 ? new[] { new Row(Text.T("TREATMENT"), Fraction: c.TreatmentProgress) } : [],
             .. c.Healing > 0 ? new[] { new Row(Text.T("HEALING"), Fraction: c.Healing) } : [],
         ]);
         return true;
     }
+
+    /// <summary>How far the unit of ore that they are taking out is, and how many they already have.</summary>
+    private Row Digging(Colonist c, string name) =>
+        new(name, Text.T("MINE_LOAD", Text.Whole(MiningSystem.Progress(c) * 100), MiningSystem.Carried(c), State.Config.Balance.Mining.LoadSize), ThemeFactory.Accent, MiningSystem.Progress(c));
 
     private static Row Need(string key, double value) => new(Text.T(key), $"{Text.Whole(value * 100)} %",
         value < 0.25 ? ThemeFactory.Danger : value < 0.5 ? ThemeFactory.Warm : ThemeFactory.Accent, value);

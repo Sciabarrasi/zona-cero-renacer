@@ -43,6 +43,9 @@ public enum Refusal
     DoesNotFit,
     NoCableThere,
     TooFar,
+    /// <summary>A miners' post goes at the mouth of a mine that has been found.</summary>
+    NoMineNear,
+    MineHasPost,
 }
 
 public readonly record struct CommandResult(

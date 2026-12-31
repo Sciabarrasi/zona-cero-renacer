@@ -127,7 +127,6 @@ public static partial class BuildingMeshes
         [("shelter", SpotKind.Seat)] = [.. Enumerable.Range(0, 5).Select(i => Mathf.Tau * i / 5)
             .Select(a => new Spot(new Vector3(Mathf.Sin(a) * 1.45f, Low, Mathf.Cos(a) * 1.45f), a + Mathf.Pi))],
         [("scrapyard", SpotKind.Work)] = [Standing(0.4f, 0.4f, 30)],
-        [("mine", SpotKind.Work)] = [Standing(-1.3f, -0.7f, 200), Standing(1.3f, -0.7f, 160), Standing(-1.5f, 0.9f, 270), Standing(1.5f, 0.9f, 90)],
     };
 
     private static Spot Standing(float x, float z, float yawDegrees) => new(new Vector3(x, Low, z), Mathf.DegToRad(yawDegrees));
@@ -368,6 +367,25 @@ public static partial class BuildingMeshes
                 roof.Box(0, 0.1f, 2.05f, 2.1f, 2.4f, 1.4f, "23211f");
                 roof.Box(-1.15f, 0, 2.75f, 0.32f, 2.6f, 0.32f, Wood).Box(1.15f, 0, 2.75f, 0.32f, 2.6f, 0.32f, Wood).Box(0, 2.5f, 2.75f, 3.0f, 0.36f, 0.4f, Wood);
                 roof.Box(0, 2.15f, 2.9f, 0.35f, 0.3f, 0.25f, Glass, light: true);
+                break;
+            case "miner_post":
+                // A shed for the tools, with its lamp, open towards a yard where the ore cart waits.
+                s.Box(0, 0, 0, w, 0.12f, d, Earth).Box(-1.35f, 0.12f, 0, 2.9f, 0.1f, 3.4f, Wood);
+                s.Box(-2.7f, 0.2f, 0, 0.16f, 2.2f, 3.3f, Wood).Box(-1.35f, 0.2f, -1.6f, 2.8f, 2.3f, 0.16f, Wood).Box(-1.35f, 0.2f, 1.6f, 2.8f, 1.0f, 0.16f, Wood);
+                foreach (var z in new[] { -1.55f, 1.55f }) s.Box(0.02f, 0.2f, z, 0.2f, 2.35f, 0.2f, Dark);
+                // Lockers, helmets on their pegs and picks against the wall.
+                foreach (var z in new[] { -1.0f, -0.35f, 0.3f }) s.Box(-2.4f, 0.22f, z, 0.42f, 1.3f, 0.56f, Teal).Dome(-2.4f, 1.52f, z, 0.17f, Yellow, 7, 2);
+                s.Box(-1.2f, 0.22f, 0.95f, 1.5f, 0.42f, 0.42f, Orange);
+                foreach (var x in new[] { -1.6f, -1.1f, -0.6f }) s.Beam(new Vector3(x, 0.22f, -1.3f), new Vector3(x + 0.12f, 1.45f, -1.48f), 0.06f, "b08a5c").Beam(new Vector3(x - 0.18f, 1.36f, -1.44f), new Vector3(x + 0.4f, 1.44f, -1.44f), 0.07f, Grey);
+                // Rails and cart.
+                foreach (var z in new[] { -0.35f, 0.35f }) s.Box(1.6f, 0.16f, z, 2.6f, 0.08f, 0.08f, Grey);
+                for (var i = 0; i < 5; i++) s.Box(0.55f + i * 0.53f, 0.12f, 0, 0.18f, 0.06f, 1.0f, Wood);
+                foreach (var (x, z) in new[] { (1.25f, -0.38f), (2.05f, -0.38f), (1.25f, 0.38f), (2.05f, 0.38f) }) s.Box(x, 0.2f, z, 0.26f, 0.24f, 0.08f, Dark);
+                s.Box(1.65f, 0.38f, 0, 1.3f, 0.55f, 0.8f, Rust).Cylinder(1.5f, 0.88f, 0.05f, 0.34f, 0.3f, "c9a06a", 6, 0.5f).Cylinder(1.95f, 0.88f, -0.08f, 0.27f, 0.22f, "e0bd84", 5, 0.5f);
+                // The sign: a lamp on a pole that can be seen from the base.
+                s.Cylinder(2.55f, 0.12f, -1.55f, 0.07f, 3.0f, Dark, 6).Box(2.55f, 3.05f, -1.55f, 0.34f, 0.34f, 0.34f, Glass, light: true).Box(2.55f, 3.39f, -1.55f, 0.46f, 0.07f, 0.46f, Yellow);
+                roof.At(new Vector3(-1.35f, 2.5f, 0), 0, 0, -7).Box(0, 0, 0, 3.3f, 0.12f, 3.8f, Rust).Box(0, 0.12f, -1.0f, 3.3f, 0.06f, 0.3f, Orange).Box(0, 0.12f, 1.0f, 3.3f, 0.06f, 0.3f, Orange).Origin();
+                roof.Box(0.05f, 2.05f, 0, 0.1f, 0.42f, 1.7f, Yellow).Box(0.11f, 2.13f, 0, 0.04f, 0.1f, 0.9f, Dark);
                 break;
             case "waste_store":
                 s.Box(0, 0, 0, w, 0.25f, d, Dark).Walls(w, d, 0.25f, 0.55f, 0.25f, Grey);

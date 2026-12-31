@@ -97,7 +97,7 @@
     "repairSeconds": 18,
     "essentialMinimum": 0.4
   },
-  "mining": { "loadSize": 8, "secondsPerLoad": 20, "accidentPerMinute": 0.05 },
+  "mining": { "loadSize": 8, "secondsPerUnit": 4, "postReach": 4, "accidentPerMinute": 0.05 },
   "health": {
     "radiationPerMicrosievertSecond": 0.000075,
     "airPerMinute": 0.008,

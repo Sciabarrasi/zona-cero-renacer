@@ -8,7 +8,10 @@ namespace ZonaCero.Game.World;
 /// <summary>Where a cinematic puts someone. Yaw in radians.</summary>
 public readonly record struct Pose(Vector3 Position, float Yaw, bool Moving, bool Climbing = false);
 
-/// <summary>Draws the colonists, smoothing their movement between ticks. Whoever is indoors is seen only with the roofs hidden.</summary>
+/// <summary>
+/// Decides where each colonist is seen and what they are doing, smoothing their movement between ticks. Whoever is indoors
+/// is seen only with the roofs hidden, and whoever is inside a mine, never.
+/// </summary>
 public sealed partial class ColonistsView : Node3D
 {
     private sealed class Walker
@@ -16,17 +19,33 @@ public sealed partial class ColonistsView : Node3D
         public Vector3 Position;
         public float Yaw;
         public float Step;
+        /// <summary>Seconds of their own clock, which stops with the game. Each one starts at a different time.</summary>
+        public float Clock;
+        public Posture Posture;
+        /// <summary>Last place where they were drawn.</summary>
+        public Vector3 Drawn;
+        public bool Seen;
+        public Prop Tool;
+        /// <summary>Beside a building, on the outside.</summary>
+        public bool Beside;
+        /// <summary>Place taken around a building that is being built or repaired.</summary>
+        public (int Building, int Index)? Side;
         /// <summary>Bed, seat or work place taken inside a building.</summary>
         public (int Building, SpotKind Kind, int Piece, int Index)? Spot;
     }
 
     private readonly Dictionary<int, Walker> _walkers = [];
     private GameState _state = null!;
-    private MultiMesh _multimesh = null!, _blankets = null!;
+    private Figures _figures = null!;
+    private MultiMesh _blankets = null!;
     private MeshInstance3D _ring = null!;
 
     private const float Size = 1.05f, IndoorSpeed = 5;
+    /// <summary>Farther from the camera than this, the particles of the tools would not be seen.</summary>
+    private const float EffectsReach = 85;
 
+    /// <summary>How fast they move their arms: nothing while the game is paused.</summary>
+    public float Pace { get; set; } = 1;
     public int SelectedId { get; set; } = -1;
     public bool ShowIndoors { get; set; }
     /// <summary>Building whose inside is being furnished, or -1.</summary>
@@ -40,17 +59,8 @@ public sealed partial class ColonistsView : Node3D
     public void Setup(GameState state)
     {
         _state = state;
-        // Overalls, hood, visor and filter. The instance colour tints the whole suit.
-        var mesh = new LowPoly()
-            .Box(-0.13f, 0, 0, 0.17f, 0.55f, 0.2f, "c9c5b8").Box(0.13f, 0, 0, 0.17f, 0.55f, 0.2f, "c9c5b8")
-            .Box(0, 0.5f, 0, 0.52f, 0.62f, 0.32f, "ffffff").Box(-0.34f, 0.55f, 0, 0.14f, 0.55f, 0.18f, "e8e4d8").Box(0.34f, 0.55f, 0, 0.14f, 0.55f, 0.18f, "e8e4d8")
-            .Box(0, 1.14f, 0, 0.36f, 0.36f, 0.34f, "ffffff").Box(0, 1.22f, 0.17f, 0.27f, 0.17f, 0.04f, "2f3f44").Box(0, 1.12f, 0.19f, 0.12f, 0.1f, 0.08f, "5b6160")
-            .Box(0, 0.62f, -0.22f, 0.34f, 0.42f, 0.14f, "6f7775").Build();
-        _multimesh = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh, InstanceCount = 32,
-        };
-        AddChild(new MultiMeshInstance3D { Multimesh = _multimesh, Scale = Vector3.One });
+        _figures = new Figures();
+        AddChild(_figures);
 
         _blankets = new MultiMesh
         {
@@ -70,23 +80,26 @@ public sealed partial class ColonistsView : Node3D
 
     public override void _Process(double delta)
     {
-        if (_multimesh.InstanceCount < _state.Colonists.Count) _multimesh.InstanceCount = _state.Colonists.Count * 2;
-        var shown = 0;
         var blankets = 0;
+        var time = (float)delta * Pace;
+        var camera = GetViewport().GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
+        // Smooth from one posture to the next, but quick enough for a hammer.
+        var blend = 1 - Mathf.Exp(-(float)delta * 16);
         _ring.Visible = false;
         foreach (var c in _state.Colonists)
         {
             var target = Space.ToWorld(c.X, c.Y);
-            if (!_walkers.TryGetValue(c.Id, out var w)) _walkers[c.Id] = w = new Walker { Position = target };
+            if (!_walkers.TryGetValue(c.Id, out var w)) _walkers[c.Id] = w = new Walker { Position = target, Drawn = target, Clock = Space.Hash(c.Id, 23) * 60 };
             if (Stage is not null)
             {
                 if (Stage(c) is not { } pose) continue;
                 w.Yaw = pose.Climbing ? pose.Yaw : Mathf.LerpAngle(w.Yaw, pose.Yaw, 1 - Mathf.Exp(-(float)delta * 9));
                 if (pose.Moving) w.Step += (float)delta * 9;
-                var sway = pose.Moving ? Mathf.Sin(w.Step) * (pose.Climbing ? 0.14f : 0.07f) : 0;
-                var hop = pose is { Moving: true, Climbing: false } ? Mathf.Abs(Mathf.Sin(w.Step)) * 0.09f : 0;
-                _multimesh.SetInstanceTransform(shown, new Transform3D(Basis.FromEuler(new Vector3(0, w.Yaw, sway)).Scaled(Vector3.One * Size), pose.Position + Vector3.Up * hop));
-                _multimesh.SetInstanceColor(shown++, SuitColor(c));
+                // The game is stopped during a cinematic, but not its people.
+                w.Clock += (float)delta;
+                var staged = pose.Climbing ? Motions.Climb(w.Step) : pose.Moving ? Motions.Walk(c, w.Step, false).Posture : Motions.Idle(w.Clock).Posture;
+                w.Posture = Posture.Lerp(w.Posture, staged, blend);
+                _figures.Add(new Transform3D(new Basis(Vector3.Up, w.Yaw).Scaled(Vector3.One * Size), pose.Position), w.Posture, SuitColor(c));
                 w.Position = pose.Position - Aside(c);
                 continue;
             }
@@ -100,35 +113,53 @@ public sealed partial class ColonistsView : Node3D
             var moved = w.Position - before;
             var settled = place is { } q && w.Position.DistanceSquaredTo(q.Position) < 0.01f;
             var walking = !settled && moved.LengthSquared() > 1e-6f;
-            if (walking)
-            {
-                w.Yaw = Mathf.LerpAngle(w.Yaw, Mathf.Atan2(moved.X, moved.Z), 1 - Mathf.Exp(-(float)delta * 12));
-                w.Step += moved.Length() * 3.2f;
-            }
-            else if (settled) w.Yaw = Mathf.LerpAngle(w.Yaw, place!.Value.Yaw, 1 - Mathf.Exp(-(float)delta * 8));
-            if (!walking && IsBusy(c)) w.Step += (float)delta * 5;
+            w.Clock += time;
+            w.Step += moved.Length() * 3.2f;
+            w.Seen = IsVisible(c, w);
+            if (!w.Seen) continue;
 
-            if (!IsVisible(c)) continue;
-            var bob = walking ? Mathf.Abs(Mathf.Sin(w.Step)) * 0.09f : 0;
-            var lean = !walking && IsBusy(c) ? 0.25f + 0.18f * Mathf.Sin(w.Step) : 0;
-            var basis = settled && place!.Value.Lying
-                ? Basis.FromEuler(new Vector3(-Mathf.Pi / 2, w.Yaw, 0)).Scaled(Vector3.One * Size)
-                : Basis.FromEuler(new Vector3(lean, w.Yaw, walking ? Mathf.Sin(w.Step) * 0.07f : 0)).Scaled(Vector3.One * Size);
+            var lying = settled && place!.Value.Lying;
+            var motion = walking ? Motions.Walk(c, w.Step, _state.Alarm != AlarmLevel.None) : lying ? default : Doing(c, w);
+            if (walking) w.Yaw = Mathf.LerpAngle(w.Yaw, Mathf.Atan2(moved.X, moved.Z), 1 - Mathf.Exp(-(float)delta * 12));
+            else if (settled || motion.Yaw is not null) w.Yaw = Mathf.LerpAngle(w.Yaw, settled ? place!.Value.Yaw : motion.Yaw!.Value, 1 - Mathf.Exp(-(float)delta * 8));
+            w.Posture = Posture.Lerp(w.Posture, motion.Posture, blend);
+            w.Tool = motion.Right;
+            var basis = Basis.FromEuler(new Vector3(lying ? -Mathf.Pi / 2 : 0, w.Yaw, 0)).Scaled(Vector3.One * Size);
             if (settled && blankets < _blankets.InstanceCount && BlanketOf(c) is { } blanket)
                 _blankets.SetInstanceTransform(blankets++, new Transform3D(Basis.Identity, blanket));
-            var aside = (place is not null ? Vector3.Zero : Aside(c)) with { Y = bob };
-            _multimesh.SetInstanceTransform(shown, new Transform3D(basis, w.Position + aside));
-            _multimesh.SetInstanceColor(shown, SuitColor(c));
-            shown++;
+            var wanted = w.Position + (place is not null ? Vector3.Zero : Aside(c)) + motion.Offset;
+            // The steps around the place of work begin where they stopped walking.
+            w.Drawn = walking || settled || w.Drawn.DistanceSquaredTo(wanted) > 4 ? w.Drawn.Lerp(wanted, 1 - Mathf.Exp(-(float)delta * 30)) : w.Drawn.MoveToward(wanted, (float)delta * 1.6f);
+            var hand = _figures.Add(new Transform3D(basis, w.Drawn), w.Posture, SuitColor(c), motion.Right, motion.Left, motion.Chest, motion.Back);
+            if (motion.Effect != Effect.None && camera.DistanceSquaredTo(w.Drawn) < EffectsReach * EffectsReach) Motions.Emit(_figures, motion.Effect, hand, motion.Reach, w.Clock, w.Drawn.Y);
             if (c.Id != SelectedId) continue;
             _ring.Visible = true;
-            _ring.Position = w.Position + aside with { Y = 0.12f };
+            _ring.Position = w.Drawn with { Y = w.Drawn.Y + 0.12f };
         }
-        _multimesh.VisibleInstanceCount = shown;
+        _figures.Flush();
         _blankets.VisibleInstanceCount = blankets;
         if (_walkers.Count <= _state.Colonists.Count) return;
         var alive = _state.Colonists.Select(c => c.Id).ToHashSet();
         foreach (var id in _walkers.Keys.Where(id => !alive.Contains(id)).ToList()) _walkers.Remove(id);
+    }
+
+    /// <summary>Where someone is seen, where they look and what they have in their hand. Null = nobody can see them.</summary>
+    public (Vector3 Position, Vector3 Looking, Prop Tool)? Look(int id) =>
+        _walkers.TryGetValue(id, out var w) && w.Seen ? (w.Drawn, new Vector3(Mathf.Sin(w.Yaw), 0, Mathf.Cos(w.Yaw)), w.Tool) : null;
+
+    /// <summary>What whoever is not walking looks like.</summary>
+    private Motion Doing(Colonist c, Walker w)
+    {
+        if (c.Arrived)
+            switch (c.Job)
+            {
+                case JobType.Eat: return Motions.Eat(w.Clock, onGround: w.Spot is null);
+                case JobType.Rest when !c.Tired && c.OutOfOxygen: return Motions.Refill(w.Clock);
+                case JobType.Shelter: return Motions.Shelter(w.Clock, _state.Alarm == AlarmLevel.Red);
+                case JobType.Build or JobType.Repair or JobType.Clean or JobType.Measure or JobType.Operate or JobType.Treat:
+                    return Motions.Work(_state, c, w.Clock, w.Spot is { Piece: >= 0 } spot ? _state.BuildingById(spot.Building)?.Furniture.Find(f => f.Id == spot.Piece)?.Def.Id : null);
+            }
+        return Motions.Idle(w.Clock) with { Back = Motions.OnDuty(c) ? Prop.SlungRifle : Prop.None };
     }
 
     /// <summary>Visible colonist closest to a point, within a small radius.</summary>
@@ -138,8 +169,8 @@ public sealed partial class ColonistsView : Node3D
         var bestDistance = 1.3f;
         foreach (var c in _state.Colonists)
         {
-            if (!IsVisible(c) || !_walkers.TryGetValue(c.Id, out var w)) continue;
-            var distance = w.Position.DistanceTo(point);
+            if (!_walkers.TryGetValue(c.Id, out var w) || !IsVisible(c, w)) continue;
+            var distance = w.Drawn.DistanceTo(point);
             if (distance >= bestDistance) continue;
             bestDistance = distance;
             best = c;
@@ -147,10 +178,11 @@ public sealed partial class ColonistsView : Node3D
         return best;
     }
 
-    private bool IsVisible(Colonist c)
+    private bool IsVisible(Colonist c, Walker w)
     {
-        if (ShowIndoors || c.Job == JobType.Build && c.Arrived) return true;
         var building = _state.BuildingAt(ColonistSystem.CellOf(_state, c));
+        if (building is { Def.Mine: true }) return false;
+        if (ShowIndoors || w.Beside) return true;
         return building is not { Def.Seals: true, Completed: true } || building.Def.Corridor || building.Def.Id is "greenhouse" or "biosphere"
             || building.Id == EditedId || !BuildingMeshes.IsRoom(building.Def) && BuildingMeshes.For(building.Def).Roof is null;
     }
@@ -158,6 +190,20 @@ public sealed partial class ColonistsView : Node3D
     /// <summary>Exact place of whoever is settled inside a building. Null = the simulated position is good enough.</summary>
     private Spot? PlaceOf(Colonist c, Walker w)
     {
+        w.Beside = false;
+        if (c.Job is JobType.Build or JobType.Repair && _state.BuildingById(c.Target) is { } site && _state.BuildingAt(ColonistSystem.CellOf(_state, c)) == site)
+        {
+            w.Spot = null;
+            return BesideOf(site, c, w);
+        }
+        // Whoever eats or rests by the crate does it next to it, not in it.
+        if (c.Arrived && c.Job != JobType.Shelter && BlanketOf(c) is null
+            && _state.BuildingAt(ColonistSystem.CellOf(_state, c)) is { Def.Id: "supply_crate" } crate)
+        {
+            w.Spot = null;
+            return BesideOf(crate, c, w);
+        }
+        w.Side = null;
         if (c.Arrived && c.Job is JobType.None or JobType.Wander
             && _state.BuildingAt(ColonistSystem.CellOf(_state, c)) is { Def.Id: "shelter" } shelter) // Only in games from before 0.4.
         {
@@ -218,6 +264,73 @@ public sealed partial class ColonistsView : Node3D
         return spot with { Position = place * spot.Position, Yaw = spot.Yaw + FurnitureView.YawOf(piece.Turn) };
     }
 
+    /// <summary>
+    /// Whoever builds or repairs something does it from its edge, not from inside its walls, and each one from a different
+    /// place: they keep theirs until they finish, and whoever joins takes the free one that is farthest from the rest.
+    /// Only when it is surrounded, or there is no room left around it, do they go in.
+    /// </summary>
+    private Spot BesideOf(Building b, Colonist c, Walker w)
+    {
+        var (around, inside) = PlacesAround(b);
+        if (w.Side is not { } mine || mine.Building != b.Id || !IsFree(mine.Index))
+        {
+            var others = _walkers.Values.Where(o => o != w && o.Side is not null).Select(o => PlaceAt(o.Side!.Value)).OfType<Vector3>().ToList();
+            float Room(int index) => others.Count == 0 ? 0 : others.Min(o => o.DistanceTo(At(index).Position));
+            var first = c.Id * 5;
+            var free = Enumerable.Range(0, around.Count).Select(i => (i + first) % around.Count).Where(IsFree).ToList();
+            var best = free.Count == 0 ? -1 : free.MaxBy(Room);
+            if (best < 0 || others.Count > 0 && Room(best) < Elbow) best = Enumerable.Range(around.Count, inside.Count).MaxBy(Room);
+            w.Side = (b.Id, best);
+        }
+        w.Beside = w.Side.Value.Index < around.Count;
+        return At(w.Side.Value.Index);
+
+        Spot At(int index) => index < around.Count ? around[index] : inside[index - around.Count];
+        bool IsFree(int index)
+        {
+            if (index >= around.Count) return index < around.Count + inside.Count;
+            var cell = Space.ToCell(around[index].Position);
+            return _state.Grid.Contains(cell.X, cell.Y) && _state.Grid.Index(cell.X, cell.Y) is var at && !_state.Grid.Rock[at] && _state.Grid.BuildingAt[at] < 0;
+        }
+    }
+
+    /// <summary>Closer than this, two people would get into each other.</summary>
+    private const float Elbow = 0.95f;
+
+    private Vector3? PlaceAt((int Building, int Index) side)
+    {
+        if (_state.BuildingById(side.Building) is not { } b) return null;
+        var (around, inside) = PlacesAround(b);
+        return side.Index < around.Count ? around[side.Index].Position : inside[Math.Min(side.Index - around.Count, inside.Count - 1)].Position;
+    }
+
+    private readonly Dictionary<int, (List<Spot> Around, List<Spot> Inside)> _places = [];
+
+    /// <summary>Places to work at a building, facing it from outside, and others within its walls. They never change.</summary>
+    private (List<Spot> Around, List<Spot> Inside) PlacesAround(Building b)
+    {
+        if (_places.TryGetValue(b.Id, out var done)) return done;
+        List<Spot> around = [], inside = [];
+        var center = BuildingsView.Center(b);
+        Vector3[] ways = [Vector3.Back, Vector3.Right, Vector3.Forward, Vector3.Left];
+        for (var side = 0; side < 4; side++)
+        {
+            var way = ways[side];
+            var (deep, wide) = side % 2 == 0 ? (b.Height * Space.Cell, b.Width * Space.Cell) : (b.Width * Space.Cell, b.Height * Space.Cell);
+            var count = Math.Max(1, (int)(wide / 1.4f));
+            for (var i = 0; i < count; i++)
+                around.Add(new Spot(center + way * (deep / 2 + 0.55f) + new Vector3(way.Z, 0, way.X) * ((i + 0.5f) / count - 0.5f) * wide, Mathf.Atan2(-way.X, -way.Z)));
+        }
+        int across = Math.Max(1, (int)((b.Width * Space.Cell - 0.6f) / 1.2f)), along = Math.Max(1, (int)((b.Height * Space.Cell - 0.6f) / 1.2f));
+        for (var y = 0; y < along; y++)
+            for (var x = 0; x < across; x++)
+            {
+                var from = new Vector3((x - (across - 1) / 2f) * 1.2f, 0, (y - (along - 1) / 2f) * 1.2f);
+                inside.Add(new Spot(center + from, Mathf.Atan2(-from.X, -from.Z)));
+            }
+        return _places[b.Id] = (around, inside);
+    }
+
     private static IEnumerable<(int Building, SpotKind Kind, int Piece, int Index)> Candidates(Building building, Colonist c, SpotKind kind)
     {
         for (var i = 0; i < BuildingMeshes.Spots(building.Def.Id, kind).Count; i++) yield return (building.Id, kind, -1, i);
@@ -244,8 +357,6 @@ public sealed partial class ColonistsView : Node3D
         if (_state.BuildingById(c.Target) is not { Beds: 0, Patients: 0 } room) return null;
         return BuildingsView.Center(room) + new Vector3((c.Id % 3 - 1) * 1.15f, 0.2f, (c.Id / 3 % 2 - 0.5f) * 2.2f);
     }
-
-    private static bool IsBusy(Colonist c) => c.Arrived && c.Job is JobType.Build or JobType.Clean or JobType.Repair or JobType.Mine or JobType.Operate or JobType.Treat;
 
     /// <summary>The suit tells the speciality; whoever is ill or hurt looks pale violet.</summary>
     private static Color SuitColor(Colonist c) => c.Illness != Illness.None || c.Convalescence > 0 ? new Color("d3a6ea") : Roles.Suit(c.Role);

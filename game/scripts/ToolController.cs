@@ -29,6 +29,8 @@ public sealed partial class ToolController : Node3D
     public BuildingDef? Blueprint { get; private set; }
     /// <summary>Which of the sizes of the blueprint.</summary>
     public int Size { get; private set; }
+    /// <summary>Quarter turns of the blueprint.</summary>
+    public int BuildTurn { get; private set; }
 
     /// <summary>Building whose inside is being changed, while that tool is in use.</summary>
     public Building? Room => Current == Tool.Furnish ? Sim.State.BuildingById(_roomId) : null;
@@ -51,7 +53,7 @@ public sealed partial class ToolController : Node3D
     public void Use(Tool tool, BuildingDef? blueprint = null)
     {
         Current = tool;
-        if (Blueprint != blueprint) Size = 0;
+        if (Blueprint != blueprint) (Size, BuildTurn) = (0, 0);
         Blueprint = blueprint;
         _dragStart = null;
         _cableFrom = -1;
@@ -65,6 +67,17 @@ public sealed partial class ToolController : Node3D
     {
         Size = size;
         Changed?.Invoke();
+    }
+
+    /// <summary>T: turns what is in the hand, be it a building or a piece of furniture.</summary>
+    public void Rotate()
+    {
+        if (Current != Tool.Build) Turn();
+        else if (Blueprint is { Turnable: true })
+        {
+            BuildTurn = (BuildTurn + 1) % 4;
+            Changed?.Invoke();
+        }
     }
 
     /// <summary>R: turns the piece or, when building, goes to the next size.</summary>
@@ -245,8 +258,8 @@ public sealed partial class ToolController : Node3D
                 _dragStart = cell;
                 break;
             case Tool.Build when Blueprint is { } def:
-                var (x, y) = Corner(cell, def.SizeAt(Size));
-                if (!Sim.Place(def, x, y, Size).Ok) break;
+                var (x, y) = Corner(cell, def.Footprint(Size, BuildTurn));
+                if (!Sim.Place(def, x, y, Size, BuildTurn).Ok) break;
                 _session.OnTerrainTouched(cell);
                 if (!Input.IsKeyPressed(Key.Shift)) Use(Tool.Select);
                 break;
@@ -355,8 +368,7 @@ public sealed partial class ToolController : Node3D
                 break;
         }
         terrain.ShowCursor(rect, color);
-        var shown = Blueprint?.SizeAt(Size);
-        _session.BuildingsView.ShowGhosts(Blueprint, shown?.Width ?? 0, shown?.Height ?? 0, ghosts);
+        _session.BuildingsView.ShowGhosts(Blueprint, Size, BuildTurn, ghosts);
     }
 
     private (Rect2I, Color) PreviewBuilding(BuildingDef def, Vector2I cell, List<(int, int, bool)> ghosts)
@@ -382,12 +394,13 @@ public sealed partial class ToolController : Node3D
             return (Between(line[0], line[^1]), valid > 0 ? Good : Bad);
         }
 
-        var size = def.SizeAt(Size);
+        var size = def.Footprint(Size, BuildTurn);
         var (x, y) = Corner(cell, size);
-        var check = Sim.CanPlace(def, x, y, Size);
+        var check = Sim.CanPlace(def, x, y, Size, BuildTurn);
         ghosts.Add((x, y, check.Ok));
         Tips.Add(new($"{Text.BuildingName(def.Id)}: {CostText(Sim.CostOf(def, Size))}", false));
         if (def.SizeCount > 1) Tips.Add(new(Text.T("SIZE_TIP", size.Width, size.Height), false));
+        else if (def.Turnable) Tips.Add(new(Text.T("TURN_TIP"), false));
 
         double? worst = null;
         for (var cy = y; cy < y + size.Height; cy++)
@@ -399,7 +412,7 @@ public sealed partial class ToolController : Node3D
         // What costs more than the stores can hold will never be paid by waiting.
         if (check.Missing is { } type && Sim.State.Economy.Capacity(type) < Sim.CostOf(def, Size)[type]) Tips.Add(new(Text.T("COST_OVER_STORES", Text.AmountOf(type, Sim.CostOf(def, Size)[type])), true));
         else if (!check.Ok) Tips.Add(new(Reason(check), true));
-        else if (Sim.AutoCableTarget(def, x, y, Size) is { } target)
+        else if (Sim.AutoCableTarget(def, x, y, Size, BuildTurn) is { } target)
         {
             var cost = CableSystem.CostOf(Sim.State, CableSystem.Gap(x, y, size.Width, size.Height, target));
             var after = Sim.CostOf(def, Size);

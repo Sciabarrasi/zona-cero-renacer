@@ -9,7 +9,7 @@ public sealed partial class ToolBar : VBoxContainer
     private static readonly Dictionary<string, string> BuildingIcons = new()
     {
         ["corridor"] = "corridor", ["waste_store"] = "waste", ["compactor"] = "press", ["well"] = "water", ["greenhouse"] = "food",
-        ["solar_panel"] = "sun", ["scrapyard"] = "scrap", ["workshop"] = "gear", ["housing"] = "home", ["depot"] = "store",
+        ["solar_panel"] = "sun", ["scrapyard"] = "scrap", ["miner_post"] = "pick", ["workshop"] = "gear", ["housing"] = "home", ["depot"] = "store",
         ["pine"] = "tree", ["berm"] = "berm", ["water_tank"] = "tank", ["canteen"] = "canteen", ["factory"] = "factory", ["infirmary"] = "infirmary",
         ["airlock"] = "airlock", ["oxygen_pump"] = "oxygen", ["security_center"] = "shield", ["laboratory"] = "lab", ["landing_pad"] = "helicopter",
         ["wind_turbine"] = "turbine", ["energy_collector"] = "battery",
@@ -30,7 +30,7 @@ public sealed partial class ToolBar : VBoxContainer
     private string _section = Categories[0].Id;
     private Button _heat = null!, _colony = null!, _roofs = null!, _state = null!;
     private PanelContainer _menu = null!, _legend = null!;
-    private HBoxContainer _sizes = null!;
+    private HBoxContainer _options = null!, _sizes = null!;
     private readonly List<Button> _sizeButtons = [];
     private InteriorPanel _interior = null!;
 
@@ -74,7 +74,12 @@ public sealed partial class ToolBar : VBoxContainer
                 .OrderBy(b => b.Improves is { } previous && session.Sim.State.Config.Building(previous).Blueprint > 0)) AddCard(grid, def);
             _sections[id] = (tab, grid);
         }
-        _sizes = new HBoxContainer().Into(menu);
+        _options = new HBoxContainer().Into(menu);
+        _options.AddThemeConstantOverride("separation", 14);
+        var turn = Make.Button(Text.T("PIECE_TURN"), session.Tools.Rotate, "turn", Text.T("TURN_HINT")).Into(_options);
+        turn.AddThemeFontSizeOverride("font_size", 13);
+        turn.AddThemeConstantOverride("icon_max_width", 16);
+        _sizes = new HBoxContainer().Into(_options);
         Make.Label(Text.T("SIZE_CHOOSE"), 13, ThemeFactory.Muted).Into(_sizes);
         for (var i = 0; i < session.Sim.State.Config.Buildings.Max(b => b.SizeCount); i++)
         {
@@ -136,12 +141,13 @@ public sealed partial class ToolBar : VBoxContainer
         _interior.Refresh();
         if (!MenuOpen) return;
         var blueprint = _session.Tools.Blueprint;
+        _options.Visible = blueprint is { Turnable: true };
         _sizes.Visible = blueprint is { SizeCount: > 1 };
         for (var i = 0; _sizes.Visible && i < _sizeButtons.Count; i++)
         {
             _sizeButtons[i].Visible = i < blueprint!.SizeCount;
             if (!_sizeButtons[i].Visible) continue;
-            var size = blueprint.SizeAt(i);
+            var size = blueprint.Footprint(i, _session.Tools.BuildTurn);
             _sizeButtons[i].Text = $"{size.Width} × {size.Height}";
             _sizeButtons[i].SetPressedNoSignal(i == _session.Tools.Size);
         }

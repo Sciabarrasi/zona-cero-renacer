@@ -297,6 +297,7 @@ public static class ProductionSystem
         if (!b.Enabled) return BuildingStatus.Disabled;
         if (b.Def.Mine)
             return !state.IsExplored(b) ? BuildingStatus.Unexplored
+                : MiningSystem.PostOf(state, b) is not { Completed: true } ? BuildingStatus.NoPost
                 : state.Economy.Fill(ResourceType.Ore) >= 0.98 ? BuildingStatus.StorageFull
                 : state.Colonists.Any(c => c.Job == JobType.Mine && c.Target == b.Id && c.Arrived) ? BuildingStatus.Working : BuildingStatus.NoWorkers;
         if (!b.Connected) return BuildingStatus.Disconnected;

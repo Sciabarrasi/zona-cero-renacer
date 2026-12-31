@@ -328,6 +328,19 @@
       "autoCable": true
     },
     {
+      "id": "miner_post",
+      "category": "extraction",
+      "width": 3,
+      "height": 2,
+      "cost": { "scrap": 16 },
+      "costGrowth": 1.1,
+      "buildSeconds": 25,
+      "needsConnection": false,
+      "minerPost": true,
+      "interiorShielding": 8,
+      "maxLevel": "danger"
+    },
+    {
       "id": "scrapyard",
       "category": "extraction",
       "width": 4,

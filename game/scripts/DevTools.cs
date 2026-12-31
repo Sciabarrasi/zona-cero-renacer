@@ -66,6 +66,16 @@ public sealed partial class DevTools : Node
         }
     }
 
+    /// <summary>Puts some people to build something at once, and leaves the game paused with everyone in their place.</summary>
+    private async Task SendToWork(GameSession session, IReadOnlyList<Colonist> crew, Building site)
+    {
+        session.SetSpeed(0);
+        foreach (var c in crew) (c.X, c.Y, c.Path, c.PathStep, c.Job) = (site.CenterX, site.CenterY, [], 0, JobType.None);
+        await Seconds(0.8);
+        foreach (var c in crew) (c.Job, c.Target) = (JobType.Build, site.Id);
+        await Seconds(2.2);
+    }
+
     /// <summary>The same as Advance, closing the announcements that come up meanwhile.</summary>
     private async Task Play(GameSession session, double seconds)
     {
@@ -363,6 +373,9 @@ public sealed partial class DevTools : Node
         await Key(Godot.Key.Escape);
         Check(session.Tools.Current == Tool.Select, "close the inside of a building");
 
+        await TurnAndShareTheWork();
+        await WorkAtTheMine();
+
         session.CameraRig.LookAtPoint((World.BuildingsView.Center(a) + World.BuildingsView.Center(b)) / 2, 70, 0);
         await Frames(5);
         foreach (var building in new[] { a, b }) foreach (var cable in state.Cables.Where(c => c.Reaches(building.Id)).ToList()) sim.RemoveCable(cable.A, cable.B);
@@ -378,6 +391,100 @@ public sealed partial class DevTools : Node
         await Key(Godot.Key.Escape);
         session.SetSpeed(1);
         GD.Print("FURNISH_OK");
+
+        // A building turned with the T key and another one with the button, posts of the cables at the corners, and a whole crew at one site.
+        async Task TurnAndShareTheWork()
+        {
+            foreach (var type in Enum.GetValues<ResourceType>()) if (type != ResourceType.Waste) state.Economy.SetStock(type, 400);
+            foreach (var site in state.Buildings.Where(o => !o.Completed).ToList()) sim.Demolish(site.Id);
+            foreach (var c in state.Colonists) (c.Hydration, c.Nutrition, c.Rest, c.Oxygen, c.Radiation, c.Load) = (1, 1, 1, 1, 0, 0);
+            var def = _main.Config.Building("infirmary");
+            await Frames(2);
+            session.Tools.Use(Tool.Build, def);
+            await Key(Godot.Key.T);
+            Check(session.Tools.BuildTurn == 1, "turn a building with the keyboard");
+            var place = grid.CellsWithin(grid.Index(state.Sector.StartX, state.Sector.StartY), 55).OrderBy(c => grid.Distance(c, grid.Index(state.Sector.StartX, state.Sector.StartY)))
+                .First(c => sim.CanPlace(def, grid.X(c), grid.Y(c), 0, 1).Ok);
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(grid.X(place) + 1, grid.Y(place) + 2), 40, 0);
+            await Frames(5);
+            await Click(session.CameraRig.Camera.UnprojectPosition(World.Space.ToWorld(grid.X(place) + (def.Height - 1) / 2, grid.Y(place) + (def.Width - 1) / 2)));
+            var turned = state.Buildings[^1];
+            Check(turned.Def == def && (turned.X, turned.Y, turned.Turn, turned.Width) == (grid.X(place), grid.Y(place), 1, def.Height), "place it turned");
+
+            session.Hud.ToggleBuildMenu();
+            session.Tools.Use(Tool.Build, _main.Config.Building("solar_panel"));
+            await Frames(5);
+            var button = FindButtons(session.Hud).First(f => f.IsVisibleInTree() && f.Text == Text.T("PIECE_TURN"));
+            await Click(button.GetGlobalRect().GetCenter());
+            Check(session.Tools.BuildTurn == 1, "turn a building with the button");
+            session.Hud.ToggleBuildMenu();
+            await Key(Godot.Key.Escape);
+
+            await Frames(5);
+            foreach (var cable in state.Cables)
+            {
+                var posts = session.CablesView.PostsOf(cable)!.Value;
+                Check(AtCorner(state.BuildingById(cable.A)!, posts.From) && AtCorner(state.BuildingById(cable.B)!, posts.To), $"put the posts of the cables at the corners ({cable} {posts})");
+            }
+            Check(state.Cables.Count > 0, "have some cable to look at");
+
+            // Everybody at the same site: sent there one by one, wherever the order comes from.
+            var crew = state.Colonists.Where(c => c.Health > 0.5).Take(9).ToList();
+            await SendToWork(session, crew, turned);
+            var seen = crew.Select(c => session.ColonistsView.Look(c.Id)).ToList();
+            var closest = seen.SelectMany((a, i) => seen.Skip(i + 1).Select(b => a is null || b is null ? 0 : a.Value.Position.DistanceTo(b.Value.Position))).Min();
+            Check(closest > 0.9f && seen.All(s => s is { } one && Outside(turned, one.Position) is > 0.2f and < 1.2f), $"see each builder in a different place around the site ({closest:0.00} m)");
+            GD.Print($"TURN_OK cables={state.Cables.Count} crew={crew.Count} closest={closest:0.00}");
+
+            static float Outside(Building b, Vector3 at) => Math.Max(Math.Abs(at.X - World.BuildingsView.Center(b).X) - b.Width, Math.Abs(at.Z - World.BuildingsView.Center(b).Z) - b.Height);
+
+            bool AtCorner(Building b, Vector3 post)
+            {
+                var from = post - World.BuildingsView.Center(b);
+                return Math.Abs(Math.Abs(from.X) - b.Width) < 0.4f && Math.Abs(Math.Abs(from.Z) - b.Height) < 0.4f;
+            }
+        }
+
+        // A post placed with the mouse, someone who builds it from outside, and a miner who goes in and is no longer seen.
+        async Task WorkAtTheMine()
+        {
+            var mine = state.Buildings.Where(m => m.Def.Mine).MinBy(m => grid.Distance(grid.Index(m.X, m.Y), state.CampCell))!;
+            foreach (var cell in grid.CellsWithin(grid.Index(mine.X, mine.Y), 14)) (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell]) = (0, false, true);
+            grid.Hotspots.RemoveAll(h => grid.Distance(h.Cell, grid.Index(mine.X, mine.Y)) < 40);
+            Sim.World.RadiationSystem.UpdateDose(state);
+            foreach (var old in state.Buildings.Where(o => o.Def.MinerPost).ToList()) sim.Demolish(old.Id);
+            foreach (var site in state.Buildings.Where(o => !o.Completed).ToList()) sim.Demolish(site.Id);
+            foreach (var c in state.Colonists) (c.Hydration, c.Nutrition, c.Rest, c.Oxygen, c.Radiation, c.Load) = (1, 1, 1, 1, 0, 0);
+            state.Economy.SetStock(ResourceType.Ore, 0);
+            session.CameraRig.LookAtPoint(World.BuildingsView.Center(mine), 60, 0);
+            await Frames(5);
+            var def = _main.Config.Building("miner_post");
+            session.Tools.Use(Tool.Build, def);
+            var place = grid.CellsWithin(grid.Index(mine.X, mine.Y), 9).First(c => sim.CanPlace(def, grid.X(c), grid.Y(c)).Ok);
+            await Click(session.CameraRig.Camera.UnprojectPosition(World.Space.ToWorld(grid.X(place) + 1, grid.Y(place))));
+            Check(MiningSystem.PostOf(state, mine) is { Completed: false }, "place a miners' post at the mouth of a mine");
+            var post = MiningSystem.PostOf(state, mine)!;
+            Colonist? builder = null;
+            for (var i = 0; i < 900 && !post.Completed && builder is null; i++)
+            {
+                sim.Tick();
+                builder = state.Colonists.Find(c => c is { Job: JobType.Build, Arrived: true } && c.Target == post.Id);
+            }
+            await Seconds(1.5);
+            var seen = builder is null ? null : session.ColonistsView.Look(builder.Id);
+            var way = World.BuildingsView.Center(post) - (seen?.Position ?? Vector3.Zero);
+            Check(seen is not null && way.Normalized().Dot(seen.Value.Looking) > 0.6f && Math.Max(Math.Abs(way.X) - 3, Math.Abs(way.Z) - 2) > 0.2f && (builder!.Role == Role.Technician ? seen.Value.Tool is World.Prop.Hammer or World.Prop.Torch : seen.Value.Tool is World.Prop.Shovel),
+                $"see someone build from outside, looking at it ({builder?.Role} {way} {seen}; post finished: {post.Completed})");
+            Colonist? miner = null;
+            for (var i = 0; i < 3000 && miner is null; i++)
+            {
+                sim.Tick();
+                miner = state.Colonists.Find(c => c is { Job: JobType.Mine, Arrived: true });
+            }
+            await Frames(5);
+            Check(miner is not null && session.ColonistsView.Look(miner.Id) is null && session.Hud.MineMarks.Shown > 0, "see the progress of a miner who is inside the mine, and not the miner");
+            GD.Print("MINE_OK");
+        }
 
         Building Put(string id, int size, double away) => DevTools.Put(session, id, size, away);
         Vector2 On(Building building) => session.CameraRig.Camera.UnprojectPosition(World.BuildingsView.Center(building));
@@ -515,6 +622,18 @@ public sealed partial class DevTools : Node
         // The size of a Steam Deck, the smallest supported.
         DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
         DisplayServer.WindowSetSize(new Vector2I(1280, 800));
+        if (part == "6")
+        {
+            await TurnShots();
+            GD.Print("SHOTS_OK");
+            return;
+        }
+        if (part == "5")
+        {
+            await WorkShots();
+            GD.Print("SHOTS_OK");
+            return;
+        }
         if (part == "4")
         {
             await StateShots();
@@ -608,6 +727,191 @@ public sealed partial class DevTools : Node
             await Advanced();
         }
         GD.Print("SHOTS_OK");
+
+        // Every trade at work, frame by frame, and the mine with its post.
+        async Task WorkShots()
+        {
+            _main.NewGame(1, Difficulty.Easy, seed: 42);
+            var session = _main.Session!;
+            session.Intro!.Skip();
+            var (sim, state) = (session.Sim, session.Sim.State);
+            await Play(session, 420);
+            while (Math.Abs(state.Hour - 11) > 0.15) Advance(sim, 1);
+            await Play(session, 0);
+            session.DismissAnnouncements();
+            session.SetSpeed(0);
+
+            // A sheet with one row per activity and one column per moment.
+            session.Hud.Visible = false;
+            var floor = new Vector3(0, 300, 0);
+            var stage = new Node3D { Position = floor };
+            session.AddChild(stage);
+            stage.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(60, 0.1f, 60) }, Position = new Vector3(0, -0.05f, 0), MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color("8a8d78") } });
+            var figures = new World.Figures();
+            stage.AddChild(figures);
+            var camera = new Camera3D { Fov = 24 };
+            stage.AddChild(camera);
+            camera.MakeCurrent();
+            var rows = new (string Name, Role Role, JobType Job, string? Station, float Every)[]
+            {
+                ("medir", Role.Dosimetrist, JobType.Measure, null, 1.13f), ("limpiar", Role.Decontaminator, JobType.Clean, null, 1.43f), ("construir", Role.Technician, JobType.Build, null, 1.77f),
+                ("cavar", Role.Miner, JobType.Build, null, 0.3f), ("reparar", Role.Technician, JobType.Repair, null, 0.8f), ("palanca", Role.Technician, JobType.Operate, "spares_machine", 1.2f),
+                ("horno", Role.Technician, JobType.Operate, "smelter", 0.6f), ("cultivar", Role.Botanist, JobType.Operate, "potato", 1.71f), ("laboratorio", Role.Medic, JobType.Operate, "medicine_bench", 1.1f),
+                ("curar", Role.Medic, JobType.Treat, null, 1.1f), ("vigilar", Role.Guard, JobType.Operate, "camera_terminal", 1.6f), ("caminar", Role.Dosimetrist, JobType.Measure, "walk", 0.7f),
+                ("cargar", Role.Miner, JobType.Haul, "walk", 0.7f), ("comer", Role.Medic, JobType.Eat, "camp", 0.4f), ("refugio", Role.Botanist, JobType.Shelter, "red", 0.5f),
+            };
+            for (var page = 0; page < 3; page++)
+            {
+                for (var r = 0; r < 5; r++)
+                {
+                    var (_, role, job, station, every) = rows[page * 5 + r];
+                    var someone = new Colonist { Id = 2, Name = "", Role = role, Job = job, Load = job == JobType.Haul ? 4 : 0 };
+                    for (var i = 0; i < 8; i++)
+                    {
+                        var t = 0.35f + i * every;
+                        var motion = station switch
+                        {
+                            "walk" => World.Motions.Walk(someone, t, false), "camp" => World.Motions.Eat(t, true), "red" => World.Motions.Shelter(t, i > 3),
+                            _ => World.Motions.Work(state, someone, t, station),
+                        };
+                        var at = new Vector3((i - 3.5f) * 2.0f, 0, (r - 2) * 3.0f);
+                        var hand = figures.Add(new Transform3D(new Basis(Vector3.Up, 0.6f), at), motion.Posture, Ui.Roles.Suit(role), motion.Right, motion.Left, motion.Chest, motion.Back);
+                        if (motion.Effect != World.Effect.None) World.Motions.Emit(figures, motion.Effect, hand, motion.Reach, t, 0);
+                    }
+                }
+                figures.Flush();
+                camera.LookAtFromPosition(floor + new Vector3(0, 20, 28), floor + new Vector3(0, 0.4f, 0.4f), Vector3.Up);
+                await Shot($"30-oficios-{page + 1}", 10);
+            }
+            stage.QueueFree();
+            session.CameraRig.Camera.MakeCurrent();
+            session.Hud.Visible = true;
+
+            // The mine.
+            var mine = state.Buildings.Where(b => b.Def.Mine && state.IsExplored(b)).MinBy(b => state.Grid.Distance(state.Grid.Index(b.X, b.Y), state.CampCell)) ?? state.Buildings.First(b => b.Def.Mine);
+            foreach (var cell in state.Grid.CellsWithin(state.Grid.Index(mine.X, mine.Y), 14)) (state.Grid.Ground[cell], state.Grid.Debris[cell], state.Grid.Measured[cell]) = (0, false, true);
+            state.Grid.Hotspots.RemoveAll(h => state.Grid.Distance(h.Cell, state.Grid.Index(mine.X, mine.Y)) < 40);
+            Sim.World.RadiationSystem.UpdateDose(state);
+            foreach (var old in state.Buildings.Where(b => b.Def.MinerPost).ToList()) sim.Demolish(old.Id);
+            session.CameraRig.LookAtPoint(World.BuildingsView.Center(mine), 34, 0.5f);
+            await Frames(20);
+            session.Tools.Use(Tool.Build, _main.Config.Building("miner_post"));
+            var place = state.Grid.CellsWithin(state.Grid.Index(mine.X, mine.Y), 9).First(c => sim.CanPlace(_main.Config.Building("miner_post"), state.Grid.X(c), state.Grid.Y(c)).Ok);
+            await Move(session.CameraRig.Camera.UnprojectPosition(World.Space.ToWorld(state.Grid.X(place) + 1, state.Grid.Y(place))));
+            await Shot("31-colocar-puesto", 30);
+            session.Tools.Use(Tool.Select);
+            var post = Put(session, "miner_post");
+            for (var i = 0; i < 3; i++) ArrivalSystem.AddColonist(state, (int)mine.CenterX, (int)mine.CenterY + 3, Role.Miner);
+            session.Select(new(SelectionKind.Building, post.Id));
+            state.Economy.SetStock(ResourceType.Ore, 0);
+            for (var t = 0; t < 1200 && state.Colonists.Count(c => c is { Job: JobType.Mine, Arrived: true }) < 3; t++) sim.Tick();
+            session.SetSpeed(1);
+            await Seconds(2.5);
+            await Shot("32-mina", 1);
+            session.CameraRig.LookAtPoint(World.BuildingsView.Center(post), 15, 1.9f);
+            await Shot("32-puesto", 60);
+
+            // Around the base, as the player sees it.
+            session.Select(Selection.None);
+            foreach (var id in new[] { "laboratory", "factory", "security_center" })
+            {
+                Put(session, id);
+                foreach (var starter in _main.Config.Furniture.Where(f => f.Rooms.Contains(id) && f.Workers > 0))
+                    if (Interior.FindSpot(state.Buildings[^1], starter) is { } spot) sim.Furnish(state.Buildings[^1].Id, starter, spot.X, spot.Y, spot.Turn);
+            }
+            foreach (var role in new[] { Role.Guard, Role.Guard, Role.Medic, Role.Botanist, Role.Technician, Role.Technician }) ArrivalSystem.AddColonist(state, state.Sector.StartX, state.Sector.StartY, role);
+            foreach (var type in new[] { ResourceType.Herbs, ResourceType.Water, ResourceType.Energy, ResourceType.Ore, ResourceType.Zirconium, ResourceType.Mycelium }) state.Economy.SetStock(type, 60);
+            foreach (var (name, job, role) in new[]
+            {
+                ("33-midiendo", JobType.Measure, Role.Dosimetrist), ("33-limpiando", JobType.Clean, Role.Decontaminator), ("33-construyendo", JobType.Build, Role.Technician), ("34-cultivando", JobType.Operate, Role.Botanist),
+                ("34-maquinas", JobType.Operate, Role.Technician), ("34-laboratorio", JobType.Operate, Role.Medic), ("34-guardias", JobType.Operate, Role.Guard), ("34-comiendo", JobType.Eat, Role.Miner),
+            })
+            {
+                if (name == "34-cultivando") session.ToggleRoofs();
+                session.SetSpeed(1);
+                var someone = await Find(c => c.Arrived && c.Job == job && (job == JobType.Eat || c.Role == role) && (job != JobType.Build || state.BuildingById(c.Target)!.BuildProgress < 0.4));
+                if (someone is null) { GD.Print("MISSING " + name); continue; }
+                session.CameraRig.LookAtPoint(World.Space.ToWorld(someone.X, someone.Y), 11, 0.6f);
+                await Seconds(1.6);
+                GD.Print($"{name}: {someone.Job} {someone.Arrived}");
+                await Shot(name, 1);
+            }
+
+            async Task<Colonist?> Find(Func<Colonist, bool> suits)
+            {
+                for (var i = 0; i < 400; i++)
+                {
+                    if (state.Colonists.Find(c => suits(c)) is { } found) return found;
+                    await Play(session, 1);
+                }
+                return null;
+            }
+        }
+
+        // Buildings turned every way, their cables and a crew at one site, on clean ground.
+        async Task TurnShots()
+        {
+            _main.NewGame(1, Difficulty.Easy, seed: 42);
+            var session = _main.Session!;
+            session.Intro!.Skip();
+            var (sim, state) = (session.Sim, session.Sim.State);
+            var grid = state.Grid;
+            var (x, y) = (state.Sector.StartX - 14, state.Sector.StartY + 4);
+            foreach (var cell in grid.CellsWithin(grid.Index(x + 14, y + 6), 30)) (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell], grid.Tree[cell], grid.Rock[cell]) = (0, false, true, false, false);
+            grid.Hotspots.Clear();
+            Sim.World.RadiationSystem.UpdateDose(state);
+            foreach (var type in Enum.GetValues<ResourceType>()) state.Economy.SetStock(type, 5000);
+            for (var turn = 0; turn < 4; turn++)
+            {
+                if (turn != 2) At("infirmary", turn * 7, 0, turn); // The crate is there.
+                At("energy_collector", turn * 7, 8, turn);
+                At("solar_panel", turn * 7 + 3, 9, turn);
+            }
+            At("corridor", 5, 1, 0);
+            At("corridor", 6, 1, 0);
+            // An airlock with panels in front of its door, which is where a post used to get in the way.
+            var lockUp = At("airlock", 30, 1, 0);
+            foreach (var (dx, dy) in new[] { (27, 5), (33, 6), (35, 1) }) sim.LayCable(lockUp.Id, At("solar_panel", dx, dy, 0).Id);
+            foreach (var b in state.Buildings.Where(b => b.Def.Id is "solar_panel" or "energy_collector" && b.X < x + 27).ToList())
+                sim.LayCable(b.Id, state.Buildings.Where(o => o.Def.Id == "infirmary").MinBy(o => CableSystem.Gap(o, b))!.Id);
+            foreach (var b in state.Buildings) b.BuiltSeconds = b.Def.BuildSeconds;
+            state.OnBuildingsChanged();
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(x + 13, y + 5), 62, 0);
+            session.Select(Selection.None);
+            await Shot("40-girados", 40);
+            session.ToggleRoofs();
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(x + 13, y + 2), 50, 0);
+            await Shot("40-girados-dentro", 40);
+            session.ToggleRoofs();
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(x + 3, y + 6), 28, 0.5f);
+            await Shot("41-postes", 40);
+            session.Select(Selection.None);
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(x + 31, y + 4), 26, 0.5f);
+            await Shot("41-postes-2", 40);
+
+            // Four at the same solar panel, and two at the same turbine.
+            var panel = At("solar_panel", 2, 15, 0);
+            var turbine = At("wind_turbine", 9, 15, 0);
+            (panel.BuiltSeconds, turbine.BuiltSeconds) = (10, 10);
+            await SendToWork(session, [.. state.Colonists.Take(4)], panel);
+            await SendToWork(session, [.. state.Colonists.Skip(4).Take(2)], turbine);
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(x + 6, y + 16), 24, 0.3f);
+            await Shot("42-cuadrilla", 1);
+
+            session.Hud.ToggleBuildMenu();
+            session.Tools.Use(Tool.Build, _main.Config.Building("infirmary"));
+            session.Tools.Rotate();
+            await Move(session.CameraRig.Camera.UnprojectPosition(World.Space.ToWorld(x + 6, y + 12)));
+            await Shot("43-girar", 10);
+
+            Building At(string id, int dx, int dy, int turn)
+            {
+                var def = _main.Config.Building(id);
+                var refusal = sim.Place(def, x + dx, y + dy, 0, turn).Refusal;
+                if (refusal != Refusal.None) GD.Print($"NOT {id} {dx} {dy}: {refusal}");
+                return state.Buildings[^1];
+            }
+        }
 
         // The panel of the State, the helicopter with the supplies and the ten advanced buildings, on clean ground.
         async Task StateShots()

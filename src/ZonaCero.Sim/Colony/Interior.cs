@@ -90,9 +90,20 @@ public static class Interior
         return piece;
     }
 
-    /// <summary>What comes with the building. It was already paid for with it.</summary>
+    /// <summary>What comes with the building, turned with it. It was already paid for with it.</summary>
     public static void AddStarter(Building b, GameConfig config)
     {
-        foreach (var s in b.Def.Starter) Add(b, config.FurnitureOf(s.Id), s.X, s.Y, s.Turn, []);
+        foreach (var s in b.Def.Starter)
+        {
+            var def = config.FurnitureOf(s.Id);
+            var (x, y, turn) = (s.X, s.Y, s.Turn);
+            // Depth of the inside before each quarter turn: it alternates, and after the last one it is the width it has now.
+            for (var i = 0; i < b.Turn; i++)
+            {
+                var depth = (b.Turn - i) % 2 == 1 ? Width(b) : Height(b);
+                (x, y, turn) = (depth - y - (turn % 2 == 0 ? def.Height : def.Width), x, (turn + 1) % 4);
+            }
+            Add(b, def, x, y, turn, []);
+        }
     }
 }
