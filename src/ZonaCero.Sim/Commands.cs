@@ -43,9 +43,10 @@ public enum Refusal
     DoesNotFit,
     NoCableThere,
     TooFar,
-    /// <summary>A miners' post goes at the mouth of a mine that has been found.</summary>
-    NoMineNear,
-    MineHasPost,
+    /// <summary>A miners' post goes at the foot of a mountain.</summary>
+    NoMountainNear,
+    /// <summary>There is a mountain, but another mine already takes up that stretch.</summary>
+    MineTooClose,
 }
 
 public readonly record struct CommandResult(

@@ -13,7 +13,7 @@
     { "id": "clean_20", "stage": 2, "condition": "reclaimedPercent", "target": 20, "points": 15 },
     { "id": "people_30", "stage": 2, "condition": "population", "target": 30, "points": 15 },
     { "id": "raid_1", "stage": 2, "condition": "raidsRepelled", "target": 1, "points": 15 },
-    { "id": "mines_4", "stage": 2, "condition": "minesFound", "target": 4, "points": 15 },
+    { "id": "mines_4", "stage": 2, "condition": "minesOpened", "target": 4, "points": 15 },
 
     { "id": "day_8", "stage": 3, "condition": "day", "target": 8, "points": 25 },
     { "id": "food_1500", "stage": 3, "condition": "resourceProduced", "subject": "food", "target": 1500, "points": 25 },

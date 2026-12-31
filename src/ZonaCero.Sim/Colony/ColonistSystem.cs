@@ -16,6 +16,10 @@ public sealed class ColonistSystem
     /// <summary>Distance that a team mate already at work is worth: dosimetrists prefer to go together.</summary>
     private const double CompanyWeight = 10;
     private const double CrowdPenalty = 6;
+    /// <summary>Miners open their mine before helping with anything else.</summary>
+    private const double MineWeight = 200;
+    /// <summary>Cells of walk that a canteen or a dormitory is worth to spend some free time.</summary>
+    private const double RoomPreference = 12;
     /// <summary>Hungry enough to leave the shelter for a meal.</summary>
     private const double StarvingBelow = 0.15;
 
@@ -91,6 +95,7 @@ public sealed class ColonistSystem
     {
         var config = state.Config.Balance.Colonists;
 
+        if (GoesToBeTreated(state, c)) return;
         if (HealthSystem.MustRest(state, c))
         {
             if (c.Job != JobType.Rest || ShouldMoveToBed(state, c) || ShouldMoveToInfirmary(state, c)) GoToRest(state, c);
@@ -167,7 +172,8 @@ public sealed class ColonistSystem
         ? 3 - Array.IndexOf(Jobs[c.Role], job)
         : job switch
         {
-            JobType.Treat => CanDo(state, c, Role.Medic) ? 3 : 0,
+            // Also when the only medics are in bed: somebody has to treat them.
+            JobType.Treat => state.Colonists.Any(o => o.Role == Role.Medic && !HealthSystem.IsPatient(state, o)) ? 0 : 3,
             JobType.Mine => CanDo(state, c, Role.Miner) ? 1 : 0,
             _ => state.Priorities.GetValueOrDefault(job),
         };
@@ -177,7 +183,7 @@ public sealed class ColonistSystem
         if (c.Job is JobType.Build or JobType.Operate or JobType.Repair or JobType.Mine && PriorityOf(state, c, c.Job) == 0) return false;
         return c.Job switch
         {
-            JobType.Build => state.BuildingById(c.Target) is { Completed: false },
+            JobType.Build => state.BuildingById(c.Target) is { } b && CanBuild(state, c, b),
             JobType.Operate => state.BuildingById(c.Target) is { } b && WorkFor(state, c, b, c.Id) < double.MaxValue,
             JobType.Repair => state.BuildingById(c.Target) is { } b && CanBeRepaired(state, b),
             JobType.Clean => CanBeCleaned(state, c.Target),
@@ -190,6 +196,10 @@ public sealed class ColonistSystem
         };
     }
 
+    /// <summary>Everybody helps to build, but only miners open mines.</summary>
+    private static bool CanBuild(GameState state, Colonist c, Building b) =>
+        !b.Completed && (!b.Def.Mine || CanDo(state, c, Role.Miner) && MiningSystem.CanBeOpened(state, b));
+
     private static bool CanBeCleaned(GameState state, int cell) =>
         state.Grid.Marked[cell]
         && state.Economy.Fill(ResourceType.Waste) < state.Config.Balance.Waste.ColonistsStopAtFill
@@ -201,7 +211,7 @@ public sealed class ColonistSystem
 
     private static bool CanBeTreated(GameState state, Colonist patient) =>
         patient is { Job: JobType.Rest, Arrived: true } && HealthSystem.DefOf(state, patient) is { Medicine: > 0 } illness
-        && state.Economy.Stock(ResourceType.Medicine) >= illness.Medicine;
+        && (!illness.TreatedInBed || HealthSystem.AwaitsMedicInBed(state, patient)) && state.Economy.Stock(ResourceType.Medicine) >= illness.Medicine;
 
     private static int FindTarget(GameState state, Colonist c, JobType job)
     {
@@ -219,8 +229,8 @@ public sealed class ColonistSystem
         {
             case JobType.Build:
                 foreach (var b in state.Buildings)
-                    if (!b.Completed && Assigned(state, c, job, b.Id) < state.Config.Balance.Colonists.BuildersPerSite)
-                        Consider(b.Id, b.CenterX, b.CenterY, 0);
+                    if (CanBuild(state, c, b) && Assigned(state, c, job, b.Id) < state.Config.Balance.Colonists.BuildersPerSite)
+                        Consider(b.Id, b.CenterX, b.CenterY, b.Def.Mine ? -MineWeight : 0);
                 break;
             case JobType.Operate:
                 foreach (var b in state.Buildings)
@@ -355,8 +365,34 @@ public sealed class ColonistSystem
         Assign(state, c, JobType.Rest, place >= 0 ? place : Camp);
     }
 
+    /// <summary>
+    /// Whoever is ill but can stand works on until they can really be cured: then they go to bed in the infirmary and stay
+    /// there until a medic comes.
+    /// </summary>
+    private bool GoesToBeTreated(GameState state, Colonist c)
+    {
+        if (c.Convalescence > 0 || HealthSystem.DefOf(state, c) is not { TreatedInBed: true } illness || state.Economy.Stock(ResourceType.Medicine) < illness.Medicine) return false;
+        if (IsNeededOnTheirFeet(state, c)) return false;
+        if (HealthSystem.AwaitsMedicInBed(state, c)) return true;
+        if (state.Alarm != AlarmLevel.None || c.Job is JobType.Treat or JobType.Haul && IsJobStillValid(state, c)) return false;
+        var infirmary = Closest(state, c, b => b.Patients > 0 && PatientsIn(state, c, b.Id) < b.Patients, b => -1000 * b.Def.TreatmentSpeed);
+        if (infirmary < 0) return false;
+        Assign(state, c, JobType.Rest, infirmary);
+        return true;
+    }
+
+    /// <summary>Nobody would be cured if all those who can treat were in bed waiting for each other. Medics see to the rest before themselves.</summary>
+    private static bool IsNeededOnTheirFeet(GameState state, Colonist c)
+    {
+        if (!Jobs[c.Role].Contains(JobType.Treat)) return false;
+        var others = state.Colonists.Where(o => o != c && !HealthSystem.IsPatient(state, o) && Jobs[o.Role].Contains(JobType.Treat)).ToList();
+        return others.Count == 0 || c.Role == Role.Medic && others.All(o => o.Role != Role.Medic) && state.Colonists.Any(o => o != c && CanBeTreated(state, o));
+    }
+
     private static bool HasFreeBed(GameState state, Colonist c, Building b) =>
         b.Beds > 0 && Assigned(state, c, JobType.Rest, b.Id) < b.Beds + b.Patients;
+
+    public static bool HasRooms(GameState state) => state.Buildings.Any(b => b.Completed && IsRoom(b));
 
     /// <summary>Somewhere sealed with room to lie down.</summary>
     private static bool IsRoom(Building b) =>
@@ -387,16 +423,25 @@ public sealed class ColonistSystem
         && state.Buildings.Any(b => b.Completed && b is { Patients: > 0, Def.TreatmentSpeed: > 1 } && PatientsIn(state, c, b.Id) < b.Patients);
 
     private static int PatientsIn(GameState state, Colonist except, int building) =>
-        state.Colonists.Count(o => o != except && o.Job == JobType.Rest && o.Target == building && HealthSystem.Bedridden(state, o));
+        state.Colonists.Count(o => o != except && o.Job == JobType.Rest && o.Target == building && HealthSystem.IsPatient(state, o));
 
-    /// <summary>With nothing to do they stroll near home, only where it is safe and with plenty of oxygen.</summary>
+    /// <summary>
+    /// With nothing to do they stay under a roof, in a room with others, and only now and then go out for a stroll. While
+    /// there is no room at all, around the camp.
+    /// </summary>
     private void Wander(GameState state, Colonist c)
     {
         c.ReviewTimer = 0;
         c.DecisionTimer = WanderPauseSeconds * (0.5 + state.Rng.NextDouble());
-        var home = Closest(state, c, b => b.Beds > 0 && b.Connected, _ => 0);
-        if (home < 0) home = Closest(state, c, IsRoom, _ => 0);
-        var center = state.BuildingById(home) is { } house ? state.Grid.Index((int)house.CenterX, (int)house.CenterY) : state.CampCell;
+        var room = RoomToWait(state, c);
+        if (room is not null && state.Rng.NextDouble() >= state.Config.Balance.Colonists.StrollChance)
+        {
+            // Most of the time they stay where they are.
+            if (room.Covers(state.Grid.X(CellOf(state, c)), state.Grid.Y(CellOf(state, c))) && state.Rng.NextDouble() < 0.6) return;
+            Assign(state, c, JobType.Wander, SpotIn(state, c, room));
+            return;
+        }
+        var center = room is not null ? state.Grid.Index((int)room.CenterX, (int)room.CenterY) : state.CampCell;
         for (var attempt = 0; attempt < 8 && c.Oxygen > 0.6 && c.Radiation < 0.2 && !state.Rain.Active; attempt++)
         {
             var x = state.Grid.X(center) + state.Rng.Range(-WanderRadius, WanderRadius + 1);
@@ -409,8 +454,43 @@ public sealed class ColonistSystem
             return;
         }
         // Nowhere safe outside: better indoors, or all together at the camp.
-        if (home < 0) center = CampSpot(state, c);
-        if (home < 0 ? CellOf(state, c) != center : !HealthSystem.IsIndoors(state, CellOf(state, c))) Assign(state, c, JobType.Wander, center);
+        if (room is null) center = CampSpot(state, c);
+        if (room is null ? CellOf(state, c) != center : !HealthSystem.IsIndoors(state, CellOf(state, c))) Assign(state, c, JobType.Wander, center);
+    }
+
+    /// <summary>The room where they already are, unless they feel like a change, or one nearby: better where there is somewhere to sit or lie down, and not too crowded.</summary>
+    private static Building? RoomToWait(GameState state, Colonist c)
+    {
+        var here = state.BuildingAt(CellOf(state, c));
+        if (here is not null && Suits(here) && state.Rng.NextDouble() < 0.8) return here;
+        var company = new Dictionary<int, int>();
+        foreach (var o in state.Colonists)
+            if (o != c && o.Job is JobType.Wander or JobType.None && state.Grid.BuildingAt[o.Job == JobType.Wander ? o.Target : CellOf(state, o)] is var id and >= 0)
+                company[id] = company.GetValueOrDefault(id) + 1;
+        var whim = state.Rng.Range(0, 1000);
+        var best = Closest(state, c, Suits, b => (b.Seats > 0 || b.Beds > 0 ? 0 : RoomPreference) + (b.Id * 37 + whim) % 10
+            + CrowdPenalty * Math.Max(0, company.GetValueOrDefault(b.Id) - b.Area / 4));
+        return state.BuildingById(best);
+
+        // Not where they would be in the way: airlocks and infirmaries.
+        static bool Suits(Building b) => b.Completed && IsRoom(b) && b.Def is { RefillSpeed: <= 1, TreatmentSpeed: <= 1 };
+    }
+
+    /// <summary>A cell of the room without furniture where nobody else is, when there is one.</summary>
+    private static int SpotIn(GameState state, Colonist c, Building room)
+    {
+        var first = state.Rng.Range(0, room.Area);
+        var fallback = -1;
+        for (var i = 0; i < room.Area; i++)
+        {
+            var at = (first + i) % room.Area;
+            var (x, y) = (at % room.Width, at / room.Width);
+            if (!Interior.IsClear(room, x, y)) continue;
+            var cell = state.Grid.Index(room.X + x, room.Y + y);
+            if (fallback < 0) fallback = cell;
+            if (!state.Colonists.Any(o => o != c && (o.Job == JobType.Wander ? o.Target : CellOf(state, o)) == cell)) return cell;
+        }
+        return fallback >= 0 ? fallback : state.Grid.Index((int)room.CenterX, (int)room.CenterY);
     }
 
     private static void Walk(GameState state, Colonist c, double dt)
@@ -447,7 +527,7 @@ public sealed class ColonistSystem
         switch (c.Job)
         {
             case JobType.Build when state.BuildingById(c.Target) is { Completed: false } site:
-                site.BuiltSeconds += amount * (c.Role == Role.Technician ? 1 : balance.Colonists.HelperEfficiency);
+                site.BuiltSeconds += amount * (c.Role == (site.Def.Mine ? Role.Miner : Role.Technician) ? 1 : balance.Colonists.HelperEfficiency);
                 if (!site.Completed) break;
                 state.OnBuildingsChanged();
                 events.Add(new SimEvent(SimEventType.BuildingCompleted, Cell: state.Grid.Index(site.X, site.Y), Text: site.Def.Id));
@@ -484,7 +564,7 @@ public sealed class ColonistSystem
                 if (!c.Hungry) Finish(c);
                 break;
             // Whoever cannot get up is served in bed.
-            case JobType.Rest when c.Hungry && (HealthSystem.Bedridden(state, c) || c.Nutrition < 0.15 || c.EatingInBed):
+            case JobType.Rest when c.Hungry && (HealthSystem.IsPatient(state, c) || c.Nutrition < 0.15 || c.EatingInBed):
                 Eat(state, c, dt, 1);
                 c.EatingInBed = c.Hungry;
                 break;
@@ -541,9 +621,11 @@ public sealed class ColonistSystem
         var config = state.Config.Balance.Colonists;
         var share = dt / config.MealSeconds;
         var health = state.Config.Balance.Health;
-        // Meat, when there is any, takes the place of part of the ration.
-        var meat = state.Economy.Take(ResourceType.Meat, health.MeatPerMeal * share, "colonists");
-        c.Protein = Math.Min(1, c.Protein + meat / health.MeatPerMeal * health.ProteinPerMeal);
+        // Meat, when there is any, takes the place of part of the ration. The last of it is for whoever has gone longest without.
+        var scarce = state.Economy.Stock(ResourceType.Meat) < health.MeatPerMeal * state.Colonists.Count / 4;
+        var meat = scarce && HealthSystem.DaysWithoutMeat(state, c) < health.MeatlessDays / 3 ? 0
+            : state.Economy.Take(ResourceType.Meat, health.MeatPerMeal * share, "colonists");
+        c.Protein = Math.Min(1, c.Protein + meat / health.MeatPerMeal);
         var wanted = config.MealFood * factor * share;
         var eaten = meat + state.Economy.TakeQuietly(ResourceType.Food, wanted - meat);
         c.Nutrition = Math.Min(1, c.Nutrition + (1 - config.HungryBelow) * share * (eaten / wanted));

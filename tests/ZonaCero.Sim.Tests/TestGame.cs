@@ -68,25 +68,40 @@ internal static class TestGame
         return building;
     }
 
-    /// <summary>The closest mine, or the nth one.</summary>
-    public static Building Mine(this Simulation sim, int nth = 0) => sim.State.Buildings.Where(b => b.Def.Mine)
-        .OrderBy(b => Math.Pow(b.CenterX - sim.State.Sector.StartX, 2) + Math.Pow(b.CenterY - sim.State.Sector.StartY, 2)).ElementAt(nth);
-
-    /// <summary>A finished miners' post, as close as possible to a mine.</summary>
-    public static Building WithPost(this Simulation sim, Building mine)
+    /// <summary>Raises a small mountain, nine cells across, on one of the four sides of the camp.</summary>
+    /// <returns>Its middle cell.</returns>
+    public static (int X, int Y) Mountain(this Simulation sim, int side = 0)
     {
-        var def = sim.State.Config.Building("miner_post");
-        for (var reach = 1; reach <= 4; reach++)
-            for (var y = mine.Y - reach - def.Height; y <= mine.Y + mine.Height + reach; y++)
-                for (var x = mine.X - reach - def.Width; x <= mine.X + mine.Width + reach; x++)
-                {
-                    if (!sim.Place(def, x, y).Ok) continue;
-                    var post = sim.State.Buildings[^1];
-                    post.BuiltSeconds = def.BuildSeconds;
-                    sim.State.OnBuildingsChanged();
-                    return post;
-                }
+        var (dx, dy) = new[] { (26, 0), (-26, 0), (0, -26), (0, 26) }[side];
+        var (x, y, grid) = (sim.State.Sector.StartX + dx, sim.State.Sector.StartY + dy, sim.State.Grid);
+        for (var cy = y - 4; cy <= y + 4; cy++)
+            for (var cx = x - 4; cx <= x + 4; cx++) (grid.Rock[grid.Index(cx, cy)], grid.Tree[grid.Index(cx, cy)]) = (true, false);
+        grid.Recount();
+        return (x, y);
+    }
+
+    /// <summary>A finished miners' post, as close as possible to the camp.</summary>
+    public static Building WithPost(this Simulation sim)
+    {
+        var (def, grid) = (sim.State.Config.Building("miner_post"), sim.State.Grid);
+        foreach (var cell in Enumerable.Range(0, grid.Count).OrderBy(c => grid.Distance(c, sim.StartCell())))
+        {
+            if (!sim.Place(def, grid.X(cell), grid.Y(cell)).Ok) continue;
+            var post = sim.State.Buildings[^1];
+            post.BuiltSeconds = def.BuildSeconds;
+            sim.State.OnBuildingsChanged();
+            return post;
+        }
         throw new InvalidOperationException("There is no room for a post.");
+    }
+
+    /// <summary>An open mine in a mountain of its own, with its post.</summary>
+    public static Building WithMine(this Simulation sim, int side = 0)
+    {
+        sim.Mountain(side);
+        var mine = MiningSystem.MineOf(sim.State, sim.WithPost())!;
+        mine.BuiltSeconds = mine.Def.BuildSeconds;
+        return mine;
     }
 
     /// <summary>Places a piece wherever it fits.</summary>

@@ -754,13 +754,16 @@ msgid "CELL_ROCK"
 msgstr "Montaña"
 
 msgid "CELL_ROCK_DESC"
-msgstr "No se puede cruzar ni construir encima. Algunas esconden una mina natural."
+msgstr "No se puede cruzar ni construir encima. Un puesto minero al pie abre en ella la entrada de una mina."
 
 msgid "STATUS_Broken"
 msgstr "Averiado: hace falta un repuesto"
 
-msgid "STATUS_Unexplored"
-msgstr "Sin explorar: mide sus alrededores"
+msgid "STATUS_OpeningMine"
+msgstr "Los mineros abren la entrada"
+
+msgid "MINE_OPENING"
+msgstr "Abriendo la mina: {0} %"
 
 msgid "BUILDING_SEATS"
 msgstr "Asientos para comer: {0}"
@@ -913,10 +916,10 @@ msgid "DOING_Eat"
 msgstr "Comiendo"
 
 msgid "BUILDING_MINE"
-msgstr "Mina natural"
+msgstr "Mina"
 
 msgid "BUILDING_MINE_DESC"
-msgstr "Los mineros entran a sacar mineral, unidad a unidad, si hay un puesto minero en la entrada. A veces alguien se rompe un hueso."
+msgstr "La abren los mineros de un puesto en la ladera de una montaña. Entran a sacar mineral, unidad a unidad, y a veces alguien se rompe un hueso."
 
 msgid "BUILDING_WATER_TANK"
 msgstr "Tanque de agua"
@@ -991,10 +994,10 @@ msgid "OBJECTIVE_make_medicine_HINT"
 msgstr "Siembra plantas medicinales en una cúpula y pon una mesa de preparación en el laboratorio. La atiende un médico."
 
 msgid "OBJECTIVE_second_mine"
-msgstr "Descubre 2 minas"
+msgstr "Abre 2 minas"
 
 msgid "OBJECTIVE_second_mine_HINT"
-msgstr "Las montañas se ven de lejos: mide a su alrededor."
+msgstr "Otro puesto minero, en otra montaña o más lejos en la misma."
 
 msgid "OBJECTIVE_population_45"
 msgstr "Llega a 45 científicos"
@@ -1033,7 +1036,7 @@ msgid "OBJECTIVE_reclaim_15_HINT"
 msgstr "Marca zonas amplias y vigila los residuos."
 
 msgid "OBJECTIVE_all_mines"
-msgstr "Descubre las 4 minas"
+msgstr "Abre 4 minas"
 
 msgid "OBJECTIVE_all_mines_HINT"
 msgstr "Tener varias evita que los mineros se estorben."
@@ -1108,7 +1111,7 @@ msgid "RESOURCE_Meat"
 msgstr "Carne de laboratorio"
 
 msgid "RESOURCE_Meat_DESC"
-msgstr "La cultiva el laboratorio. Sin ella, a la larga aparece la malnutrición."
+msgstr "La cultiva el laboratorio. Quien pasa 30 días seguidos sin probarla sufre malnutrición."
 
 msgid "RESOURCE_Weapons"
 msgstr "Armas"
@@ -1267,13 +1270,16 @@ msgid "ALERT_HighRadiation"
 msgstr "Científicos con mucha radiación: {0}"
 
 msgid "ALERT_LowProtein"
-msgstr "Les falta carne en la dieta: {0}"
+msgstr "Llevan casi un mes sin comer carne: {0}"
 
 msgid "ALERT_NoWeapons"
 msgstr "Faltan armas para los guardias"
 
 msgid "NEED_Protein"
-msgstr "Proteínas"
+msgstr "Días sin carne"
+
+msgid "MEATLESS_DAYS"
+msgstr "{0} de {1}"
 
 msgid "NEED_Oxygen"
 msgstr "Oxígeno del traje"
@@ -1336,7 +1342,7 @@ msgid "ILLNESS_Malnutrition"
 msgstr "Malnutrición"
 
 msgid "ILLNESS_Malnutrition_DESC"
-msgstr "Lleva demasiado sin comer carne. Se cura al recuperar una dieta variada."
+msgstr "Lleva 30 días seguidos sin comer carne de laboratorio. Irá a una cama de la enfermería en cuanto haya sitio y suministros, y un médico lo curará."
 
 msgid "ILLNESS_LungInfection"
 msgstr "Infección pulmonar"
@@ -1393,7 +1399,7 @@ msgid "BUILDING_OXYGEN_PUMP"
 msgstr "Bomba de oxígeno puro"
 
 msgid "BUILDING_OXYGEN_PUMP_DESC"
-msgstr "Respirar oxígeno puro en interiores baja la radiación del cuerpo y ayuda a curar infecciones."
+msgstr "Imprescindible: es el aire de la base. Sin ella los trajes no se llenan y la radiación del cuerpo baja más despacio. Cada bomba alcanza para 25 científicos."
 
 msgid "BUILDING_SECURITY_CENTER"
 msgstr "Centro de seguridad"
@@ -1423,7 +1429,7 @@ msgid "OBJECTIVE_secure_oxygen"
 msgstr "Pon en marcha una bomba de oxígeno puro"
 
 msgid "OBJECTIVE_secure_oxygen_HINT"
-msgstr "Fuera sube la radiación del cuerpo. El oxígeno puro la baja al volver a casa."
+msgstr "Está en Servicios. Sin ella, dentro de la base los trajes solo se llenan hasta la cuarta parte, y despacio. Gasta energía y agua, y alcanza para 25 científicos."
 
 msgid "OBJECTIVE_build_pad"
 msgstr "Construye una pista de aterrizaje"
@@ -1469,6 +1475,9 @@ msgstr "Una para cada científico, y camas libres para poder pedir refuerzos. Ca
 
 msgid "REASON_StillNeeded"
 msgstr "Todavía es el único almacén de algo. Construye antes un depósito, un tanque de agua y un almacén de residuos."
+
+msgid "ALERT_NoPureOxygen"
+msgstr "Sin oxígeno puro dentro de la base: {0}. Falta una bomba, o no funciona"
 
 msgid "ALERT_NoBeds"
 msgstr "Científicos sin cama: {0}"
@@ -1734,8 +1743,8 @@ msgstr "en espera"
 msgid "SHORT_STATUS_Broken"
 msgstr "averiado"
 
-msgid "SHORT_STATUS_Unexplored"
-msgstr "sin explorar"
+msgid "SHORT_STATUS_OpeningMine"
+msgstr "abriendo la entrada"
 
 msgid "SHORT_STATUS_Empty"
 msgstr "vacío"
@@ -2353,10 +2362,10 @@ msgid "MILESTONE_raid_1_HINT"
 msgstr "Rechaza un saqueo"
 
 msgid "MILESTONE_mines_4"
-msgstr "El mapa completo"
+msgstr "Cuatro frentes"
 
 msgid "MILESTONE_mines_4_HINT"
-msgstr "Descubre las 4 minas"
+msgstr "Abre 4 minas"
 
 msgid "MILESTONE_day_8"
 msgstr "Una semana en pie"
@@ -2566,28 +2575,28 @@ msgid "BUILDING_MINER_POST"
 msgstr "Puesto minero"
 
 msgid "BUILDING_MINER_POST_DESC"
-msgstr "Solo para mineros. Va a la entrada de una mina descubierta, a pocas casillas. Desde aquí entran a sacar mineral y lo llevan a la base."
+msgstr "Solo para mineros. Va al pie de una montaña, a pocas casillas. Desde aquí abren la entrada de una mina, sacan mineral y lo llevan a la base."
 
-msgid "REASON_NoMineNear"
-msgstr "Va a la entrada de una mina descubierta, a pocas casillas"
+msgid "REASON_NoMountainNear"
+msgstr "Va al pie de una montaña, a pocas casillas"
 
-msgid "REASON_MineHasPost"
-msgstr "Esa mina ya tiene su puesto minero"
+msgid "REASON_MineTooClose"
+msgstr "Hay otra mina demasiado cerca: aléjate a otro tramo de montaña"
 
 msgid "STATUS_NoPost"
-msgstr "Falta un puesto minero en la entrada"
+msgstr "Falta un puesto minero terminado al lado"
 
 msgid "SHORT_STATUS_NoPost"
 msgstr "sin puesto minero"
 
 msgid "ALERT_NoMinerPost"
-msgstr "Mina descubierta sin puesto minero"
+msgstr "Nadie saca mineral: falta un puesto minero"
 
 msgid "OBJECTIVE_build_miner_post"
 msgstr "Construye un puesto minero"
 
 msgid "OBJECTIVE_build_miner_post_HINT"
-msgstr "Mide hasta encontrar una mina al pie de una montaña y ponlo en su entrada."
+msgstr "Mide hasta llegar a una montaña y ponlo a su pie: los mineros abrirán la entrada de una mina."
 
 msgid "MINE_UNIT"
 msgstr "Sacando una unidad"

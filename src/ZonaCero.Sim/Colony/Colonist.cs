@@ -26,7 +26,7 @@ public sealed class Colonist
     public double Hydration { get; set; } = 1;
     /// <summary>1 = just ate, 0 = starving.</summary>
     public double Nutrition { get; set; } = 1;
-    /// <summary>1 = varied diet, 0 = malnourished. Only meat raises it.</summary>
+    /// <summary>1 = just had meat, 0 = too many days in a row without it. See <see cref="HealthSystem.DaysWithoutMeat"/>.</summary>
     public double Protein { get; set; } = 1;
     /// <summary>1 = rested, 0 = exhausted.</summary>
     public double Rest { get; set; } = 1;

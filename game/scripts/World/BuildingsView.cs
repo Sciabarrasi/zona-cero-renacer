@@ -55,15 +55,6 @@ public sealed partial class BuildingsView : Node3D
 
     public void Setup(GameState state) => _state = state;
 
-    /// <summary>Mines face the camp. Everything else, wherever the player has turned it.</summary>
-    public static float YawOf(GameState state, Building b)
-    {
-        if (!b.Def.Mine) return FurnitureView.YawOf(b.Turn);
-        // The mouth looks at where the expedition landed.
-        var angle = Mathf.Atan2((float)(state.Sector.StartX - b.CenterX), (float)(state.Sector.StartY - b.CenterY));
-        return Mathf.Round(angle / (Mathf.Pi / 2)) * Mathf.Pi / 2;
-    }
-
     public override void _Process(double delta)
     {
         _spin += (float)delta;
@@ -134,13 +125,13 @@ public sealed partial class BuildingsView : Node3D
         if (b.BuildProgress != visual.Progress)
         {
             visual.Progress = b.BuildProgress;
-            // It rises from the ground while it is being built.
-            visual.Mesh.Scale = new Vector3(1, 0.12f + 0.88f * (float)b.BuildProgress, 1);
-            visual.Mesh.Transparency = visual.Roof.Transparency = b.Completed ? 0 : 0.35f;
+            // It rises from the ground while it is being built. A mine is part of the mountain, which was already there.
+            visual.Mesh.Scale = new Vector3(1, b.Def.Mine ? 1 : 0.12f + 0.88f * (float)b.BuildProgress, 1);
+            visual.Mesh.Transparency = visual.Roof.Transparency = b.Completed || b.Def.Mine ? 0 : 0.35f;
         }
         // The lid of the crate is its roof, and once open it stays open.
         visual.Roof.Visible = b.Def.Crate ? !b.Opened : !RoofsHidden && b.Id != EditedId;
-        visual.Mesh.Visible = b.Id != HiddenId;
+        visual.Mesh.Visible = b.Id != HiddenId && !(b.Def.Mine && MiningSystem.IsClosed(_state, b));
         if (b.Def.Crate)
         {
             visual.Icon.Visible = !b.Opened && !_state.IntroPending;
@@ -175,7 +166,7 @@ public sealed partial class BuildingsView : Node3D
         var shape = ShapeOf(b);
         var mesh = new MeshInstance3D
         {
-            Mesh = shape.Body, Position = Center(b), Rotation = new Vector3(0, YawOf(_state, b), 0),
+            Mesh = shape.Body, Position = Center(b), Rotation = new Vector3(0, FurnitureView.YawOf(b.Turn), 0),
         };
         var roof = new MeshInstance3D { Mesh = shape.Roof };
         mesh.AddChild(roof);

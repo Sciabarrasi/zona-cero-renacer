@@ -68,7 +68,7 @@ public static class ObjectiveSystem
         ObjectiveCondition.Beds => state.Beds,
         ObjectiveCondition.Arrivals => state.Stats.Arrivals,
         ObjectiveCondition.HotspotsRemoved => state.Stats.HotspotsRemoved,
-        ObjectiveCondition.MinesFound => state.MinesFound,
+        ObjectiveCondition.MinesOpened => state.MinesOpened,
         ObjectiveCondition.OreDelivered => state.Stats.OreDelivered,
         ObjectiveCondition.CrateOpened => state.Buildings.Any(b => b.Def.Crate && !b.Opened) ? 0 : 1,
         ObjectiveCondition.Furnished => state.Buildings.Where(b => b.Completed).Sum(b => b.Furniture.Count(f => f.Def.Id == subject)),

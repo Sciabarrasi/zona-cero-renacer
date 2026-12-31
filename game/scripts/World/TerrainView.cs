@@ -20,6 +20,8 @@ public sealed partial class TerrainView : MeshInstance3D
     private byte[] _flags = null!;
     private double _refresh;
     private float _heat, _gridLines;
+    /// <summary>Open cells when the mesh was made. Miners open entrances in the mountains.</summary>
+    private int _openCount;
 
     public bool HeatMap { get; set; }
     public bool GridLines { get; set; }
@@ -43,6 +45,7 @@ public sealed partial class TerrainView : MeshInstance3D
         _material.SetShaderParameter("thresholds",
             new Vector3((float)radiation.CautionFrom, (float)radiation.DangerFrom, (float)radiation.LethalFrom));
         Mesh = BuildMesh();
+        _openCount = _grid.OpenCount;
         MaterialOverride = _material;
         CastShadow = ShadowCastingSetting.Off;
     }
@@ -61,6 +64,12 @@ public sealed partial class TerrainView : MeshInstance3D
         _gridLines = Mathf.MoveToward(_gridLines, GridLines ? 1 : 0, (float)delta * 5);
         _material.SetShaderParameter("heat", _heat);
         _material.SetShaderParameter("grid_lines", _gridLines);
+
+        if (_openCount != _grid.OpenCount)
+        {
+            _openCount = _grid.OpenCount;
+            Mesh = BuildMesh();
+        }
 
         _refresh -= delta;
         if (_refresh > 0) return;

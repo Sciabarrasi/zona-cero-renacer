@@ -14,12 +14,12 @@ public sealed class Autopilot(Simulation sim)
 
     private readonly (string Id, int Count)[] _plan =
     [
-        ("solar_panel", 1), ("well", 1), ("greenhouse", 1), ("housing", 1), ("workshop", 1), ("solar_panel", 2), ("waste_store", 1), ("landing_pad", 1), ("water_tank", 1), ("energy_collector", 1),
-        ("scrapyard", 1), ("wind_turbine", 1), ("workshop", 2), ("solar_panel", 3), ("oxygen_pump", 1), ("infirmary", 1), ("laboratory", 1), ("greenhouse", 2),
+        ("solar_panel", 1), ("well", 1), ("oxygen_pump", 1), ("greenhouse", 1), ("housing", 1), ("workshop", 1), ("solar_panel", 2), ("waste_store", 1), ("landing_pad", 1), ("water_tank", 1), ("energy_collector", 1),
+        ("scrapyard", 1), ("wind_turbine", 1), ("workshop", 2), ("solar_panel", 3), ("infirmary", 1), ("laboratory", 1), ("greenhouse", 2),
         ("wind_turbine", 2), ("energy_collector", 2), ("compactor", 1), ("workshop", 3), ("depot", 1), ("factory", 1), ("well", 2), ("canteen", 1), ("housing", 2),
-        ("security_center", 1), ("airlock", 1), ("solar_panel", 4), ("wind_turbine", 3), ("pine", 20), ("workshop", 4), ("oxygen_pump", 2), ("waste_store", 2), ("energy_collector", 3),
-        ("greenhouse", 3), ("scrapyard", 2), ("compactor", 2), ("housing", 3), ("pine", 40), ("oxygen_pump", 3), ("security_center", 2), ("wind_turbine", 4),
-        ("compactor", 3), ("canteen", 2), ("housing", 4), ("pine", 60), ("oxygen_pump", 4), ("laboratory", 2), ("compactor", 4),
+        ("security_center", 1), ("airlock", 1), ("solar_panel", 4), ("wind_turbine", 3), ("pine", 20), ("workshop", 4), ("waste_store", 2), ("energy_collector", 3),
+        ("greenhouse", 3), ("scrapyard", 2), ("compactor", 2), ("housing", 3), ("pine", 40), ("security_center", 2), ("wind_turbine", 4),
+        ("compactor", 3), ("canteen", 2), ("housing", 4), ("pine", 60), ("laboratory", 2), ("compactor", 4),
     ];
 
     /// <summary>Blueprints in the order in which it saves for them.</summary>
@@ -75,26 +75,33 @@ public sealed class Autopilot(Simulation sim)
         }
     }
 
-    /// <summary>One at the closest mine once the base has its first rooms, and another one when the miners no longer fit.</summary>
+    /// <summary>One at the closest mountain once the base has its first rooms, and another one when the miners no longer fit.</summary>
     private void BuildMinerPost()
     {
         // At the start there is hardly anyone to clean the ground, and the base needs it more.
-        if (State.Seconds % 3 >= 1 || State.CountOf("landing_pad") == 0 || State.CountOf("housing") == 0) return;
+        if (State.Seconds % 5 >= 1 || State.CountOf("landing_pad") == 0 || State.CountOf("housing") == 0) return;
         var posts = State.CountOf("miner_post");
-        var mines = State.Buildings.Where(b => b.Def.Mine && State.IsExplored(b)).ToList();
-        if (posts >= mines.Count || posts > 0 && State.Colonists.Count(c => c.Role == Role.Miner) <= posts * mines[0].Def.Workers) return;
+        if (posts > 0 && (State.Colonists.Count(c => c.Role == Role.Miner) <= posts * State.Config.Mine.Workers || State.MinesOpened < posts)) return;
         var def = State.Config.Building("miner_post");
         if (!State.Economy.CanPay(sim.CostOf(def))) return;
-        var mine = mines.Where(m => MiningSystem.PostOf(State, m) is null).MinBy(m => State.Grid.Distance(State.Grid.Index(m.X, m.Y), State.Grid.Index(State.Sector.StartX, State.Sector.StartY)))!;
-        var reach = (int)State.Config.Balance.Mining.PostReach;
-        // On the side of the base, which is where the mouth is.
-        var spots = from x in Enumerable.Range(mine.X - reach - def.Width, 2 * (reach + def.Width) + mine.Width)
-                    from y in Enumerable.Range(mine.Y - reach - def.Height, 2 * (reach + def.Height) + mine.Height)
-                    orderby Math.Pow(x - State.Sector.StartX, 2) + Math.Pow(y - State.Sector.StartY, 2)
-                    select (x, y);
-        if (spots.Any(s => sim.Place(def, s.x, s.y).Ok)) return;
-        sim.MarkForCleaning(mine.X - reach, mine.Y - reach, mine.X + mine.Width + reach, mine.Y + mine.Height + reach, true);
+        var grid = State.Grid;
+        _feet ??= [.. FeetOfTheMountains()];
+        var known = _feet.Where(cell => grid.Measured[cell]).Take(NearbyFeet).ToList();
+        if (known.Any(cell => sim.Place(def, grid.X(cell), grid.Y(cell)).Ok) || known.Count == 0) return;
+        var (x, y, reach) = (grid.X(known[0]), grid.Y(known[0]), (int)State.Config.Balance.Mining.PostReach);
+        sim.MarkForCleaning(x - reach, y - reach, x + reach, y + reach, true);
     }
+
+    /// <summary>Cells a couple of steps away from a mountain, the closest to the camp first.</summary>
+    private IEnumerable<int> FeetOfTheMountains()
+    {
+        var grid = State.Grid;
+        var start = grid.Index(State.Sector.StartX, State.Sector.StartY);
+        return Enumerable.Range(0, grid.Count).Where(cell => !grid.Rock[cell] && grid.CellsWithin(cell, 3).Any(c => grid.Rock[c])).OrderBy(cell => grid.Distance(cell, start));
+    }
+
+    private List<int>? _feet;
+    private const int NearbyFeet = 250;
 
     /// <summary>The largest version of a building that it knows and can pay.</summary>
     private BuildingDef Best(string id)
@@ -155,6 +162,7 @@ public sealed class Autopilot(Simulation sim)
             if (Supply(ResourceType.Energy) < Demand(ResourceType.Energy) * (margin - 0.1)) return State.CountOf("solar_panel") <= State.CountOf("wind_turbine") * 1.5 ? "solar_panel" : "wind_turbine";
             if (State.Stats.Arrivals > 0 && State.Economy.Capacity(ResourceType.Energy) < Demand(ResourceType.Energy) * 6) return "energy_collector";
         }
+        if (State.Colonists.Count + 2 > State.Buildings.Sum(b => b.Def.OxygenFor) && State.CountOf("landing_pad") > 0) return "oxygen_pump";
         // Without spare parts everything ends up stopping.
         if (State.Colonists.Count >= 18 && State.CountOf("factory") == 0 && State.Economy.Stock(ResourceType.Spares) < 1) return "factory";
         if (State.Colonists.Count >= 24 && State.CountOf("security_center") == 0 && State.CountOf("factory") > 0) return "security_center";
@@ -186,7 +194,7 @@ public sealed class Autopilot(Simulation sim)
             (Role.Botanist, Math.Max(people / 8.0, State.Buildings.Sum(b => b.PostsFor(Role.Botanist)))),
             (Role.Guard, Built("security_center") * 2),
             (Role.Medic, 1 + people / 12.0),
-            (Role.Miner, State.MinesFound > 0 ? 1 + people / 8.0 : 1),
+            (Role.Miner, State.MinesOpened > 0 ? 1 + people / 8.0 : 1),
             (Role.Technician, people / 3.5),
             (Role.Dosimetrist, 2 + people / 30.0),
             (Role.Decontaminator, people / 4.0),

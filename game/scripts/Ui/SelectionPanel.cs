@@ -180,7 +180,7 @@ public sealed partial class SelectionPanel : PanelContainer
     {
         _title.Text = Text.BuildingName(b.Def.Id);
         var color = b.Status is BuildingStatus.Working ? ThemeFactory.Accent
-            : b.Status is BuildingStatus.UnderConstruction or BuildingStatus.NoSun or BuildingStatus.NoWind ? ThemeFactory.Ink : ThemeFactory.Warm;
+            : b.Status is BuildingStatus.UnderConstruction or BuildingStatus.OpeningMine or BuildingStatus.NoSun or BuildingStatus.NoWind ? ThemeFactory.Ink : ThemeFactory.Warm;
         Subtitle(b.Def.Crate ? Text.T(b.Opened ? "CRATE_OPENED" : "CRATE_CLOSED") : Text.T("STATUS_" + b.Status), color);
 
         var rows = new List<Row>();
@@ -193,7 +193,7 @@ public sealed partial class SelectionPanel : PanelContainer
                 b.Condition < 0.25 ? ThemeFactory.Danger : b.Condition < State.Config.Balance.Wear.RepairBelow ? ThemeFactory.Warm : ThemeFactory.Accent, b.Condition));
             if (b.RepairProgress > 0) rows.Add(new(Text.T("BUILDING_REPAIRING"), Fraction: b.RepairProgress));
         }
-        if (b.Completed) ShowCrew(b, rows);
+        if (b.Completed || b.Def.Mine) ShowCrew(b, rows);
         if (b.Def.Crate && !b.Opened)
         {
             rows.Add(new(Text.T("CRATE_CONTENTS"), Heading: true));
@@ -266,7 +266,12 @@ public sealed partial class SelectionPanel : PanelContainer
         if ((b.Def.MinerPost ? MiningSystem.MineOf(State, b) : b.Def.Mine ? b : null) is { } mine)
         {
             var miners = State.Colonists.Where(c => c.Job == JobType.Mine && c.Target == mine.Id).ToList();
-            if (mine.Status is BuildingStatus.NoPost or BuildingStatus.Unexplored) return;
+            if (mine.Status is BuildingStatus.NoPost) return;
+            if (!mine.Completed)
+            {
+                if (b != mine) rows.Add(new(Text.T("MINE_OPENING", Text.Whole(mine.BuildProgress * 100)), Fraction: mine.BuildProgress));
+                return;
+            }
             rows.Add(new(Text.T("ROLE_" + mine.Def.Role), $"{miners.Count}/{mine.Def.Workers}"));
             foreach (var c in miners) rows.Add(c.Arrived ? Digging(c, c.Name) : new(c.Name, Text.T("DOING_GOING")));
             return;
@@ -356,7 +361,7 @@ public sealed partial class SelectionPanel : PanelContainer
     {
         _title.Text = c.Name;
         _toggle.Visible = _demolish.Visible = false;
-        Subtitle($"{Text.T("SCIENTIST_CLASS", Text.T("ROLE_" + c.Role))}\n{Doing(State, c)}", HealthSystem.Bedridden(State, c) ? ThemeFactory.Danger : ThemeFactory.Ink);
+        Subtitle($"{Text.T("SCIENTIST_CLASS", Text.T("ROLE_" + c.Role))}\n{Doing(State, c)}", HealthSystem.IsPatient(State, c) ? ThemeFactory.Danger : ThemeFactory.Ink);
         var illness = new List<Row>();
         if (c.Illness != Illness.None)
         {
@@ -371,7 +376,7 @@ public sealed partial class SelectionPanel : PanelContainer
             Need("NEED_Health", c.Health / 100),
             Need("NEED_Hydration", c.Hydration),
             Need("NEED_Nutrition", c.Nutrition),
-            Need("NEED_Protein", c.Protein),
+            Need("NEED_Protein", c.Protein) with { Value = Text.T("MEATLESS_DAYS", Text.Whole(Math.Floor(HealthSystem.DaysWithoutMeat(State, c))), Text.Whole(State.Config.Balance.Health.MeatlessDays)) },
             Need("NEED_Rest", c.Rest),
             Need("NEED_Oxygen", c.Oxygen),
             new(Text.T("NEED_Radiation"), $"{Text.Whole(c.Radiation * 100)} % · {RadiationState(State, c)}", RadiationColor(State, c), c.Radiation),
@@ -397,7 +402,7 @@ public sealed partial class SelectionPanel : PanelContainer
         if (ColonistSystem.IsCamping(c) && !c.OutOfOxygen)
             return Text.T(HealthSystem.NeedsMedic(state, c) ? "CAMPING_WaitingMedic" : "CAMPING_Rest");
         if (c.Job == JobType.Rest)
-            return Text.T(HealthSystem.NeedsMedic(state, c) ? "RESTING_WaitingMedic" : HealthSystem.Bedridden(state, c) ? "RESTING_Recovering" : c.Withdrawn ? "RESTING_Withdrawn"
+            return Text.T(HealthSystem.NeedsMedic(state, c) && HealthSystem.IsPatient(state, c) ? "RESTING_WaitingMedic" : HealthSystem.Bedridden(state, c) ? "RESTING_Recovering" : c.Withdrawn ? "RESTING_Withdrawn"
                 : c.OutOfOxygen ? "RESTING_OutOfOxygen" : c.Tired ? "RESTING_Tired" : "DOING_Rest");
         var target = c.Job is JobType.Operate or JobType.Repair or JobType.Build && state.BuildingById(c.Target) is { } b ? Text.BuildingName(b.Def.Id) : "";
         if (c.Job == JobType.Treat) target = state.ColonistById(c.Target)?.Name ?? "";

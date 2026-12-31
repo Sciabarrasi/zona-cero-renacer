@@ -11,7 +11,7 @@ namespace ZonaCero.Sim.Saving;
 public sealed record SaveData
 {
     /// <summary>Raise it when the format changes, and add the conversion in <see cref="SaveSerializer"/>.</summary>
-    public const int CurrentFormat = 7;
+    public const int CurrentFormat = 9;
 
     public required int Format { get; init; }
     public required DateTime SavedAtUtc { get; init; }
@@ -96,7 +96,7 @@ public sealed record SaveData
             Buildings = [.. s.Buildings.Select(b => new BuildingData(
                 b.Id, b.Def.Id, b.X, b.Y, b.Width, b.Height, b.BuiltSeconds, b.Enabled, b.OutputBlocked, new(b.Paid),
                 b.Condition, b.RepairProgress, b.Opened, b.AcceptsPeople, b.AcceptsTrade,
-                [.. b.Furniture.Select(f => new FurnitureData(f.Id, f.Def.Id, f.X, f.Y, f.Turn, new(f.Paid), f.Enabled, f.OutputBlocked, f.Attended, f.Growth))], b.Turn))],
+                [.. b.Furniture.Select(f => new FurnitureData(f.Id, f.Def.Id, f.X, f.Y, f.Turn, new(f.Paid), f.Enabled, f.OutputBlocked, f.Attended, f.Growth))], b.Turn, b.MineId))],
             Cables = [.. s.Cables],
             Colonists = [.. s.Colonists.Select(c => new ColonistData(
                 c.Id, c.Name, c.X, c.Y, c.Job, c.Target, [.. c.Path.Skip(c.PathStep)], c.Health, c.Hydration, c.Nutrition,
@@ -184,7 +184,7 @@ public sealed record SaveData
                 Id = b.Id, Def = config.Building(b.Def), X = b.X, Y = b.Y, Width = b.Width, Height = b.Height, Turn = b.Turn & 3, Paid = new(b.Paid),
                 BuiltSeconds = b.BuiltSeconds, Enabled = b.Enabled, OutputBlocked = b.OutputBlocked,
                 Condition = b.Condition, RepairProgress = b.RepairProgress, Opened = b.Opened,
-                AcceptsPeople = b.AcceptsPeople, AcceptsTrade = b.AcceptsTrade,
+                AcceptsPeople = b.AcceptsPeople, AcceptsTrade = b.AcceptsTrade, MineId = b.Mine,
             };
             state.Buildings.Add(building);
             // From before there was anything inside the buildings.
@@ -243,7 +243,8 @@ public sealed record BuildingData(
     int Id, string Def, int X, int Y, int Width, int Height, double BuiltSeconds, bool Enabled, bool OutputBlocked,
     Dictionary<ResourceType, double> Paid, double Condition, double RepairProgress, bool Opened,
     bool AcceptsPeople, bool AcceptsTrade, List<FurnitureData>? Furniture,
-    int Turn = 0); // Without it, it is from before buildings could be turned.
+    int Turn = 0, // Without it, it is from before buildings could be turned.
+    int Mine = -1);
 
 public sealed record FurnitureData(
     int Id, string Def, int X, int Y, int Turn, Dictionary<ResourceType, double> Paid, bool Enabled, bool OutputBlocked, bool Attended, double Growth);

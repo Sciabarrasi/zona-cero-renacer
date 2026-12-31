@@ -35,7 +35,7 @@ public sealed class Simulation
     {
         var rng = new Rng(seed);
         var sector = config.Sectors[0];
-        var (grid, mines) = SectorGenerator.Generate(sector, rng);
+        var grid = SectorGenerator.Generate(sector, rng);
         var state = new GameState { Config = config, Sector = sector, Grid = grid, Rng = rng, Difficulty = difficulty, Tutorial = tutorial };
         state.Rain.NextIn = tutorial ? config.Balance.Tutorial.RainAfterSeconds : config.Balance.Rain.FirstAfterSeconds;
         if (tutorial)
@@ -51,7 +51,6 @@ public sealed class Simulation
         state.Wind.Start(config.Balance.Wind, rng);
 
         foreach (var first in sector.StartBuildings) AddFinished(config.Building(first.Id), sector.StartX + first.Dx, sector.StartY + first.Dy);
-        foreach (var (x, y) in mines) AddFinished(config.Buildings.First(b => b.Mine), x, y);
         state.OnBuildingsChanged();
 
         foreach (var (type, amount) in config.Balance.Start.Resources) state.Economy.SetStock(type, amount);
@@ -206,7 +205,6 @@ public sealed class Simulation
         if (!MilestoneSystem.Knows(State, def)) return new(Refusal.NoBlueprint);
         var grid = State.Grid;
         var worst = RadiationLevel.Safe;
-        var post = def.MinerPost ? MiningSystem.CheckPost(State, x, y, width, height) : Refusal.None;
         for (var cy = y; cy < y + height; cy++)
             for (var cx = x; cx < x + width; cx++)
             {
@@ -220,7 +218,7 @@ public sealed class Simulation
                 var level = State.Config.Balance.Radiation.LevelOf(grid.Dose[cell]);
                 if (level > worst) worst = level;
             }
-        if (post != Refusal.None) return new(post);
+        if (def.MinerPost && MiningSystem.FindEntrance(State, x, y, width, height, out _) is var entrance and not Refusal.None) return new(entrance);
         if (worst > def.MaxLevel) return new(Refusal.TooRadioactive, Level: def.MaxLevel);
         if (State.Economy.MissingFor(CostOf(def, size)) is { } missing) return new(Refusal.MissingResource, Missing: missing);
         return CommandResult.Success;
@@ -235,7 +233,8 @@ public sealed class Simulation
         var closest = AutoCableTarget(def, x, y, size, turn);
         State.Economy.Pay(cost);
         var footprint = def.Footprint(size, turn);
-        var building = new Building { Id = State.NextBuildingId++, Def = def, X = x, Y = y, Width = footprint.Width, Height = footprint.Height, Turn = def.Turnable ? turn & 3 : 0, Paid = cost };
+        var mine = def.MinerPost ? MineFor(x, y, footprint) : -1;
+        var building = new Building { MineId = mine, Id = State.NextBuildingId++, Def = def, X = x, Y = y, Width = footprint.Width, Height = footprint.Height, Turn = def.Turnable ? turn & 3 : 0, Paid = cost };
         Interior.AddStarter(building, State.Config);
         State.Buildings.Add(building);
         for (var cy = y; cy < y + building.Height; cy++)
@@ -245,6 +244,16 @@ public sealed class Simulation
         // Without scrap for the cable the building stays there, and it can be joined later.
         if (closest is not null) LayCable(building.Id, closest.Id);
         return CommandResult.Success;
+    }
+
+    /// <summary>The mine of a new post: one that was left without any or the place in the mountain where its entrance will be.</summary>
+    private int MineFor(int x, int y, SizeDef post)
+    {
+        MiningSystem.FindEntrance(State, x, y, post.Width, post.Height, out var entrance);
+        if (entrance.Left is { } left) return left.Id;
+        var def = State.Config.Mine;
+        State.Buildings.Add(new Building { Id = State.NextBuildingId++, Def = def, X = entrance.X, Y = entrance.Y, Width = def.Width, Height = def.Height, Turn = entrance.Turn, Paid = [] });
+        return State.Buildings[^1].Id;
     }
 
     // ---- Cables ----
@@ -334,6 +343,8 @@ public sealed class Simulation
         var share = building.Completed ? State.Config.Balance.Tools.DemolishRefund : 1;
         foreach (var piece in building.Furniture) State.Economy.Grant(piece.Paid, share);
         State.Buildings.Remove(building);
+        // The mountain keeps its shape if nobody got to open it.
+        if (building.Def.MinerPost && MiningSystem.MineOf(State, building) is { } mine && MiningSystem.IsClosed(State, mine)) State.Buildings.Remove(mine);
         State.Cables.RemoveAll(c => c.Reaches(buildingId));
         State.OnBuildingsChanged();
         return CommandResult.Success;

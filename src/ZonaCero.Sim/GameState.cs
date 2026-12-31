@@ -117,6 +117,7 @@ public sealed class GameState
     /// <summary>Recalculates everything that depends on which buildings exist and are finished.</summary>
     public void OnBuildingsChanged()
     {
+        MiningSystem.OpenEntrances(this);
         Array.Fill(Grid.BuildingAt, -1);
         foreach (var b in Buildings)
             for (var y = b.Y; y < b.Y + b.Height; y++)
@@ -134,10 +135,8 @@ public sealed class GameState
 
     public Survey? SurveyById(int id) => Surveys.Find(s => s.Id == id);
 
-    /// <summary>Mines whose surroundings are already known.</summary>
-    public int MinesFound => Buildings.Count(b => b.Def.Mine && IsExplored(b));
-
-    public bool IsExplored(Building b) => Grid.Measured[Grid.Index((int)b.CenterX, (int)b.CenterY)];
+    /// <summary>Mines from which ore can be taken.</summary>
+    public int MinesOpened => Buildings.Count(b => b.Def is { MinerPost: true } && b.Completed && MiningSystem.MineOf(this, b) is { Completed: true });
 
     /// <summary>Where they gather while there is no base: next to the crate, or where they landed.</summary>
     public int CampCell => Buildings.Find(b => b.Def.Crate) is { } crate ? Grid.Index(crate.X, crate.Y) : Grid.Index(Sector.StartX, Sector.StartY);

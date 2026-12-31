@@ -181,8 +181,9 @@ public sealed partial class ColonistsView : Node3D
     private bool IsVisible(Colonist c, Walker w)
     {
         var building = _state.BuildingAt(ColonistSystem.CellOf(_state, c));
+        if (w.Beside) return true;
         if (building is { Def.Mine: true }) return false;
-        if (ShowIndoors || w.Beside) return true;
+        if (ShowIndoors) return true;
         return building is not { Def.Seals: true, Completed: true } || building.Def.Corridor || building.Def.Id is "greenhouse" or "biosphere"
             || building.Id == EditedId || !BuildingMeshes.IsRoom(building.Def) && BuildingMeshes.For(building.Def).Roof is null;
     }
@@ -234,7 +235,7 @@ public sealed partial class ColonistsView : Node3D
 
         var kind = c.Job switch
         {
-            JobType.Rest => HealthSystem.Bedridden(_state, c) && building.Patients > 0 ? SpotKind.Patient : SpotKind.Bed,
+            JobType.Rest => HealthSystem.IsPatient(_state, c) && building.Patients > 0 ? SpotKind.Patient : SpotKind.Bed,
             JobType.Eat => SpotKind.Seat,
             _ => SpotKind.Work,
         };
@@ -255,7 +256,7 @@ public sealed partial class ColonistsView : Node3D
         if (taken.Piece < 0)
         {
             var own = BuildingMeshes.Spots(building.Def.Id, kind)[taken.Index];
-            var yaw = BuildingsView.YawOf(_state, building);
+            var yaw = FurnitureView.YawOf(building.Turn);
             return own with { Position = BuildingsView.Center(building) + own.Position.Rotated(Vector3.Up, yaw), Yaw = own.Yaw + yaw };
         }
         var piece = building.Furniture.Find(f => f.Id == taken.Piece)!;
@@ -352,7 +353,7 @@ public sealed partial class ColonistsView : Node3D
     /// <summary>Where they sleep for lack of a bed: next to the crate, or on the floor of the first room there is.</summary>
     private Vector3? BlanketOf(Colonist c)
     {
-        if (c.Job != JobType.Rest || !c.Arrived || !c.Tired && !HealthSystem.Bedridden(_state, c)) return null;
+        if (c.Job != JobType.Rest || !c.Arrived || !c.Tired && !HealthSystem.IsPatient(_state, c)) return null;
         if (ColonistSystem.IsCamping(c)) return Space.ToWorld(c.X, c.Y);
         if (_state.BuildingById(c.Target) is not { Beds: 0, Patients: 0 } room) return null;
         return BuildingsView.Center(room) + new Vector3((c.Id % 3 - 1) * 1.15f, 0.2f, (c.Id / 3 % 2 - 0.5f) * 2.2f);

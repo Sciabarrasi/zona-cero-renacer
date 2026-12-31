@@ -11,6 +11,8 @@ public sealed class Pathfinder
     private const double BuildingCost = 3;
     private const double DoseWeight = 0.1;
     private const double MaxDoseCost = 12;
+    /// <summary>One step there uses up all the oxygen: only when there is no other way, as in a pass between mountains.</summary>
+    private const double LethalCost = 60;
 
     private static readonly (int Dx, int Dy, double Length)[] Steps =
     [
@@ -72,7 +74,8 @@ public sealed class Pathfinder
     {
         var building = state.BuildingAt(cell);
         var terrain = building is null ? 1 : building.Def.Corridor ? CorridorCost : building.Def.Seals ? BuildingCost : 1;
-        return terrain + Math.Min(MaxDoseCost, RadiationSystem.DoseInside(state, cell) * DoseWeight);
+        var dose = RadiationSystem.DoseInside(state, cell);
+        return terrain + Math.Min(MaxDoseCost, dose * DoseWeight) + (state.Config.Balance.Radiation.LevelOf(dose) == RadiationLevel.Lethal ? LethalCost : 0);
     }
 
     /// <summary>Never above the real cost, so the path found is the best one.</summary>

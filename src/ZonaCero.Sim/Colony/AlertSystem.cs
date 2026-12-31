@@ -2,7 +2,7 @@ using ZonaCero.Sim.World;
 
 namespace ZonaCero.Sim.Colony;
 
-public enum AlertType { NoWater, LowWater, NoFood, LowFood, LowPower, NightReserve, WasteOverflow, WasteHigh, Raid, Ill, NoMedicine, HighRadiation, LowProtein, Rain, Broken, NoSpares, NoWeapons, NoBeds, Disconnected, NoWorkers, NoMinerPost }
+public enum AlertType { NoWater, LowWater, NoFood, LowFood, LowPower, NightReserve, WasteOverflow, WasteHigh, Raid, Ill, NoMedicine, HighRadiation, LowProtein, Rain, Broken, NoSpares, NoWeapons, NoBeds, NoPureOxygen, Disconnected, NoWorkers, NoMinerPost }
 
 public readonly record struct Alert(AlertType Type, bool Critical, int Count = 0);
 
@@ -29,7 +29,7 @@ public static class AlertSystem
         if (ill.Any(c => HealthSystem.DefOf(state, c)!.Medicine > economy.Stock(ResourceType.Medicine))) alerts.Add(new Alert(AlertType.NoMedicine, true));
         var irradiated = state.Colonists.Count(c => c.Radiation >= state.Config.Balance.Health.WarnFrom && c.Illness != Illness.AcuteRadiation);
         if (irradiated > 0) alerts.Add(new Alert(AlertType.HighRadiation, false, irradiated));
-        var weak = state.Colonists.Count(c => c.Protein < 0.2);
+        var weak = state.Colonists.Count(c => c.Illness != Illness.Malnutrition && HealthSystem.DaysWithoutMeat(state, c) >= state.Config.Balance.Health.MeatlessWarnDays);
         if (weak > 0) alerts.Add(new Alert(AlertType.LowProtein, false, weak));
         if (state.GuardsOnDuty > 0 && RaidSystem.ArmedGuards(state) < Math.Min(state.GuardsOnDuty, RaidSystem.GuardsNeeded(state, RaidSystem.SizeFor(state))))
             alerts.Add(new Alert(AlertType.NoWeapons, false));
@@ -38,6 +38,9 @@ public static class AlertSystem
         if (worn > 0) alerts.Add(new Alert(AlertType.Broken, false, worn));
         if (worn > 0 && economy.Stock(ResourceType.Spares) < 1) alerts.Add(new Alert(AlertType.NoSpares, false));
         if (state.Colonists.Count > state.Beds) alerts.Add(new Alert(AlertType.NoBeds, false, state.Colonists.Count - state.Beds));
+        // While they camp they breathe from the bottles they brought.
+        var breathless = (int)Math.Ceiling(state.Colonists.Count * (1 - state.OxygenCoverage) - 0.01);
+        if (breathless > 0 && ColonistSystem.HasRooms(state)) alerts.Add(new Alert(AlertType.NoPureOxygen, state.OxygenCoverage < 0.5, breathless));
         if (waste is > 0.8 and <= 1) alerts.Add(new Alert(AlertType.WasteHigh, false));
 
         if (NightIsShort(state)) alerts.Add(new Alert(AlertType.NightReserve, false));

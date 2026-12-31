@@ -42,6 +42,18 @@ public sealed partial class ToolController : Node3D
     private int _roomId = -1, _pickedId = -1;
 
     public Vector2I? Hovered { get; private set; }
+
+    /// <summary>Cells that the building being placed would take up, or null.</summary>
+    public Rect2I? BuildPlace
+    {
+        get
+        {
+            if (Current != Tool.Build || Blueprint is not { } def || Hovered is not { } cell) return null;
+            var size = def.Footprint(Size, BuildTurn);
+            var (x, y) = Corner(cell, size);
+            return new Rect2I(x, y, size.Width, size.Height);
+        }
+    }
     public List<Tip> Tips { get; } = [];
     public event Action? Changed;
 

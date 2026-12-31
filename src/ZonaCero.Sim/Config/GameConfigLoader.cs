@@ -109,14 +109,20 @@ public static class GameConfigLoader
             }
         }
         Check(0 <= balance.Sun.Sunrise && balance.Sun.Sunrise < balance.Sun.Sunset && balance.Sun.Sunset <= 24, "balance: the sun must rise before it sets");
-        Check(balance.Mining is { LoadSize: > 0, SecondsPerUnit: > 0, PostReach: >= 1 }, "balance: miners need a load, a time per unit and a reach for their post");
-        Check(buildings.Any(b => b is { MinerPost: true, Buildable: true }) || !buildings.Any(b => b.Mine), "buildings: mines cannot be worked without a miners' post");
+        Check(balance.Mining is { LoadSize: > 0, SecondsPerUnit: > 0, PostReach: >= 1, EntranceGap: >= 0 }, "balance: miners need a load, a time per unit and a reach for their post");
+        Check(buildings.Count(b => b.Mine) == 1 && buildings.Any(b => b is { MinerPost: true, Buildable: true }), "buildings: there must be a mine, and a miners' post to open it");
+        Check(buildings.All(b => !b.Mine || b.Width == b.Height && b.Width % 2 == 1), "buildings: the mine must be square, with a middle");
         Check(balance.Turbine.StartsAt < balance.Turbine.FullAt, "balance: turbines must start before they reach their maximum");
 
         Check(sectors.Count > 0, "sectors: at least one is needed");
         foreach (var s in sectors)
+        {
             foreach (var start in s.StartBuildings)
                 Check(ids.Contains(start.Id), $"sectors: '{s.Id}' starts with unknown building '{start.Id}'");
+            Check(s.Mountains.Layouts.Count > 0 && s.Mountains.Layouts.All(l => l.Weight > 0), $"sectors: '{s.Id}' needs layouts for its mountains");
+            Check(new[] { s.Mountains.Share, s.Mountains.NearOpen, s.Mountains.CragRadius }.Concat(s.Mountains.Layouts.SelectMany(l => new[] { l.Share, l.Length, l.Thickness, l.MassifRadius }))
+                .All(r => r.Length == 2 && r[0] > 0 && r[0] <= r[1]), $"sectors: the mountains of '{s.Id}' need pairs of a minimum and a maximum");
+        }
 
         Check(objectives.Any(o => o.Essential) && objectives.All(o => !o.Essential || o.Track == ObjectiveTrack.Tutorial), "objectives: what is essential belongs to the tutorial, and there must be something");
         var objectiveIds = new HashSet<string>();

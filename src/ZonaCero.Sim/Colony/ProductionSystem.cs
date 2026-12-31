@@ -293,13 +293,13 @@ public static class ProductionSystem
     /// <summary>What keeps the whole building from working, or Working if nothing does.</summary>
     private static BuildingStatus Obstacle(GameState state, Building b)
     {
-        if (!b.Completed) return BuildingStatus.UnderConstruction;
-        if (!b.Enabled) return BuildingStatus.Disabled;
         if (b.Def.Mine)
-            return !state.IsExplored(b) ? BuildingStatus.Unexplored
-                : MiningSystem.PostOf(state, b) is not { Completed: true } ? BuildingStatus.NoPost
+            return MiningSystem.PostOf(state, b) is not { Completed: true } ? BuildingStatus.NoPost
+                : !b.Completed ? BuildingStatus.OpeningMine
                 : state.Economy.Fill(ResourceType.Ore) >= 0.98 ? BuildingStatus.StorageFull
                 : state.Colonists.Any(c => c.Job == JobType.Mine && c.Target == b.Id && c.Arrived) ? BuildingStatus.Working : BuildingStatus.NoWorkers;
+        if (!b.Completed) return BuildingStatus.UnderConstruction;
+        if (!b.Enabled) return BuildingStatus.Disabled;
         if (!b.Connected) return BuildingStatus.Disconnected;
         if (ConditionFactor(state, b) <= 0) return BuildingStatus.Broken;
         return b.Def.Interior && b.Furniture.Count == 0 ? BuildingStatus.Empty : BuildingStatus.Working;

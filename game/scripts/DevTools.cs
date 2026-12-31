@@ -448,22 +448,19 @@ public sealed partial class DevTools : Node
         // A post placed with the mouse, someone who builds it from outside, and a miner who goes in and is no longer seen.
         async Task WorkAtTheMine()
         {
-            var mine = state.Buildings.Where(m => m.Def.Mine).MinBy(m => grid.Distance(grid.Index(m.X, m.Y), state.CampCell))!;
-            foreach (var cell in grid.CellsWithin(grid.Index(mine.X, mine.Y), 14)) (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell]) = (0, false, true);
-            grid.Hotspots.RemoveAll(h => grid.Distance(h.Cell, grid.Index(mine.X, mine.Y)) < 40);
-            Sim.World.RadiationSystem.UpdateDose(state);
             foreach (var old in state.Buildings.Where(o => o.Def.MinerPost).ToList()) sim.Demolish(old.Id);
+            var place = FootOfAMountain(session);
             foreach (var site in state.Buildings.Where(o => !o.Completed).ToList()) sim.Demolish(site.Id);
             foreach (var c in state.Colonists) (c.Hydration, c.Nutrition, c.Rest, c.Oxygen, c.Radiation, c.Load) = (1, 1, 1, 1, 0, 0);
             state.Economy.SetStock(ResourceType.Ore, 0);
-            session.CameraRig.LookAtPoint(World.BuildingsView.Center(mine), 60, 0);
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(grid.X(place), grid.Y(place)), 60, 0);
             await Frames(5);
             var def = _main.Config.Building("miner_post");
             session.Tools.Use(Tool.Build, def);
-            var place = grid.CellsWithin(grid.Index(mine.X, mine.Y), 9).First(c => sim.CanPlace(def, grid.X(c), grid.Y(c)).Ok);
             await Click(session.CameraRig.Camera.UnprojectPosition(World.Space.ToWorld(grid.X(place) + 1, grid.Y(place))));
-            Check(MiningSystem.PostOf(state, mine) is { Completed: false }, "place a miners' post at the mouth of a mine");
-            var post = MiningSystem.PostOf(state, mine)!;
+            Check(state.CountOf("miner_post") == 1 && state.Buildings.Exists(b => b.Def.Mine && MiningSystem.IsClosed(state, b)), "place a miners' post at the foot of a mountain");
+            var post = state.Buildings.First(b => b.Def.MinerPost);
+            var mine = MiningSystem.MineOf(state, post)!;
             Colonist? builder = null;
             for (var i = 0; i < 900 && !post.Completed && builder is null; i++)
             {
@@ -475,8 +472,16 @@ public sealed partial class DevTools : Node
             var way = World.BuildingsView.Center(post) - (seen?.Position ?? Vector3.Zero);
             Check(seen is not null && way.Normalized().Dot(seen.Value.Looking) > 0.6f && Math.Max(Math.Abs(way.X) - 3, Math.Abs(way.Z) - 2) > 0.2f && (builder!.Role == Role.Technician ? seen.Value.Tool is World.Prop.Hammer or World.Prop.Torch : seen.Value.Tool is World.Prop.Shovel),
                 $"see someone build from outside, looking at it ({builder?.Role} {way} {seen}; post finished: {post.Completed})");
+            Colonist? digger = null;
+            for (var i = 0; i < 6000 && digger is null && !mine.Completed; i++)
+            {
+                sim.Tick();
+                digger = state.Colonists.Find(c => c is { Job: JobType.Build, Arrived: true } && c.Target == mine.Id);
+            }
+            await Seconds(1);
+            Check(digger is { Role: Role.Miner } && !MiningSystem.IsClosed(state, mine) && session.ColonistsView.Look(digger.Id) is not null && session.Hud.MineMarks.Shown > 0, $"see a miner open the entrance ({digger?.Role}, {mine.Status})");
             Colonist? miner = null;
-            for (var i = 0; i < 3000 && miner is null; i++)
+            for (var i = 0; i < 6000 && miner is null; i++)
             {
                 sim.Tick();
                 miner = state.Colonists.Find(c => c is { Job: JobType.Mine, Arrived: true });
@@ -571,6 +576,25 @@ public sealed partial class DevTools : Node
         state.Buildings[^1].BuiltSeconds = def.BuildSeconds;
         state.OnBuildingsChanged();
         return state.Buildings[^1];
+    }
+
+    /// <summary>Where a miners' post fits, as close as possible to the camp, with the ground around it clean and without sources.</summary>
+    private static int FootOfAMountain(GameSession session)
+    {
+        var (sim, grid) = (session.Sim, session.Sim.State.Grid);
+        var def = sim.State.Config.Building("miner_post");
+        foreach (var type in sim.CostOf(def).Keys) sim.State.Economy.SetStock(type, 1000);
+        foreach (var place in Enumerable.Range(0, grid.Count).OrderBy(c => grid.Distance(c, sim.State.CampCell)))
+        {
+            // A mine that is already open there would be used again.
+            if (sim.State.Buildings.Any(b => b.Def.Mine && grid.Distance(place, grid.Index(b.X, b.Y)) < 14)) continue;
+            if (grid.Rock[place] || MiningSystem.FindEntrance(sim.State, grid.X(place), grid.Y(place), def.Width, def.Height, out _) != Refusal.None) continue;
+            foreach (var cell in grid.CellsWithin(place, 14).Where(c => !grid.Rock[c])) (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell]) = (0, false, true);
+            grid.Hotspots.RemoveAll(h => grid.Distance(h.Cell, place) < 40);
+            Sim.World.RadiationSystem.UpdateDose(sim.State);
+            if (sim.CanPlace(def, grid.X(place), grid.Y(place)).Ok) return place;
+        }
+        throw new InvalidOperationException("No mountain has room for a miners' post.");
     }
 
     private static void Check(bool ok, string what)
@@ -788,22 +812,31 @@ public sealed partial class DevTools : Node
             session.Hud.Visible = true;
 
             // The mine.
-            var mine = state.Buildings.Where(b => b.Def.Mine && state.IsExplored(b)).MinBy(b => state.Grid.Distance(state.Grid.Index(b.X, b.Y), state.CampCell)) ?? state.Buildings.First(b => b.Def.Mine);
-            foreach (var cell in state.Grid.CellsWithin(state.Grid.Index(mine.X, mine.Y), 14)) (state.Grid.Ground[cell], state.Grid.Debris[cell], state.Grid.Measured[cell]) = (0, false, true);
-            state.Grid.Hotspots.RemoveAll(h => state.Grid.Distance(h.Cell, state.Grid.Index(mine.X, mine.Y)) < 40);
-            Sim.World.RadiationSystem.UpdateDose(state);
             foreach (var old in state.Buildings.Where(b => b.Def.MinerPost).ToList()) sim.Demolish(old.Id);
-            session.CameraRig.LookAtPoint(World.BuildingsView.Center(mine), 34, 0.5f);
-            await Frames(20);
+            var place = FootOfAMountain(session);
+            MiningSystem.FindEntrance(state, state.Grid.X(place), state.Grid.Y(place), 3, 2, out var entrance);
+            var between = (World.Space.ToWorld(state.Grid.X(place), state.Grid.Y(place)) + World.Space.ToWorld(entrance.X + 1, entrance.Y + 1)) / 2;
+            session.CameraRig.LookAtPoint(between, 34, 0.5f);
+            await Frames(40);
             session.Tools.Use(Tool.Build, _main.Config.Building("miner_post"));
-            var place = state.Grid.CellsWithin(state.Grid.Index(mine.X, mine.Y), 9).First(c => sim.CanPlace(_main.Config.Building("miner_post"), state.Grid.X(c), state.Grid.Y(c)).Ok);
             await Move(session.CameraRig.Camera.UnprojectPosition(World.Space.ToWorld(state.Grid.X(place) + 1, state.Grid.Y(place))));
             await Shot("31-colocar-puesto", 30);
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(state.Sector.StartX, state.Sector.StartY), 150, 0.5f);
+            await Shot("35-montanas", 60);
+            session.CameraRig.LookAtPoint(between, 28, 0.5f + World.FurnitureView.YawOf(entrance.Turn));
             session.Tools.Use(Tool.Select);
-            var post = Put(session, "miner_post");
+            sim.Place(_main.Config.Building("miner_post"), state.Grid.X(place), state.Grid.Y(place));
+            var post = state.Buildings[^1];
+            var mine = MiningSystem.MineOf(state, post)!;
+            post.BuiltSeconds = post.Def.BuildSeconds;
+            state.OnBuildingsChanged();
             for (var i = 0; i < 3; i++) ArrivalSystem.AddColonist(state, (int)mine.CenterX, (int)mine.CenterY + 3, Role.Miner);
             session.Select(new(SelectionKind.Building, post.Id));
             state.Economy.SetStock(ResourceType.Ore, 0);
+            for (var t = 0; t < 2400 && mine.BuildProgress < 0.4; t++) sim.Tick();
+            session.SetSpeed(1);
+            await Shot("31-abriendo-mina", 60);
+            for (var t = 0; t < 2400 && !mine.Completed; t++) sim.Tick();
             for (var t = 0; t < 1200 && state.Colonists.Count(c => c is { Job: JobType.Mine, Arrived: true }) < 3; t++) sim.Tick();
             session.SetSpeed(1);
             await Seconds(2.5);
@@ -858,6 +891,7 @@ public sealed partial class DevTools : Node
             var grid = state.Grid;
             var (x, y) = (state.Sector.StartX - 14, state.Sector.StartY + 4);
             foreach (var cell in grid.CellsWithin(grid.Index(x + 14, y + 6), 30)) (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell], grid.Tree[cell], grid.Rock[cell]) = (0, false, true, false, false);
+            grid.Recount();
             grid.Hotspots.Clear();
             Sim.World.RadiationSystem.UpdateDose(state);
             foreach (var type in Enum.GetValues<ResourceType>()) state.Economy.SetStock(type, 5000);
@@ -1032,9 +1066,11 @@ public sealed partial class DevTools : Node
         await Shot("7-cientificos", 120);
         session.Hud.ToggleColony();
         session.Select(Selection.None);
-        var mine = state.Buildings.Where(b => b.Def.Mine).MinBy(b => state.Grid.Distance(state.Grid.Index(b.X, b.Y), state.Grid.Index(x, y)))!;
-        session.CameraRig.LookAtPoint(World.Space.ToWorld(mine.CenterX, mine.CenterY), 34, 0.5f);
-        await Shot("8-mina", 60);
+        if (state.Buildings.Where(b => b.Def.Mine).MinBy(b => state.Grid.Distance(state.Grid.Index(b.X, b.Y), state.Grid.Index(x, y))) is { } mine)
+        {
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(mine.CenterX, mine.CenterY), 34, 0.5f);
+            await Shot("8-mina", 60);
+        }
         while (!state.Rain.Active) await Play(session, 5);
         session.CameraRig.LookAtPoint(World.Space.ToWorld(x, y), 34, 0.9f);
         await Shot("9-lluvia", 150);
@@ -1092,7 +1128,8 @@ public sealed partial class DevTools : Node
             var grid = state.Grid;
             var (cx, cy) = (state.Sector.StartX, state.Sector.StartY + 24);
             foreach (var cell in grid.CellsWithin(grid.Index(cx, cy), 22))
-                (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell], grid.Tree[cell]) = (0, false, true, false);
+                (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell], grid.Tree[cell], grid.Rock[cell]) = (0, false, true, false, false);
+            grid.Recount();
             grid.Hotspots.RemoveAll(h => grid.Distance(h.Cell, grid.Index(cx, cy)) < 40);
             for (var t = 0; t < 60; t++) sim.Tick();
             var first = state.Buildings.Count;
@@ -1178,7 +1215,7 @@ public sealed partial class DevTools : Node
             if (type != ResourceType.Waste) state.Economy.SetStock(type, 1e9);
         string[] ids = ["housing", "well", "workshop", "depot", "scrapyard", "solar_panel", "greenhouse", "canteen", "factory", "airlock", "oxygen_pump", "security_center", "laboratory", "landing_pad", "wind_turbine", "energy_collector"];
         for (var i = 0; state.Buildings.Count < 200 && i < state.Grid.Count; i++)
-            if (state.Grid.X(i) % 5 == 0 && state.Grid.Y(i) % 5 == 0 && state.Grid.Distance(i, state.Grid.Index(state.Sector.StartX, state.Sector.StartY)) < 45)
+            if (state.Grid.X(i) % 5 == 0 && state.Grid.Y(i) % 5 == 0 && state.Grid.Distance(i, state.Grid.Index(state.Sector.StartX, state.Sector.StartY)) < 70)
             {
                 var def = _main.Config.Building(ids[state.Buildings.Count % ids.Length]);
                 foreach (var paid in session.Sim.CostOf(def).Keys) state.Economy.SetStock(paid, 1e9);

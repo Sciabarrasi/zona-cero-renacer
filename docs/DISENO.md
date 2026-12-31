@@ -20,6 +20,8 @@ Juego de gestión y construcción de colonias con progresión incremental, para 
 | 1f | Tutorial opcional, misiones que llegan con la base en pie, precios más bajos y alerta general | Hecha |
 | 1g | El Estado: hitos, puntos, helicópteros de suministros y recetas de edificios avanzados | Hecha |
 | 1h | Puesto minero, extracción por unidades con barra de progreso y animaciones propias de cada oficio. Edificios que se giran, constructores repartidos y postes en las esquinas | Hecha, pendiente de tu prueba |
+| 1i | Malnutrición a los 30 días sin carne y cura en la enfermería, científicos bajo techo en sus ratos libres, cordilleras que obligan a crecer por los pasos y minas excavadas desde un puesto minero | Hecha |
+| 1j | Montañas distintas en cada partida y bomba de oxígeno imprescindible, con su paso en el tutorial | Hecha, pendiente de probar |
 | 2 | Incremental: mejoras, investigación, hitos, automatización, progreso cerrado | Sin empezar |
 | 3 | Colonia: moral, relaciones, más eventos (roles, medicina, mantenimiento y lluvia ya están en la 1b) | Sin empezar |
 | 4 | Sectores 2 a 7 y contención del reactor | Sin empezar |
@@ -99,8 +101,8 @@ La contaminación no se crea ni desaparece: solo se mueve o sale por el borde de
 | Edificio | Sección | Celdas | Coste base | Crec. | Obra | Produce | Consume | Otros |
 |---|---|---|---|---|---|---|---|---|
 | Caja de suministros | Comunes | 2×2 |  |  |  |  |  | se abre una vez; abierta guarda un poco de todo |
-| Mina natural | Extracción y almacén | 3×3 |  |  |  |  |  | hasta 4 mineros, con un puesto minero en la entrada |
-| Puesto minero | Extracción y almacén | 3×2 | 16 chatarra | 1,1 | 25 s |  |  | solo mineros; a 4 celdas o menos de una mina descubierta; no necesita energía ni conexión |
+| Mina | Extracción y almacén | 3×3 |  |  | 60 s |  |  | no se construye: la abren los mineros de un puesto en una montaña; hasta 4 mineros |
+| Puesto minero | Extracción y almacén | 3×2 | 16 chatarra | 1,1 | 25 s |  |  | solo mineros; a 4 celdas o menos de una montaña; elige y abre ahí la entrada de una mina; no necesita energía ni conexión |
 | Panel solar | Energía y servicios | 3×3 | 24 chatarra | 1,1 | 30 s | 14 kW |  | solo de día; se desgasta; se une sola con un cable |
 | Turbina eólica | Energía y servicios | 2×2 | 28 chatarra, 4 circonio | 1,1 | 35 s | 12 kW |  | según el viento; se desgasta; se une sola con un cable |
 | Recolector de energía | Energía y servicios | 2×2 | 18 chatarra, 3 circonio | 1,1 | 30 s |  |  | guarda 200 kWh; se une sola con un cable |
@@ -108,7 +110,7 @@ La contaminación no se crea ni desaparece: solo se mueve o sale por el borde de
 | Tanque de agua | Energía y servicios | 2×2 | 15 chatarra, 5 circonio | 1,1 | 25 s |  |  | guarda 80 agua; se une sola con un cable |
 | Almacén de residuos | Energía y servicios | 3×3 | 18 chatarra, 3 circonio | 1,1 | 30 s |  |  | guarda 60 residuos; se une sola con un cable |
 | Compactador | Energía y servicios | 3×3 | 30 chatarra, 10 circonio | 1,1 | 45 s |  | 10 residuos, 5 kW | se desgasta; se une sola con un cable |
-| Bomba de oxígeno puro | Energía y servicios | 3×3 | 22 chatarra, 8 circonio | 1,1 | 40 s |  | 5 kW, 2 agua | oxígeno puro para 16; se desgasta; se une sola con un cable |
+| Bomba de oxígeno puro | Energía y servicios | 3×3 | 22 chatarra, 8 circonio | 1,1 | 40 s |  | 5 kW, 2 agua | oxígeno puro para 25 científicos; imprescindible; se desgasta; se une sola con un cable |
 | Cantina | Comunes | 5×5, 7×5, 7×7 | 25 chatarra, 8 circonio, 5 micelio | 1,1 | 45 s |  |  | viene con 3 × mesa para 4 |
 | Dormitorios | Comunes | 5×5, 7×5, 7×7 | 28 chatarra, 10 circonio, 5 micelio | 1,1 | 50 s |  |  | viene con 3 × litera |
 | Cúpula botánica | Comunes | 5×5, 7×5, 9×7 | 24 chatarra, 8 circonio | 1,1 | 50 s |  |  | viene con 2 × rabanitos, 2 × papa; guarda 20 plantas med. |
@@ -183,6 +185,7 @@ Los edificios de servicios, los de extracción y la pista ya no tienen que tocar
 - **Excepción:** pasillos, pinos y bermas no encarecen. Se colocan por decenas y subir su precio castigaría construir bien.
 - **Energía:** si falta, todos los edificios bajan de rendimiento por igual; nada se apaga de golpe.
 - **Sin callejones sin salida:** el taller, el desguace, el panel solar, el puesto minero y el pasillo solo cuestan chatarra, y la caja no se puede reciclar mientras sea el único almacén de algo. Siempre se puede volver a empezar limpiando.
+- **Abrir una mina:** al colocar un puesto minero al pie de una montaña se elige el tramo de roca de 3×3 más cercano con salida a pie, y se marca antes de confirmar. Al terminar el puesto, la roca cede y solo los mineros abren la entrada (60 s de trabajo). Entre dos minas quedan al menos 8 celdas. Si se demuele el puesto, la mina queda abierta y otro puesto la retoma; si aún no se había abierto, la montaña queda como estaba.
 - **Minas:** solo se trabajan desde un puesto minero terminado, uno por mina. Cada minero que está dentro saca unidades de una en una, 4 s cada una si está en forma; con 8 las lleva a la base. Si tiene que irse a mitad de una unidad, la retoma al volver.
 - **Girar:** al colocar, T (o el botón del menú) da un cuarto de vuelta al edificio. Cambian las celdas que ocupa, el lado de la puerta y los muebles con los que viene; el precio y lo que produce, no. Pasillos, pinos y bermas no se giran: ocupan una celda y son iguales por todos lados.
 - **Demoler** devuelve el 50 %, o todo si la obra no estaba terminada.
@@ -219,9 +222,9 @@ Cada científico tiene una especialidad fija, que se reconoce por el color del t
 | Salud | Baja con hambre, sed y enfermedades; sube 6/min si no hay ninguna |
 | Hidratación | 0,7 de agua/min. Sin agua se agota en 3 min y después baja la salud |
 | Alimentación | Van a comer 2 raciones cada 4 min, en la cantina (gasta un 20 % menos) o en el campamento |
-| Proteínas | Se agotan en 45 min sin carne. Cada comida con 0,4 de carne repone un 25 % |
+| Días sin carne | A los 30 seguidos aparece la malnutrición; a los 25 avisa el juego. Una comida con su ración de carne (0,4) vuelve a empezar la cuenta |
 | Descanso | Unos 10 min despiertos, 1 min de sueño. Sin cama, el doble |
-| Oxígeno del traje | Se gasta fuera según el nivel de radiación (sección 3). Se recarga en 25 s a cubierto, 5 s en una exclusa, 50 s en el campamento |
+| Oxígeno del traje | Se gasta fuera según el nivel de radiación (sección 3). Se recarga en 25 s a cubierto, 5 s en una exclusa, 50 s en el campamento. **Sin bomba de oxígeno**, a cubierto solo llega al 25 % y va cinco veces más lento; con menos bombas de las que hacen falta, algo intermedio |
 | Radiación | De 0 a 100 %. Ver abajo |
 
 **Radiación acumulada.** Fuera sube despacio (0,8 %/min por el aire, menos cuanto más recuperada está la zona) y además según la celda: 0,0075 % por segundo y µSv/h. A cubierto baja 2 %/min, y hasta 8 %/min con oxígeno puro para todos.
@@ -241,7 +244,7 @@ Cada científico tiene una especialidad fija, que se reconoce por el color del t
 | Resfriado | Lluvia o cansancio | Rinde un 70 % | Sola en 5 min |
 | Esguince | Trabajar fuera | En cama | Sola, 2,5 min en cama |
 | Hueso quebrado | Accidente en la mina | En cama, pierde salud | Médico y 1 suministro |
-| Malnutrición | Sin proteínas | Rinde un 60 %, baja la salud hasta 30 | Volver a comer carne |
+| Malnutrición | 30 días seguidos sin comer carne de laboratorio | Rinde un 60 %, baja la salud hasta 30 | Espera al médico en una cama de la enfermería. Médico y 1 suministro |
 | Infección pulmonar | Mucho tiempo fuera con más de 40 % de radiación | En cama, pierde salud | Médico y 1 suministro, u oxígeno puro (5 min en cama) |
 | Infección cutánea | Igual | En cama, baja la salud hasta 20 | Igual |
 | Síndrome agudo por radiación | 100 % de radiación | En cama, mortal en unos 25 min | Médico y **3 suministros**; después, **2 días completos** en cama |
@@ -291,19 +294,32 @@ Llega con el primer centro de seguridad, que la presenta con una ventana. Se da 
 
 **Llegada.** Una cinemática dentro del propio mapa: el helicóptero militar entra, los científicos bajan por la escalera, deja la caja colgada de un cable y se va. La carga cuelga de un cable siempre tenso: se queda un poco atrás cuando el helicóptero frena y se mece despacio, nunca más de unos 7 grados (lo comprueba la partida de prueba). La escalera es una cuerda con peso; el cálculo es siempre el mismo, así que saltar o repetir la escena no la cambia. La simulación espera a que termine. Se puede saltar con Espacio, Esc o el botón, y solo se ve al empezar una partida.
 
-**Caja de suministros:** 40 agua, 36 comida, 200 chatarra, 80 circonio, 30 micelio, 4 repuestos y 10 suministros médicos. Alcanza para todo lo esencial (panel, extractor, cúpula, dormitorios, taller y pista) con un pequeño margen; lo demás hay que producirlo. Hasta abrirla solo hay 20 de energía, 10 de agua y 9 de comida.
+**Caja de suministros:** 40 agua, 36 comida, 225 chatarra, 90 circonio, 30 micelio, 4 repuestos y 10 suministros médicos. Alcanza para todo lo esencial (panel, extractor, bomba de oxígeno, cúpula, dormitorios, taller y pista) con un pequeño margen; lo demás hay que producirlo. Hasta abrirla solo hay 20 de energía, 10 de agua y 9 de comida.
 
 **Empezar de cero.** No hay ningún edificio. El suelo donde aterrizan está sucio (precaución, unos 3 µSv/h), con escombros y árboles secos, y solo se conocen 10 celdas alrededor. La cúpula y los dormitorios piden terreno seguro, así que primero hay que limpiar.
 
 **Campamento.** Mientras no haya base, comen, duermen y recargan el traje junto a la caja, peor que a cubierto: descansan a la mitad de velocidad y la radiación del cuerpo no baja. En cuanto hay un edificio con espacio duermen en su suelo, y en cuanto hay camas, en ellas.
 
-120 × 120 celdas (240 × 240 m) generadas con semilla. La contaminación crece con la distancia al campamento (`3 + 0,2 × distancia`, ±45 % de ruido). Hay 6 montañas bajas, 4 de ellas con una mina natural, y 8 focos con intensidad de 18 a 48, además de escombros con chatarra y árboles secos que reviven al limpiar.
+120 × 120 celdas (240 × 240 m) generadas con semilla. La contaminación crece con la distancia al campamento (`3 + 0,2 × distancia`, ±45 % de ruido). También hay 8 focos con intensidad de 18 a 48, además de escombros con chatarra y árboles secos que reviven al limpiar.
+
+**Montañas.** Cada partida sortea una de estas seis formas de repartirlas (`sectors.json`) y las levanta al azar hasta ocupar su parte del mapa, entre el 20 y el 42 %:
+
+| Forma | Qué sale |
+|---|---|
+| Cordilleras | Largas y sinuosas, con algún paso |
+| Cañones | Cordilleras paralelas con valles largos entre ellas |
+| Macizos | Pocas montañas, grandes y redondeadas |
+| Muralla | Casi todo a un lado del campamento; el otro queda abierto |
+| Laberinto | Muchas crestas cortas y curvas |
+| Peñascos | Muchas rocas sueltas y mucho espacio entre ellas |
+
+Solo se garantiza lo necesario para jugar: el solar del tutorial libre, entre el 60 y el 94 % de terreno abierto a menos de 27 celdas del campamento (sitio para empezar y roca para la primera mina) y paso por el borde oeste. Si un mapa no cumple, se levanta otro.
 
 Las montañas no se cruzan ni se construye encima, y no cuentan en el porcentaje recuperado. El generador garantiza que se pueda llegar a pie a toda celda libre.
 
-**Tutorial (se elige al empezar, junto a la dificultad).** Una ficha con un paso cada vez: abrir la caja, medir el terreno marcado con estacas (18 × 18 celdas), limpiarlo y levantar energía, agua, comida, dormitorios, taller y pista. «Enséñame dónde» lleva la cámara y prepara la herramienta. Los pasos cuentan aunque se hagan en otro orden, no dan recompensa y se pueden saltar. Con tutorial se empieza con solo 3 celdas medidas alrededor y la primera lluvia tarda 15 minutos en lugar de 8.
+**Tutorial (se elige al empezar, junto a la dificultad).** Una ficha con un paso cada vez: abrir la caja, medir el terreno marcado con estacas (18 × 18 celdas), limpiarlo y levantar energía, agua, oxígeno, comida, dormitorios, taller y pista. «Enséñame dónde» lleva la cámara y prepara la herramienta. Los pasos cuentan aunque se hagan en otro orden, no dan recompensa y se pueden saltar. Con tutorial se empieza con solo 3 celdas medidas alrededor y la primera lluvia tarda 15 minutos en lugar de 8.
 
-**Misiones.** No hay ninguna hasta que la base tiene lo esencial (esos seis edificios), con tutorial o sin él. Entonces una ventana presenta la historia principal, repoblar la ciudad devastada, y se abren: tres cortas para elegir, una media (recuperar la Zona) y una larga (la historia). Dan recompensas, pero nada depende de ellas.
+**Misiones.** No hay ninguna hasta que la base tiene lo esencial (esos siete edificios), con tutorial o sin él. Entonces una ventana presenta la historia principal, repoblar la ciudad devastada, y se abren: tres cortas para elegir, una media (recuperar la Zona) y una larga (la historia). Dan recompensas, pero nada depende de ellas.
 
 Ritmo medido con el piloto automático de los tests, que decide al instante. Una persona tardará más. Son 9 partidas de 80 minutos, 3 por dificultad, sin ninguna muerte:
 
@@ -341,7 +357,7 @@ Punto de partida, por ajustar con la herramienta de simulación de la fase 2.
 - Tres ranuras en `user://partidas/`, autoguardado cada 30 s, guardado manual con F5.
 - **Sin tirones:** en el hilo principal solo se copia el estado; convertirlo a texto y escribirlo ocurre en otro hilo.
 - **Seguro:** se escribe un temporal, se vuelca al disco y reemplaza al anterior, que queda como `.bak`. Si el principal está dañado, se carga la copia y se avisa.
-- **Versión de formato** (`format`), con conversiones paso a paso. Una partida de una versión más nueva se rechaza con un mensaje claro. Las de las rondas 1b a 1f (formatos 2 a 6) se convierten y conservan todo, también su refugio y su generador, y sus edificios reciben los muebles que les corresponden; las anteriores a la 1d cuentan como Fácil. Las anteriores a la 1g reciben al abrirse los hitos que ya habían cumplido. Las minas de una partida anterior a la 1h quedan a la espera de su puesto: una alerta lo avisa. **Las del primer prototipo (formato 1) no se convierten:** el mapa, los recursos y los científicos son otros. El menú lo explica y el archivo no se toca hasta que se borra.
+- **Versión de formato** (`format`), con conversiones paso a paso. Una partida de una versión más nueva se rechaza con un mensaje claro. Las de las rondas 1b a 1f (formatos 2 a 7) se convierten y conservan todo, también su refugio y su generador, y sus edificios reciben los muebles que les corresponden; las anteriores a la 1d cuentan como Fácil. Las anteriores a la 1g reciben al abrirse los hitos que ya habían cumplido. Las minas de una partida anterior a la 1h quedan a la espera de su puesto: una alerta lo avisa. **Las del primer prototipo (formato 1) no se convierten:** el mapa, los recursos y los científicos son otros. El menú lo explica y el archivo no se toca hasta que se borra. Las anteriores a la 1i conservan su terreno y sus minas, que quedan abiertas, y la cuenta de días sin carne empieza de cero para quien está sano. En las anteriores a la 1j que ya tenían la base en pie, la bomba de oxígeno cuenta como hecha para no volver al tutorial; si no la tienen, una alerta lo avisa.
 
 ## 9. Steam
 
@@ -404,11 +420,21 @@ Descartado GodotSteam: está orientado a GDScript y obliga a usar una extensión
 | La lluvia ácida es la lluvia radiactiva que ya existía | Dos lluvias distintas pedirían la misma respuesta |
 | La alerta se levanta sola al pasar el peligro | Olvidarla encendida pararía la base sin que se note por qué |
 | La alerta no la da el juego por su cuenta: solo sugiere cuál | Es la decisión del jugador; una terminal que la automatice puede ser una mejora de la fase 2 |
-| Las misiones se abren con seis edificios, no con un tiempo | Quien va deprisa no espera y quien va despacio no recibe encargos que no puede cumplir |
+| Las misiones se abren con siete edificios, no con un tiempo | Quien va deprisa no espera y quien va despacio no recibe encargos que no puede cumplir |
 | Se bajaron las bases, no el crecimiento | El encargo fija el crecimiento entre 1,10 y 1,18 |
 | La ciudad no tiene nombre en los textos | Es un lugar inventado; el nombre se puede elegir más adelante |
 | Medir y limpiar son órdenes que cumplen los científicos; el jugador ya no lo hace a mano | Pedido tras probar el prototipo |
-| La mina se descubre al medir su entrada; la montaña se ve desde el principio | Hay algo a lo que apuntar y algo que descubrir |
+| Las montañas se ven desde el principio y cualquiera sirve para una mina | Pedido. La decisión es dónde: lejos cuesta más viajes, y cada mina ocupa su tramo |
+| Las montañas se sortean por formas y no con una plantilla que se gira | Pedido: tres partidas seguidas parecían la misma. Un test compara 20 mapas entre sí |
+| Sin bomba los trajes se llenan algo, no nada | Sin aire del todo, una avería o una noche sin energía dejaría la base bloqueada. Así cuesta caro (en una hora se recupera casi la mitad menos de terreno), pero se puede arreglar |
+| Acampados al raso respiran de las botellas que trajeron | El primer edificio con espacio ya necesita la bomba; por eso el tutorial la pide antes que la cúpula |
+| Solo los mineros abren la entrada (o un técnico si no hay ninguno) | Es su oficio; el puesto sí lo levanta cualquiera |
+| Nadie cruza una celda letal si hay otro camino | En los pasos estrechos se quedaban sin oxígeno al pasar junto a un foco |
+| Quien tiene malnutrición trabaja hasta que haya cama y suministros | Si todos se acostaran a la vez, la base se pararía sin remedio |
+| Siempre queda alguien de pie que pueda curar; un técnico cubre al médico que está en cama | Si no, se esperarían unos a otros para siempre |
+| Si queda poca carne, se reserva para quien lleva más de 10 días sin probarla | Con un reparto al azar, alguien enfermaba habiendo carne para todos |
+| Comer carne ya no cura la malnutrición, solo la evita | Pedido: la cura un médico |
+| Los ratos libres se pasan en una sala, mejor con camas o asientos, y uno de cada veinte sale a pasear | Pedido: tendencia a estar dentro. Exclusas y enfermerías no cuentan, para no estorbar |
 | Un puesto por mina, a 4 celdas como mucho. No sirve de almacén | Pedido: a pocas casillas de la entrada. Si guardara mineral, el viaje a la base perdería sentido |
 | T gira y R sigue cambiando el tamaño | R ya tenía ese uso al construir. Dentro de un edificio las dos giran el mueble |
 | El giro de un panel solar no cambia lo que produce | Es solo estético; premiar una orientación obligaría a girarlos todos igual |
@@ -458,7 +484,7 @@ Son logros propios del juego, cada uno se reconoce una vez y están abiertos des
 | Etapa | Puntos | Hitos |
 |---|---|---|
 | Llegada | 48 | termina una pista de aterrizaje (5); recibe al primer grupo de científicos (5); recupera el 5 % de la zona (6); lleva 100 kg de mineral a la base (6); llega a 15 científicos (8); lleva la estabilidad a 95 (8); elimina un foco radiactivo (10) |
-| Arraigo | 84 | fabrica 40 repuestos (12); extrae 1000 L de agua (12); recupera el 20 % de la zona (15); llega a 30 científicos (15); rechaza un saqueo (15); descubre las 4 minas (15) |
+| Arraigo | 84 | fabrica 40 repuestos (12); extrae 1000 L de agua (12); recupera el 20 % de la zona (15); llega a 30 científicos (15); rechaza un saqueo (15); abre 4 minas (15) |
 | Crecimiento | 225 | llega al día 8 (25); produce 1500 kg de comida (25); ten 80 edificios en pie (30); rechaza 4 saqueos (30); elimina 4 focos radiactivos (35); recupera el 50 % de la zona (40); llega a 60 científicos (40) |
 | Ciudad | 500 | produce 1000 kg de circonio (60); llega al día 15 (60); construye un edificio avanzado (60); rechaza 10 saqueos (70); elimina los 8 focos radiactivos (80); recupera el 80 % de la zona (80); llega a 100 científicos (90) |
 | Renacer | 2000 | produce 20 000 kg de comida (150); rechaza 25 saqueos (180); llega a 150 científicos (180); recupera toda la zona (150); llega al día 30 (200); ten 5 edificios avanzados distintos (160); construye el barrio vertical (250); llega a 200 científicos (300); lleva 6000 kg de mineral a la base (180); llega al día 45 (250) |
@@ -522,3 +548,36 @@ Gastar en suministros no adelanta a producir: en partidas de 90 minutos, el pilo
 Reglas que comprueban los tests: nadie necesita puntos para avanzar (ninguna misión pide un edificio avanzado), cada etapa de hitos da más que la anterior y cada escalón de edificios multiplica tamaño, beneficio y coste.
 
 Con el puesto minero y la extracción por unidades (ronda 1h), en ocho partidas en Fácil de 180 minutos el mineral va cerca de un 10 % más lento: los 6000 kg del último hito llegan entre los minutos 144 y 167, antes entre el 137 y el 146. Tampoco hubo muertes.
+
+## 13. Ideas en estudio
+
+Hablado con el autor el 31 de diciembre de 2026. **Nada de esto está hecho.** Lo que diga «propuesta» falta confirmarlo.
+
+### Para este mapa
+
+**Vetas que se agotan (aceptada).** Cada mina tiene un mineral limitado y obliga a abrir otra.
+- Propuesta: la cantidad depende del tamaño de la montaña y se ve al colocar el puesto. Alerta al quedar un 20 %. Agotada, la entrada se cierra y el puesto se recicla.
+
+**Pérdida de energía y agua con la distancia (aceptada, a falta de elegir el edificio).** La evita un edificio de Energía y servicios.
+- Propuesta: **Estación de distribución** (3×3), con transformador y bomba de presión. Da servicio completo en un radio de unas 25 celdas; fuera, cada celda pierde un 2 %, con un máximo del 60 %. Se encadena con otras y gasta algo de energía. Al colocarla se dibuja su alcance.
+
+**Ríos y pantanos (aceptada).** Ninguno se cruza a pie ni se construye encima.
+- Del río se puede sacar agua potable; el pantano solo estorba.
+- **Puente**, en Terreno y pasillos: se estira de orilla a orilla y su largo se ajusta al ancho del río o del pantano.
+- El agua de río no se bebe. Hacen falta edificios y herramientas propias, y siempre un destilador.
+- Propuesta: **Toma de río** en la orilla, que da un recurso nuevo, agua sin tratar; y **Planta potabilizadora**, un edificio con interior donde se coloca el **destilador de agua**. Lo atiende un técnico, gasta energía y deja residuos. Daría bastante más que un extractor, para que compense.
+
+**Residuos radiactivos en ciertas zonas (le gusta, falta decidir cómo).**
+- Propuesta: **vertederos ocultos**. Son zonas con bidones enterrados que solo descubre un dosimetrista al medir. Irradian alrededor y no se puede construir encima.
+- Se retiran por pasos: el descontaminador desentierra cada bidón, lo mete en un **contenedor blindado** (se hace en la fábrica) y lo lleva al almacén de residuos.
+- Se distinguen de los focos en que son muchos y débiles, y en que la dificultad es dónde guardarlos, no la dosis.
+- Con lluvia, los que sigan enterrados ensucian un poco más el suelo de alrededor.
+
+**Túneles:** descartados de momento.
+
+### Para otro mapa, más adelante
+
+**Recordárselo al autor cuando se empiece el segundo mapa.**
+
+- **Suelo inestable:** algunas zonas piden cimientos antes de construir y encarecen la obra.
+- **Tormentas de polvo:** vuelven a ensuciar lo que no esté protegido por montañas o pinos.

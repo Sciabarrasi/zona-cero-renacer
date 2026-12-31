@@ -15,6 +15,15 @@ public static class HealthSystem
     /// <summary>Cannot get up: seriously ill or recovering from a treatment.</summary>
     public static bool Bedridden(GameState state, Colonist c) => c.Convalescence > 0 || DefOf(state, c) is { Bedridden: true };
 
+    /// <summary>In a bed for patients, waiting for a medic, although they could stand.</summary>
+    public static bool AwaitsMedicInBed(GameState state, Colonist c) =>
+        c.Job == JobType.Rest && DefOf(state, c) is { TreatedInBed: true } && state.BuildingById(c.Target) is { Completed: true, Patients: > 0 };
+
+    /// <summary>Takes up a bed for patients.</summary>
+    public static bool IsPatient(GameState state, Colonist c) => Bedridden(state, c) || AwaitsMedicInBed(state, c);
+
+    public static double DaysWithoutMeat(GameState state, Colonist c) => (1 - c.Protein) * state.Config.Balance.Health.MeatlessDays;
+
     public static bool MustRest(GameState state, Colonist c) => c.Tired || c.OutOfOxygen || c.Withdrawn || Bedridden(state, c);
 
     /// <summary>Inside the sealed part of the base, where the air is filtered.</summary>
@@ -54,7 +63,8 @@ public static class HealthSystem
     {
         if (DefOf(state, c) is { ConvalescenceDays: > 0 } def) c.Convalescence = def.ConvalescenceDays * state.Config.Balance.DaySeconds;
         if (c.Illness == Illness.AcuteRadiation) c.Radiation = 0;
-        if (c.Illness == Illness.Malnutrition) c.Protein = Math.Max(c.Protein, state.Config.Balance.Health.ProteinHealedAt);
+        // The count of days without meat starts again.
+        if (c.Illness == Illness.Malnutrition) c.Protein = 1;
         c.Illness = Illness.None;
         c.Healing = c.TreatmentProgress = 0;
     }
@@ -73,8 +83,7 @@ public static class HealthSystem
         if (c.Nutrition < config.HungryBelow) c.Hungry = true;
         // Meals are eaten in bursts; the balance shows their average instead.
         if (economy.Stock(ResourceType.Food) > 0) economy.Flows.Record(ResourceType.Food, "colonists", -config.FoodPerMinute * minutes);
-        // Whoever is starving lives off their own body.
-        c.Protein = Math.Max(0, c.Protein - dt / state.Config.Balance.Health.ProteinSeconds * (c.Nutrition <= 0 ? 4 : 1));
+        c.Protein = Math.Max(0, c.Protein - dt / (state.Config.Balance.Health.MeatlessDays * state.Config.Balance.DaySeconds));
 
         c.Rest = c is { Job: JobType.Rest, Arrived: true }
             ? Math.Min(1, c.Rest + dt / config.SleepSeconds * (state.BuildingById(c.Target) is { Beds: > 0 } or { Patients: > 0 } ? 1 : config.CampFactor))
@@ -97,8 +106,11 @@ public static class HealthSystem
             gained += health.AirPerMinute * (1 - state.Grid.ReclaimedPercent / 100) * minutes;
         c.Radiation = Math.Clamp(c.Radiation + gained, 0, 1);
 
+        // Indoors it is the pumps that fill the suits: with too few of them it takes longer, and they do not get full.
+        var (pure, full) = (state.OxygenCoverage, 1.0);
+        if (indoors) full = config.StuffyOxygenLimit + (1 - config.StuffyOxygenLimit) * pure;
         // Without a base they use the spare bottles they brought, which takes longer.
-        c.Oxygen = indoors ? Math.Min(1, c.Oxygen + dt / config.RefillSeconds * RefillSpeed(state, cell))
+        c.Oxygen = indoors ? Math.Max(c.Oxygen, Math.Min(full, c.Oxygen + dt / config.RefillSeconds * RefillSpeed(state, cell) * (config.StuffyRefillFactor + (1 - config.StuffyRefillFactor) * pure)))
             : ColonistSystem.IsCamping(c) ? Math.Min(1, c.Oxygen + dt / config.RefillSeconds * config.CampFactor)
             : state.Config.Balance.Radiation.LevelOf(dose) switch
             {
@@ -108,7 +120,7 @@ public static class HealthSystem
                 RadiationLevel.Danger => Math.Max(0, c.Oxygen - dt / config.DangerOxygenSeconds),
                 _ => 0,
             };
-        if (c.Oxygen <= 0) c.OutOfOxygen = true; else if (c.Oxygen >= 1) c.OutOfOxygen = false;
+        if (c.Oxygen <= 0) c.OutOfOxygen = true; else if (c.Oxygen >= full - 1e-6) c.OutOfOxygen = false;
 
         var limit = WithdrawAt(state);
         if (c.Radiation >= limit) c.Withdrawn = true; else if (c.Radiation <= limit - health.ReturnMargin) c.Withdrawn = false;
@@ -148,7 +160,6 @@ public static class HealthSystem
             c.Healing += dt / def.HealSeconds * (c is { Job: JobType.Rest, Arrived: true } ? 2 : 1);
             if (c.Healing >= 1) Cure(state, c);
         }
-        if (c.Illness == Illness.Malnutrition && c.Protein >= state.Config.Balance.Health.ProteinHealedAt) Cure(state, c);
 
         var starving = (c.Hydration <= 0 ? 1 : 0) + (c.Nutrition <= 0 ? 1 : 0);
         if (starving > 0) c.Health -= starving * config.StarvingHealthPerMinute * minutes;

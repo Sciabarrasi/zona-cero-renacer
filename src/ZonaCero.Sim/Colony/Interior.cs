@@ -51,6 +51,15 @@ public static class Interior
                 yield return (tx, ty);
     }
 
+    /// <summary>Whether somebody can stand in the middle of a cell of the building, counted from its corner, without treading on the furniture.</summary>
+    public static bool IsClear(Building b, int cellX, int cellY)
+    {
+        for (var y = cellY * TilesPerCell - 1; y <= cellY * TilesPerCell; y++)
+            for (var x = cellX * TilesPerCell - 1; x <= cellX * TilesPerCell; x++)
+                if (b.Furniture.Any(f => f.Covers(x, y))) return false;
+        return true;
+    }
+
     /// <summary>None, or why it cannot go there.</summary>
     /// <param name="except">Piece that is being moved, whose own place counts as free.</param>
     public static Refusal Check(Building b, FurnitureDef def, int x, int y, int turn, Furniture? except = null)

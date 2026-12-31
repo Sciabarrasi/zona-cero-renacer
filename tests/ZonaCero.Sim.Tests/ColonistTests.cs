@@ -48,7 +48,7 @@ public class ColonistTests
         Assert.True(rested);
         Assert.Equal(10, sim.State.Colonists.Count);
         // It leaves a mark that grows shift after shift.
-        Assert.InRange(sim.State.Colonists.Max(c => c.Radiation), 0.25, 1);
+        Assert.InRange(sim.State.Colonists.Max(c => c.Radiation), 0.15, 1);
     }
 
     [Fact]

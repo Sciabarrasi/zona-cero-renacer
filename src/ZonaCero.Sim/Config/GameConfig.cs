@@ -24,6 +24,7 @@ public sealed class GameConfig
         Milestones = milestones;
         Supplies = supplies;
         ColonistNames = colonistNames;
+        Mine = buildings.Single(b => b.Mine);
         _buildingsById = buildings.ToDictionary(b => b.Id);
         _furnitureById = furniture.ToDictionary(f => f.Id);
     }
@@ -36,6 +37,9 @@ public sealed class GameConfig
     public IReadOnlyList<MilestoneDef> Milestones { get; }
     public SuppliesConfig Supplies { get; }
     public IReadOnlyList<string> ColonistNames { get; }
+
+    /// <summary>What a miners' post opens in a mountain.</summary>
+    public BuildingDef Mine { get; }
 
     public BuildingDef Building(string id) => _buildingsById[id];
     public bool HasBuilding(string id) => _buildingsById.ContainsKey(id);
@@ -203,8 +207,10 @@ public sealed record MiningConfig
     /// <summary>Whole units carried back to the base on each trip.</summary>
     public required int LoadSize { get; init; }
     public required double SecondsPerUnit { get; init; }
-    /// <summary>Cells between a miners' post and its mine, at most.</summary>
+    /// <summary>Cells between a miners' post and the entrance of its mine, at most.</summary>
     public required double PostReach { get; init; }
+    /// <summary>Cells of mountain between two mines, at least.</summary>
+    public required double EntranceGap { get; init; }
     public required double AccidentPerMinute { get; init; }
 }
 
@@ -232,11 +238,11 @@ public sealed record HealthConfig
     /// <summary>Outdoors, multiplied by the radiation of the body.</summary>
     public required double InfectionPerMinute { get; init; }
 
-    /// <summary>Time from a varied diet to malnutrition without tasting meat.</summary>
-    public required double ProteinSeconds { get; init; }
+    /// <summary>Days in a row without tasting meat after which malnutrition appears, and those after which the player is warned.</summary>
+    public required double MeatlessDays { get; init; }
+    public required double MeatlessWarnDays { get; init; }
+    /// <summary>A whole portion starts the count again.</summary>
     public required double MeatPerMeal { get; init; }
-    public required double ProteinPerMeal { get; init; }
-    public required double ProteinHealedAt { get; init; }
 
     public required double TreatmentSeconds { get; init; }
     public required Dictionary<Illness, IllnessDef> Illnesses { get; init; }
@@ -247,6 +253,8 @@ public sealed record IllnessDef
     /// <summary>Supplies that the cure takes. 0 = a medic is of no use.</summary>
     public int Medicine { get; init; }
     public bool Bedridden { get; init; }
+    /// <summary>They stay on their feet until there is a free bed in an infirmary and supplies for the cure, and then they go there to wait for a medic.</summary>
+    public bool TreatedInBed { get; init; }
     /// <summary>Speed at work, for those who can still work.</summary>
     public double WorkFactor { get; init; } = 1;
     /// <summary>Health lost as soon as it happens.</summary>
@@ -333,6 +341,9 @@ public sealed record ColonistsConfig
     public required double CautionOxygenSeconds { get; init; }
     public required double DangerOxygenSeconds { get; init; }
     public required double RefillSeconds { get; init; }
+    /// <summary>Indoors without any pure oxygen: speed at which the suits are refilled, and how full they get, from 0 to 1.</summary>
+    public required double StuffyRefillFactor { get; init; }
+    public required double StuffyOxygenLimit { get; init; }
     /// <summary>How well they sleep and refill their suits without a bed or a roof, compared with doing it at home.</summary>
     public required double CampFactor { get; init; }
     public required int BuildersPerSite { get; init; }
@@ -340,6 +351,8 @@ public sealed record ColonistsConfig
     public required double HelperEfficiency { get; init; }
     public required double DecisionSeconds { get; init; }
     public required double ReviewSeconds { get; init; }
+    /// <summary>How often whoever has nothing to do goes out for a stroll instead of staying in a room, from 0 to 1.</summary>
+    public required double StrollChance { get; init; }
 
     /// <summary>Average consumption of each person.</summary>
     public double FoodPerMinute => MealFood / ((1 - HungryBelow) * HungerSeconds / 60);
@@ -555,7 +568,7 @@ public sealed record SectorDef
     /// <summary>Where the tutorial suggests to put the first buildings.</summary>
     public required SiteDef Site { get; init; }
     public required List<StartBuildingDef> StartBuildings { get; init; }
-    public required List<MountainDef> Mountains { get; init; }
+    public required MountainsDef Mountains { get; init; }
     public required List<HotspotDef> Hotspots { get; init; }
 }
 
@@ -575,12 +588,40 @@ public sealed record StartBuildingDef
     public required int Dy { get; init; }
 }
 
-/// <summary>The direction is random; the distance to the camp is not.</summary>
-public sealed record MountainDef
+/// <summary>What all the maps of a sector have in common. Pairs are a minimum and a maximum, and shares go from 0 to 1.</summary>
+public sealed record MountainsDef
 {
-    public required double Distance { get; init; }
-    public required double Radius { get; init; }
-    public required bool Mine { get; init; }
+    /// <summary>Cells around the middle of the first building site that no mountain reaches.</summary>
+    public required double ClearRadius { get; init; }
+    /// <summary>Share of the map that they take up.</summary>
+    public required double[] Share { get; init; }
+    /// <summary>Open share of the cells closer to the camp than <see cref="NearRadius"/>: room to begin with, and something to mine.</summary>
+    public required double[] NearOpen { get; init; }
+    public required double NearRadius { get; init; }
+    public required double[] CragRadius { get; init; }
+    /// <summary>Each game takes one.</summary>
+    public required List<LayoutDef> Layouts { get; init; }
+}
+
+/// <summary>A way of spreading the mountains. What is neither a range nor a massif is a lone crag.</summary>
+public sealed record LayoutDef
+{
+    public required string Id { get; init; }
+    public double Weight { get; init; } = 1;
+    public required double[] Share { get; init; }
+    /// <summary>Odds that each piece is a range or a massif.</summary>
+    public required double Ranges { get; init; }
+    public required double Massifs { get; init; }
+    /// <summary>Of the ranges, in cells. The thickness is half of the real one.</summary>
+    public required double[] Length { get; init; }
+    public required double[] Thickness { get; init; }
+    /// <summary>Degrees that a range may turn at each cell.</summary>
+    public required double Bend { get; init; }
+    public required double[] MassifRadius { get; init; }
+    /// <summary>All the ranges follow the same way, with long valleys between them.</summary>
+    public bool Parallel { get; init; }
+    /// <summary>Almost everything is on one side of the camp.</summary>
+    public bool OneSide { get; init; }
 }
 
 public sealed record HotspotDef
@@ -605,7 +646,8 @@ public enum ObjectiveCondition
     CrateOpened,
     Stability,
     HotspotsRemoved,
-    MinesFound,
+    /// <summary>Mines with their entrance open and their post.</summary>
+    MinesOpened,
     OreDelivered,
     /// <summary>Percentage of the building site of the sector.</summary>
     SiteMeasured,

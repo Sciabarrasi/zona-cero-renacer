@@ -7,7 +7,7 @@ namespace ZonaCero.Sim.Tests;
 /// <summary>The tutorial, the moment when the missions open, and the alarm of the security centre.</summary>
 public class GuidanceTests
 {
-    private static readonly string[] Essentials = ["solar_panel", "well", "greenhouse", "housing", "workshop", "landing_pad"];
+    private static readonly string[] Essentials = ["solar_panel", "well", "oxygen_pump", "greenhouse", "housing", "workshop", "landing_pad"];
 
     /// <summary>With everything essential working, and nothing else.</summary>
     private static void RaiseBase(Simulation sim)

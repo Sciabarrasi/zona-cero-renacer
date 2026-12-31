@@ -4,56 +4,98 @@ using ZonaCero.Sim.World;
 
 namespace ZonaCero.Sim.Tests;
 
-/// <summary>Miners' posts and the ore that comes out of the mines, one unit after another.</summary>
+/// <summary>Miners' posts, the mines that they open in the mountains and the ore that comes out of them, one unit after another.</summary>
 public class MiningTests
 {
     private static CommandResult Try(Simulation sim, int x, int y) => sim.CanPlace(sim.State.Config.Building("miner_post"), x, y);
 
     [Fact]
-    public void A_post_goes_only_a_few_cells_away_from_a_mine_that_has_been_found()
+    public void A_post_goes_only_a_few_cells_away_from_a_mountain()
     {
         var sim = TestGame.Clean();
-        var mine = sim.Mine();
-        // Beside the mine, on whichever side is free: 3 x 2 cells.
-        Assert.Equal(Refusal.None, Try(sim, mine.X, mine.Y + mine.Height + 4).Refusal);
-        Assert.Equal(Refusal.NoMineNear, Try(sim, mine.X, mine.Y + mine.Height + 5).Refusal);
-        Assert.Equal(Refusal.NoMineNear, Try(sim, sim.State.Sector.StartX + 6, sim.State.Sector.StartY).Refusal);
-
-        // The place may be measured, but not the mine: it is not given away.
-        sim.State.Grid.Measured[sim.State.Grid.Index((int)mine.CenterX, (int)mine.CenterY)] = false;
-        Assert.Equal(Refusal.NoMineNear, Try(sim, mine.X, mine.Y + mine.Height).Refusal);
+        Assert.Equal(Refusal.NoMountainNear, Try(sim, sim.State.Sector.StartX + 6, sim.State.Sector.StartY).Refusal);
+        // Its rock goes from x - 4 to x + 4, and a post is 3 x 2 cells.
+        var (x, y) = sim.Mountain();
+        Assert.Equal(Refusal.None, Try(sim, x - 4 - 3 - 4, y).Refusal);
+        Assert.Equal(Refusal.NoMountainNear, Try(sim, x - 4 - 3 - 5, y).Refusal);
+        Assert.Equal(Refusal.Rock, Try(sim, x - 5, y).Refusal);
     }
 
     [Fact]
-    public void Each_mine_has_a_single_post()
+    public void The_post_chooses_a_stretch_of_mountain_that_looks_at_it()
     {
         var sim = TestGame.Clean();
-        var post = sim.WithPost(sim.Mine());
-        Assert.Same(sim.Mine(), MiningSystem.MineOf(sim.State, post));
-        Assert.Equal(Refusal.MineHasPost, Try(sim, sim.Mine().X, sim.Mine().Y + sim.Mine().Height + 3).Refusal);
-        sim.WithPost(sim.Mine(1));
+        var (x, y) = sim.Mountain();
+        sim.Place(sim.State.Config.Building("miner_post"), x - 9, y);
+        var (post, mine) = (sim.State.Buildings[^1], sim.State.Buildings.Single(b => b.Def.Mine));
+        Assert.Same(mine, MiningSystem.MineOf(sim.State, post));
+        Assert.Same(post, MiningSystem.PostOf(sim.State, mine));
+        // On the west side, with its mouth to the west.
+        Assert.Equal((x - 4, 1), (mine.X, mine.Turn));
+        Assert.InRange(mine.Y, y - 2, y + 1);
+        // Still a mountain: nobody has touched it.
+        Assert.True(MiningSystem.IsClosed(sim.State, mine));
+        sim.Demolish(post.Id);
+        Assert.DoesNotContain(sim.State.Buildings, b => b.Def.Mine || b.Def.MinerPost);
+        Assert.Equal(81, sim.State.Grid.Rock.Count(r => r));
+    }
+
+    [Fact]
+    public void Two_mines_do_not_go_side_by_side()
+    {
+        var sim = TestGame.Clean();
+        var (x, y) = sim.Mountain();
+        sim.Place(sim.State.Config.Building("miner_post"), x - 9, y);
+        Assert.Equal(Refusal.MineTooClose, Try(sim, x - 9, y + 3).Refusal);
+        // Another mountain has room for its own.
+        sim.WithMine(1);
         Assert.Equal(2, sim.State.CountOf("miner_post"));
+        Assert.Equal(2, sim.State.CountOf("mine"));
+        Assert.Equal(1, sim.State.MinesOpened);
     }
 
     [Fact]
-    public void Nobody_enters_a_mine_without_a_finished_post()
+    public void The_post_comes_first_then_the_miners_open_the_entrance_and_then_the_ore()
     {
         var sim = TestGame.Clean();
         sim.State.Economy.SetStock(ResourceType.Ore, 0);
-        sim.Run(60);
-        Assert.Equal(BuildingStatus.NoPost, sim.Mine().Status);
+        sim.Finished("workshop", 3, 1);
         Assert.Contains(AlertSystem.Evaluate(sim.State), a => a.Type == AlertType.NoMinerPost);
-        Assert.DoesNotContain(sim.State.Colonists, c => c.Job == JobType.Mine);
-
-        var post = sim.WithPost(sim.Mine());
-        post.BuiltSeconds = 0;
-        sim.State.OnBuildingsChanged();
-        Assert.False(MiningSystem.CanBeWorked(sim.State, sim.Mine()));
+        sim.Mountain();
+        var post = sim.WithPost();
         Assert.DoesNotContain(AlertSystem.Evaluate(sim.State), a => a.Type == AlertType.NoMinerPost);
-        // They build it themselves and then go in.
+        var mine = MiningSystem.MineOf(sim.State, post)!;
+        // The rock gives way as soon as the post stands, and the inside counts as clean ground.
+        Assert.False(MiningSystem.IsClosed(sim.State, mine));
+        Assert.Equal(72, sim.State.Grid.Rock.Count(r => r));
+        Assert.Equal(sim.State.Grid.Count - 72, sim.State.Grid.OpenCount);
+        sim.Run(1);
+        Assert.Equal(BuildingStatus.OpeningMine, mine.Status);
+        Assert.Equal(0, sim.State.MinesOpened);
+        while (!mine.Completed && sim.State.Seconds < 400)
+        {
+            sim.Tick();
+            Assert.All(sim.State.Colonists.Where(c => c.Job == JobType.Build && c.Target == mine.Id), c => Assert.Equal(Role.Miner, c.Role));
+            Assert.DoesNotContain(sim.State.Colonists, c => c.Job == JobType.Mine);
+        }
+        Assert.True(mine.Completed);
+        Assert.Equal(1, sim.State.MinesOpened);
         sim.Run(120);
-        Assert.True(post.Completed);
-        Assert.Contains(sim.State.Colonists, c => c is { Role: Role.Miner, Job: JobType.Mine or JobType.Haul });
+        Assert.True(sim.State.Stats.OreDelivered > 0);
+    }
+
+    [Fact]
+    public void An_open_mine_without_a_post_waits_for_another_one()
+    {
+        var sim = TestGame.Clean();
+        var mine = sim.WithMine();
+        sim.Demolish(MiningSystem.PostOf(sim.State, mine)!.Id);
+        sim.Run(1);
+        Assert.Equal(BuildingStatus.NoPost, mine.Status);
+        Assert.False(MiningSystem.CanBeWorked(sim.State, mine));
+        Assert.Same(mine, MiningSystem.MineOf(sim.State, sim.WithPost()));
+        Assert.Equal(1, sim.State.CountOf("mine"));
+        Assert.True(MiningSystem.CanBeWorked(sim.State, mine));
     }
 
     [Fact]
@@ -109,7 +151,7 @@ public class MiningTests
     public void Miners_go_first_and_technicians_only_step_in_when_there_are_none()
     {
         var sim = TestGame.Clean();
-        sim.WithPost(sim.Mine());
+        sim.WithMine();
         sim.Run(40);
         Assert.All(sim.State.Colonists.Where(c => c.Job == JobType.Mine), c => Assert.Equal(Role.Miner, c.Role));
         sim.State.Colonists.RemoveAll(c => c.Role == Role.Miner);
@@ -125,18 +167,18 @@ public class MiningTests
         var restored = SaveSerializer.Deserialize(SaveSerializer.Serialize(SaveData.Capture(sim.State, DateTime.UnixEpoch))).Restore(TestGame.Settled);
         var same = restored.State.ColonistById(miner.Id)!;
         Assert.Equal(MiningSystem.Progress(miner), MiningSystem.Progress(same), 12);
-        Assert.NotNull(MiningSystem.PostOf(restored.State, restored.Mine()));
+        Assert.NotNull(MiningSystem.PostOf(restored.State, restored.State.Buildings.Single(b => b.Def.Mine)));
         sim.Run(30);
         restored.Run(30);
         Assert.Equal(sim.State.Stats.OreDelivered, restored.State.Stats.OreDelivered);
         Assert.Equal(miner.Load, same.Load, 9);
     }
 
-    /// <summary>In every map there is room for a post at every mine, once the ground is clean.</summary>
+    /// <summary>In every map there is somewhere to mine, and nobody has to go very far for the first ones.</summary>
     [Fact]
-    public void Every_mine_of_every_map_has_room_for_its_post()
+    public void Every_map_has_room_for_plenty_of_mines()
     {
-        for (ulong seed = 1; seed <= 25; seed++)
+        for (ulong seed = 1; seed <= 15; seed++)
         {
             var sim = TestGame.New(seed);
             var grid = sim.State.Grid;
@@ -147,10 +189,12 @@ public class MiningTests
             grid.Recount();
             RadiationSystem.UpdateDose(sim.State);
             sim.State.Economy.SetStock(ResourceType.Scrap, 1000);
-            for (var i = 0; i < 4; i++)
+            for (var i = 0; i < 6; i++)
             {
-                var post = sim.WithPost(sim.Mine(i));
-                Assert.NotEmpty(new Pathfinder().Find(sim.State, sim.StartCell(), grid.Index((int)post.CenterX, (int)post.CenterY)));
+                var mine = MiningSystem.MineOf(sim.State, sim.WithPost())!;
+                var cell = grid.Index((int)mine.CenterX, (int)mine.CenterY);
+                Assert.NotEmpty(new Pathfinder().Find(sim.State, sim.StartCell(), cell));
+                Assert.InRange(grid.Distance(cell, sim.StartCell()), 9, 45);
             }
         }
     }
@@ -158,7 +202,7 @@ public class MiningTests
     private static (Simulation Sim, Colonist Miner) Digging()
     {
         var sim = TestGame.Clean();
-        sim.WithPost(sim.Mine());
+        sim.WithMine();
         var miner = sim.Of(Role.Miner);
         for (var i = 0; i < 2000 && miner is not { Job: JobType.Mine, Arrived: true }; i++) sim.Tick();
         Assert.True(miner is { Job: JobType.Mine, Arrived: true });

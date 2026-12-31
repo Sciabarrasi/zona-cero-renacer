@@ -4,7 +4,7 @@ namespace ZonaCero.Sim.Colony;
 
 public enum BuildingStatus
 {
-    UnderConstruction, Disabled, Disconnected, NoWorkers, NoPower, LowPower, NoInput, StorageFull, Broken, Unexplored, Empty, NoSun, NoWind, NoPost, Working,
+    UnderConstruction, Disabled, Disconnected, NoWorkers, NoPower, LowPower, NoInput, StorageFull, Broken, Empty, NoSun, NoWind, NoPost, OpeningMine, Working,
 }
 
 public sealed class Building
@@ -17,6 +17,8 @@ public sealed class Building
     public required int Height { get; init; }
     /// <summary>Quarter turns, from 0 to 3, like those of the furniture. <see cref="Width"/> and <see cref="Height"/> already count it.</summary>
     public int Turn { get; init; }
+    /// <summary>Only for miners' posts: the mine they are for, or -1.</summary>
+    public int MineId { get; set; } = -1;
     /// <summary>What was paid for it, needed to refund part of it.</summary>
     public required Dictionary<ResourceType, double> Paid { get; init; }
 
