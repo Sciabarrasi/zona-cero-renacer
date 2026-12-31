@@ -36,7 +36,7 @@ public static class MiningSystem
         entrance = default;
         var (grid, config) = (state.Grid, state.Config.Balance.Mining);
         var mines = state.Buildings.Where(b => b.Def.Mine).ToList();
-        foreach (var mine in mines.Where(m => CableSystem.Gap(x, y, width, height, m) <= config.PostReach && PostOf(state, m) is null).OrderBy(m => CableSystem.Gap(x, y, width, height, m)).Take(1))
+        foreach (var mine in mines.Where(m => m.OreLeft > 0 && CableSystem.Gap(x, y, width, height, m) <= config.PostReach && PostOf(state, m) is null).OrderBy(m => CableSystem.Gap(x, y, width, height, m)).Take(1))
         {
             entrance = new Entrance(mine.X, mine.Y, mine.Turn, mine);
             return Refusal.None;
@@ -53,14 +53,14 @@ public static class MiningSystem
                 if (gap > config.PostReach || gap >= best || !IsSolid(state, def, ex, ey)) continue;
                 for (var turn = 0; turn < Mouths.Length; turn++)
                 {
-                    var open = OpenAhead(grid, def, ex, ey, turn);
+                    var open = OpenAhead(grid, def, ex, ey, turn, state.HomeZone);
                     if (open == 0) continue;
                     // As close as possible, with the way out clear and looking at the post.
                     var (dx, dy) = (x + width / 2.0 - ex - def.Width / 2.0, y + height / 2.0 - ey - def.Height / 2.0);
                     var facing = (dx * Mouths[turn].Dx + dy * Mouths[turn].Dy) / Math.Max(1, Math.Sqrt(dx * dx + dy * dy));
                     var score = gap + (def.Width - open) + (1 - facing) * 2;
                     if (score >= best) continue;
-                    if (mines.Any(m => CableSystem.Gap(ex, ey, def.Width, def.Height, m) < config.EntranceGap))
+                    if (mines.Any(m => m.OreLeft > 0 && CableSystem.Gap(ex, ey, def.Width, def.Height, m) < config.EntranceGap))
                     {
                         refusal = Refusal.MineTooClose;
                         break;
@@ -72,6 +72,27 @@ public static class MiningSystem
         return best < double.MaxValue ? Refusal.None : refusal;
     }
 
+    /// <summary>
+    /// Ore of a vein whose entrance has its middle there: the more mountain around it, the more ore. The stretch that another
+    /// mine already takes up, exhausted or not, does not count twice.
+    /// </summary>
+    public static double OreAround(GameState state, int cell, Building? except = null)
+    {
+        var (grid, config) = (state.Grid, state.Config.Balance.Mining);
+        var others = state.Buildings.Where(b => b.Def.Mine && b != except).Select(b => grid.Index((int)b.CenterX, (int)b.CenterY)).ToList();
+        var mountain = grid.CellsWithin(cell, config.VeinRadius).Count(c => grid.Rock[c] && others.All(o => grid.Distance(c, o) > config.VeinRadius));
+        return Math.Max(config.MinOre, Math.Round(mountain * config.OrePerCell / 10) * 10);
+    }
+
+    /// <summary>There was ore here, and it has all been taken out.</summary>
+    public static bool IsExhausted(Building mine) => mine.Def.Mine && mine.Completed && mine.OreLeft <= 0;
+
+    public static bool IsRunningOut(GameState state, Building mine) =>
+        mine is { Def.Mine: true, OreLeft: > 0 } && mine.OreLeft <= mine.OreTotal * state.Config.Balance.Mining.WarnBelow;
+
+    /// <summary>The posts whose mine has nothing left, to be taken down.</summary>
+    public static bool IsUseless(GameState state, Building post) => post.Def.MinerPost && MineOf(state, post) is { } mine && IsExhausted(mine);
+
     /// <summary>Nothing but mountain, and nobody has begun another mine in it.</summary>
     private static bool IsSolid(GameState state, BuildingDef def, int x, int y)
     {
@@ -82,14 +103,14 @@ public static class MiningSystem
     }
 
     /// <summary>Open cells in front of the mouth. None if the one in the middle is not: nobody could go in.</summary>
-    private static int OpenAhead(WorldGrid grid, BuildingDef def, int x, int y, int turn)
+    private static int OpenAhead(WorldGrid grid, BuildingDef def, int x, int y, int turn, int home)
     {
         var (dx, dy) = Mouths[turn];
         int mx = x + def.Width / 2 + dx * (def.Width / 2 + 1), my = y + def.Height / 2 + dy * (def.Height / 2 + 1);
-        if (!IsOpen(mx, my)) return 0;
+        if (!IsOpen(mx, my) || grid.Zone[grid.Index(mx, my)] != home) return 0;
         return 1 + (IsOpen(mx + dy, my + dx) ? 1 : 0) + (IsOpen(mx - dy, my - dx) ? 1 : 0);
 
-        bool IsOpen(int cx, int cy) => grid.Contains(cx, cy) && !grid.Rock[grid.Index(cx, cy)];
+        bool IsOpen(int cx, int cy) => grid.Contains(cx, cy) && grid.IsLand(grid.Index(cx, cy));
     }
 
     /// <summary>The mountain opens where a finished post is going to have its mine, so that the miners can walk in.</summary>
@@ -118,7 +139,7 @@ public static class MiningSystem
     public static bool IsClosed(GameState state, Building mine) => state.Grid.Rock[state.Grid.Index((int)mine.CenterX, (int)mine.CenterY)];
 
     public static bool CanBeWorked(GameState state, Building mine) =>
-        mine.Def.Mine && mine.Completed && mine.Enabled && state.Economy.Capacity(ResourceType.Ore) > 0 && state.Economy.Fill(ResourceType.Ore) < 0.98
+        mine is { Def.Mine: true, Completed: true, Enabled: true, OreLeft: > 0 } && state.Economy.Capacity(ResourceType.Ore) > 0 && state.Economy.Fill(ResourceType.Ore) < 0.98
         && PostOf(state, mine) is { Completed: true };
 
     /// <summary>The entrance can be opened: its post is ready.</summary>
@@ -126,6 +147,6 @@ public static class MiningSystem
 
     /// <summary>There are miners and somewhere to use the ore, but no post from where to start.</summary>
     public static bool NeedsPost(GameState state) =>
-        state.Colonists.Any(c => c.Role == Role.Miner) && !state.Buildings.Any(b => b.Def.MinerPost)
+        state.Colonists.Any(c => c.Role == Role.Miner) && !state.Buildings.Any(b => b.Def.MinerPost && !IsUseless(state, b))
         && state.Buildings.Any(b => b.Completed && b.Stations.Any(s => s.Consumes.ContainsKey(ResourceType.Ore)));
 }

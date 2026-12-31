@@ -4,6 +4,9 @@
   "sun": { "sunrise": 6, "sunset": 21, "strength": 1.4, "rainFactor": 0.4 },
   "turbine": { "startsAt": 10, "fullAt": 45 },
   "cables": { "scrapPerCell": 0.5, "maxCells": 30 },
+  "distribution": { "startReach": 18, "stationReach": 25, "lossPerCell": 0.02, "minService": 0.4, "warnBelow": 0.9 },
+  "bridges": { "maxLength": 18 },
+  "drums": { "secondsToUnearth": 14, "waste": 6, "rainGroundPerSecond": 0.02, "rainRadius": 1.5 },
   "radiation": {
     "cautionFrom": 2,
     "dangerFrom": 10,
@@ -100,7 +103,7 @@
     "repairSeconds": 18,
     "essentialMinimum": 0.4
   },
-  "mining": { "loadSize": 8, "secondsPerUnit": 4, "postReach": 4, "entranceGap": 8, "accidentPerMinute": 0.05 },
+  "mining": { "loadSize": 8, "secondsPerUnit": 4, "postReach": 4, "entranceGap": 8, "veinRadius": 9, "orePerCell": 10, "minOre": 150, "warnBelow": 0.2, "accidentPerMinute": 0.05 },
   "health": {
     "radiationPerMicrosievertSecond": 0.000075,
     "airPerMinute": 0.008,

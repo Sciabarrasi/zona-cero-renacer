@@ -64,12 +64,13 @@ public class SpecialityTests
             Assert.InRange(near.Count(c => !grid.Rock[c]) / (double)near.Count, 0.6, 0.94);
             var site = sim.State.Sector.Site;
             for (var i = 0; i < site.Width * site.Height; i++) Assert.False(grid.Rock[sim.StartCell(site.Dx + i % site.Width, site.Dy + i / site.Width)]);
-            // Every corner and every source can be reached on foot, without crossing them.
-            foreach (var goal in grid.Hotspots.Select(h => h.Cell).Append(Enumerable.Range(0, grid.Count).First(c => !grid.Rock[c])).Append(Enumerable.Range(0, grid.Count).Last(c => !grid.Rock[c])))
+            // All of this side of the river can be reached on foot, without crossing them.
+            var home = Enumerable.Range(0, grid.Count).Where(c => grid.Zone[c] == sim.State.HomeZone).ToList();
+            foreach (var goal in grid.Hotspots.Select(h => h.Cell).Where(home.Contains).Append(home[0]).Append(home[^1]))
             {
                 var path = new Pathfinder().Find(sim.State, sim.StartCell(), goal);
                 Assert.NotEmpty(path);
-                Assert.DoesNotContain(path, cell => grid.Rock[cell]);
+                Assert.DoesNotContain(path, cell => !grid.IsLand(cell));
             }
         }
     }

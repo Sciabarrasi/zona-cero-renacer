@@ -25,7 +25,7 @@ public static class SurveySystem
     public static double TeamSpeed(double efficiency, int members, double bonus) =>
         members == 0 ? 0 : efficiency * (1 + bonus * (members - 1));
 
-    public static void Step(GameState state, double dt)
+    public static void Step(GameState state, double dt, List<SimEvent> events)
     {
         var config = state.Config.Balance.Survey;
         for (var i = state.Surveys.Count - 1; i >= 0; i--)
@@ -45,12 +45,15 @@ public static class SurveySystem
             var seconds = config.SecondsPerBlock * cells / (config.BlockCells * config.BlockCells);
             var before = (int)(survey.Progress * cells);
             survey.Progress = Math.Min(1, survey.Progress + TeamSpeed(efficiency, members, config.GroupBonus) * dt / seconds);
-            if ((int)(survey.Progress * cells) > before || survey.Progress >= 1) Reveal(state, survey, cells);
+            if ((int)(survey.Progress * cells) > before || survey.Progress >= 1) Reveal(state, survey, cells, events);
             if (survey.Progress >= 1) state.Surveys.RemoveAt(i);
         }
     }
 
-    private static void Reveal(GameState state, Survey survey, int cells)
+    /// <summary>Cells from one drum to another of the same dump.</summary>
+    private const double SameDump = 9;
+
+    private static void Reveal(GameState state, Survey survey, int cells, List<SimEvent> events)
     {
         var grid = state.Grid;
         var shown = survey.Progress >= 1 ? cells : (int)(survey.Progress * cells);
@@ -63,11 +66,12 @@ public static class SurveySystem
             if (grid.Measured[cell]) continue;
             grid.Measured[cell] = true;
             grid.MeasuredCount++;
+            if (grid.HasDrum[cell] && !grid.Drums.Any(d => d.Cell != cell && grid.Measured[d.Cell] && grid.Distance(d.Cell, cell) <= SameDump)) events.Add(new SimEvent(SimEventType.DumpFound, Cell: cell));
         }
     }
 
-    /// <summary>Spot of the block for each member: spread out, where there is less radiation.</summary>
-    public static int StandingCell(GameState state, Survey survey, int member)
+    /// <summary>Spot of the block for each member: spread out, where there is less radiation. -1 = they cannot get there from their zone.</summary>
+    public static int StandingCell(GameState state, Survey survey, int member, int zone)
     {
         var grid = state.Grid;
         var wantedX = survey.X + survey.Width * (member % 2 == 0 ? 0.25 : 0.75);
@@ -78,7 +82,7 @@ public static class SurveySystem
             for (var x = survey.X; x < survey.X + survey.Width; x++)
             {
                 var cell = grid.Index(x, y);
-                if (grid.Rock[cell]) continue;
+                if (grid.Zone[cell] != zone) continue;
                 var score = Math.Max(Math.Abs(x - wantedX), Math.Abs(y - wantedY)) + grid.Dose[cell];
                 if (score >= bestScore) continue;
                 bestScore = score;

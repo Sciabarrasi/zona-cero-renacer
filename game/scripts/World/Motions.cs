@@ -36,6 +36,7 @@ public static class Motions
     {
         JobType.Measure => Measure(t),
         JobType.Clean => state.Grid.Debris[Math.Clamp(c.Target, 0, state.Grid.Count - 1)] ? Dig(t, Prop.Tank) : Clean(t),
+        JobType.Unearth => Dig(t, Prop.Container),
         JobType.Build => c.Role == Role.Technician ? (int)(t / 7 + c.Id) % 2 == 0 ? Hammer(t) : Weld(t) : Dig(t),
         JobType.Repair => Repair(t),
         JobType.Operate => c.Role switch
@@ -66,11 +67,12 @@ public static class Motions
         {
             case JobType.Measure: (m.Right, m.Left) = (Prop.Probe, Prop.Meter); break;
             case JobType.Clean: (m.Right, m.Back) = (Prop.Lance, Prop.Tank); break;
+            case JobType.Unearth: (m.Right, m.Back) = (Prop.Shovel, Prop.Container); break;
             case JobType.Build: m.Right = c.Role == Role.Technician ? Prop.Hammer : Prop.Shovel; break;
             case JobType.Repair: m.Right = Prop.Wrench; break;
             case JobType.Treat: m.Left = Prop.Kit; break;
-            case JobType.Haul when MiningSystem.Carried(c) > 0:
-                m.Chest = Prop.Crate;
+            case JobType.Haul when c.HasDrum || MiningSystem.Carried(c) > 0:
+                m.Chest = c.HasDrum ? Prop.FullContainer : Prop.Crate;
                 (m.Posture.RightArm, m.Posture.LeftArm, m.Posture.Lean, m.Posture.Turn) = (1.15f, 1.15f, -0.1f, 0);
                 (m.Posture.RightLeg, m.Posture.LeftLeg) = (swing * 0.45f, -swing * 0.45f);
                 break;

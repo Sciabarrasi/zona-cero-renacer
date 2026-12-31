@@ -92,7 +92,7 @@ public sealed partial class CablesView : Node3D
             var cell = new Vector2I(x == 0 ? r.Position.X - 1 : r.End.X, y == 0 ? r.Position.Y - 1 : r.End.Y);
             var cost = 0f;
             if (!_state.Grid.Contains(cell.X, cell.Y) || other.HasPoint(cell)) cost = 200;
-            else if (_state.Grid.Index(cell.X, cell.Y) is var index && (_state.Grid.BuildingAt[index] >= 0 || _state.Grid.Rock[index])) cost = 200;
+            else if (_state.Grid.Index(cell.X, cell.Y) is var index && (_state.Grid.BuildingAt[index] >= 0 || !_state.Grid.IsLand(index))) cost = 200;
             else if (_state.Grid.Tree[index]) cost = 3;
             yield return (metres.Position + metres.Size * new Vector2(x, y), cost);
         }

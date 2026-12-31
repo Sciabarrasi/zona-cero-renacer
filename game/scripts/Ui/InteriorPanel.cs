@@ -14,6 +14,7 @@ public sealed partial class InteriorPanel : PanelContainer
         ["television"] = "tv", ["radish"] = "leaf", ["chard"] = "leaf", ["potato"] = "leaf", ["tomato"] = "leaf", ["medicinal_herbs"] = "herbs",
         ["smelter"] = "zirconium", ["bio_vat"] = "mycelium", ["spares_machine"] = "spares", ["weapons_machine"] = "weapons", ["stretcher"] = "infirmary",
         ["medicine_cabinet"] = "medicine", ["meat_vat"] = "meat", ["medicine_bench"] = "medicine", ["camera_terminal"] = "shield", ["radio_terminal"] = "radio",
+        ["container_press"] = "container", ["distiller"] = "purifier",
     };
 
     private readonly List<(FurnitureDef Def, Button Button, List<(ResourceType Type, Label Amount)> Costs)> _cards = [];

@@ -17,6 +17,11 @@ public enum SimEventType
     RaidRepelled,
     RaidStole,
     CrateOpened,
+    /// <summary>A mine has given all its ore.</summary>
+    MineExhausted,
+    /// <summary>The measurements have shown a place with buried drums.</summary>
+    DumpFound,
+    DrumUnearthed,
     TutorialStepDone,
     MissionsOpened,
     ObjectiveCompleted,

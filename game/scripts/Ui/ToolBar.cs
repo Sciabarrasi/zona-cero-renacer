@@ -13,6 +13,7 @@ public sealed partial class ToolBar : VBoxContainer
         ["pine"] = "tree", ["berm"] = "berm", ["water_tank"] = "tank", ["canteen"] = "canteen", ["factory"] = "factory", ["infirmary"] = "infirmary",
         ["airlock"] = "airlock", ["oxygen_pump"] = "oxygen", ["security_center"] = "shield", ["laboratory"] = "lab", ["landing_pad"] = "helicopter",
         ["wind_turbine"] = "turbine", ["energy_collector"] = "battery",
+        ["distribution_station"] = "network", ["river_intake"] = "intake", ["purifier"] = "purifier", ["bridge"] = "bridge",
         ["solar_field"] = "sun", ["solar_tower"] = "sun", ["deep_well"] = "water", ["water_plant"] = "water", ["vertical_farm"] = "food", ["biosphere"] = "food",
         ["residence"] = "home", ["home_tower"] = "home", ["recycling_plant"] = "scrap", ["materials_complex"] = "factory",
     };
@@ -220,7 +221,7 @@ public sealed partial class ToolBar : VBoxContainer
 
     public string Describe(BuildingDef def)
     {
-        var lines = new List<string> { Text.BuildingDescription(def.Id), "", $"{Text.T("COST")}: {ToolController.CostText(_session.Sim.CostOf(def))}" };
+        var lines = new List<string> { Text.BuildingDescription(def.Id), "", $"{Text.T("COST")}: {ToolController.CostText(_session.Sim.CostOf(def))}{(def.Bridge ? " " + Text.T("BRIDGE_PER_CELL") : "")}" };
         if (def.Produces.Count > 0) lines.Add($"{Text.T("BUILDING_PRODUCES")}: {Rates(def.Produces)}");
         if (def.Consumes.Count > 0) lines.Add($"{Text.T("BUILDING_CONSUMES")}: {Rates(def.Consumes)}");
         if (def.Storage.Count > 0) lines.Add($"{Text.T("BUILDING_STORES")}: {ToolController.CostText(def.Storage)}");
@@ -228,7 +229,7 @@ public sealed partial class ToolBar : VBoxContainer
         if (def.Workers > 0) lines.Add(Text.T("BUILDING_NEEDS_WORKERS", def.Workers, $" ({Text.T("ROLE_" + def.Role)})"));
         if (def.Interior)
         {
-            lines.Add(Text.T("BUILDING_COMES_WITH", string.Join(", ", def.Starter.GroupBy(s => s.Id).Select(g => $"{g.Count()} × {Text.FurnitureName(g.Key).ToLower()}"))));
+            if (def.Starter.Count > 0) lines.Add(Text.T("BUILDING_COMES_WITH", string.Join(", ", def.Starter.GroupBy(s => s.Id).Select(g => $"{g.Count()} × {Text.FurnitureName(g.Key).ToLower()}"))));
             lines.Add(Text.T("BUILDING_INTERIOR", string.Join(", ", _session.Sim.State.Config.Furniture.Where(f => f.Rooms.Contains(def.Id)).Select(f => Text.FurnitureName(f.Id).ToLower()))));
         }
         if (def.Seats > 0) lines.Add(Text.T("BUILDING_SEATS", def.Seats));
@@ -236,7 +237,9 @@ public sealed partial class ToolBar : VBoxContainer
         if (def.OxygenFor > 0) lines.Add(Text.T("BUILDING_OXYGEN", Text.Number(def.OxygenFor)));
         if (def.RefillSpeed > 1) lines.Add(Text.T("BUILDING_REFILL", Text.Number(def.RefillSpeed)));
         if (def.Electrical) lines.Add(Text.T("BUILDING_ELECTRICAL"));
-        lines.Add(Text.T("BUILDING_SIZE", string.Join(", ", Enumerable.Range(0, def.SizeCount).Select(i => $"{def.SizeAt(i).Width} × {def.SizeAt(i).Height}"))));
+        if (def.Distribution) lines.Add(Text.T("BUILDING_DISTRIBUTION", Text.Number(_session.Sim.State.Config.Balance.Distribution.StationReach)));
+        if (def.Bridge) lines.Add(Text.T("BRIDGE_LENGTH", _session.Sim.State.Config.Balance.Bridges.MaxLength));
+        else lines.Add(Text.T("BUILDING_SIZE", string.Join(", ", Enumerable.Range(0, def.SizeCount).Select(i => $"{def.SizeAt(i).Width} × {def.SizeAt(i).Height}"))));
         if (def.Beds > 0) lines.Add(Text.T("BUILDING_BEDS", def.Beds));
         if (def.Comfort > 0) lines.Add(Text.T("PIECE_COMFORT", Text.Number(def.Comfort)));
         if (def.Blueprint > 0) lines.Add(Text.T("BUILDING_BLUEPRINT", def.Blueprint));

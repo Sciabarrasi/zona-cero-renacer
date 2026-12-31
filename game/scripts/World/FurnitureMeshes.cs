@@ -187,6 +187,24 @@ public static class FurnitureMeshes
                 for (var i = 0; i < 3; i++) s.Beam(new(0.45f, 1.0f + i * 0.26f, -0.42f), new(1.15f, 1.0f + i * 0.26f, -0.42f), 0.06f, Black).Box(1.17f, 0.93f + i * 0.26f, -0.42f, 0.2f, 0.12f, 0.06f, Wood);
                 s.Box(0.85f, 0.8f, 0.15f, 0.5f, 0.18f, 0.35f, "a9b4e8").Box(-1.05f, 1.3f, -0.15f, 0.3f, 0.12f, 0.3f, Orange, light: true);
                 break;
+            case "container_press":
+                // Sheets of zirconium on one side, the press in the middle and what is finished on the other.
+                s.Box(0, 0, -0.1f, 2.8f, 0.5f, 1.4f, Dark).Box(0, 0.5f, -0.1f, 2.86f, 0.05f, 1.46f, Grey);
+                for (var i = 0; i < 4; i++) s.Box(-1.05f, 0.55f + i * 0.09f, -0.1f, 0.6f, 0.07f, 0.9f - i * 0.06f, "cfd8e6");
+                foreach (var x in new[] { -0.52f, 0.52f }) s.Box(x, 0.55f, -0.2f, 0.16f, 1.35f, 0.5f, Yellow);
+                s.Box(0, 1.75f, -0.2f, 1.3f, 0.3f, 0.66f, Yellow).Cylinder(0, 1.2f, -0.2f, 0.16f, 0.6f, Steel, 8).Cylinder(0, 1.12f, -0.2f, 0.36f, 0.12f, Dark, 10).Cylinder(0, 0.55f, -0.2f, 0.32f, 0.5f, Steel, 10);
+                s.Cylinder(1.05f, 0.55f, -0.2f, 0.27f, 0.62f, Steel, 9).Cylinder(1.05f, 0.65f, -0.2f, 0.3f, 0.08f, Yellow, 9).Cylinder(1.05f, 1.0f, -0.2f, 0.3f, 0.08f, Yellow, 9).Cylinder(1.05f, 1.17f, -0.2f, 0.18f, 0.06f, Dark, 9);
+                s.Box(0, 0.62f, 0.42f, 0.5f, 0.26f, 0.12f, White).Box(0, 0.68f, 0.49f, 0.32f, 0.13f, 0.02f, Glass, light: true);
+                break;
+            case "distiller":
+                // The boiler, the column, the coil where the steam cools down and the tank of clean water.
+                s.Box(0, 0, 0, 2.8f, 0.2f, 1.8f, Dark).Cylinder(-0.95f, 0.2f, -0.2f, 0.42f, 0.3f, Rust, 10).Cylinder(-0.95f, 0.5f, -0.2f, 0.48f, 0.65f, "c98d4e", 12).Dome(-0.95f, 1.15f, -0.2f, 0.48f, "c98d4e", 12, 3, squash: 0.7f);
+                s.Box(-0.95f, 0.28f, 0.24f, 0.36f, 0.2f, 0.06f, Orange, light: true).Cylinder(-0.95f, 1.45f, -0.2f, 0.12f, 0.55f, "c98d4e", 8).Beam(new(-0.95f, 1.95f, -0.2f), new(0.05f, 1.75f, -0.2f), 0.13f, "c98d4e");
+                s.Glass().Cylinder(0.05f, 0.4f, -0.2f, 0.34f, 1.4f, Glass, 10).Glass(false).Cylinder(0.05f, 0.2f, -0.2f, 0.38f, 0.2f, Steel, 10).Cylinder(0.05f, 1.8f, -0.2f, 0.38f, 0.1f, Steel, 10);
+                for (var i = 0; i < 6; i++) s.Cylinder(0.05f, 0.5f + i * 0.2f, -0.2f, 0.22f, 0.07f, "c98d4e", 9);
+                s.Beam(new(0.05f, 0.35f, -0.2f), new(0.95f, 0.45f, -0.2f), 0.09f, Blue).Cylinder(0.95f, 0.2f, -0.2f, 0.42f, 1.15f, Blue, 12).Cylinder(0.95f, 1.35f, -0.2f, 0.45f, 0.1f, White, 12).Box(0.95f, 0.45f, 0.22f, 0.14f, 0.7f, 0.04f, "9fe0ff", light: true);
+                s.Box(0.05f, 0.2f, 0.6f, 0.9f, 0.62f, 0.35f, White).Box(0.05f, 0.52f, 0.785f, 0.55f, 0.2f, 0.02f, Glass, light: true);
+                break;
             case "stretcher":
                 foreach (var z in new[] { -0.75f, 0.75f }) s.Box(0, 0.08f, z, 0.6f, 0.06f, 0.06f, Dark).Box(0, 0.1f, z, 0.07f, 0.45f, 0.07f, Grey);
                 foreach (var x in new[] { -0.28f, 0.28f }) foreach (var z in new[] { -0.75f, 0.75f }) s.Cylinder(x, 0, z, 0.07f, 0.1f, Black, 6);

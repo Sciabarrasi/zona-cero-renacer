@@ -105,6 +105,7 @@ public sealed partial class DevTools : Node
         await FurnishAndLayCables(session);
         await GiveAlarms(session);
         await TradeWithTheState(session);
+        await CrossTheWater(session);
         foreach (var tool in Enum.GetValues<Tool>())
         {
             session.Tools.Use(tool, tool == Tool.Build ? _main.Config.Building("well") : null);
@@ -578,6 +579,44 @@ public sealed partial class DevTools : Node
         return state.Buildings[^1];
     }
 
+    /// <summary>A bridge with the mouse, what the panels say of a river and of a drum, and the reach of a distribution station.</summary>
+    private async Task CrossTheWater(GameSession session)
+    {
+        var (sim, grid) = (session.Sim, session.Sim.State.Grid);
+        session.SetSpeed(0);
+        foreach (var type in new[] { ResourceType.Scrap, ResourceType.Zirconium }) sim.State.Economy.SetStock(type, 500);
+        var bridge = _main.Config.Building("bridge");
+        var place = Enumerable.Range(0, grid.Count).Where(c => BridgeSystem.Find(sim.State, grid.X(c), grid.Y(c), 0, out _) == Refusal.None).OrderBy(c => grid.Distance(c, sim.State.CampCell)).First();
+        foreach (var cell in grid.CellsWithin(place, 12)) grid.Measured[cell] = true;
+        session.CameraRig.LookAtPoint(World.Space.ToWorld(grid.X(place), grid.Y(place)), 40, 0);
+        await Seconds(1.2);
+        var bridges = sim.State.CountOf("bridge");
+        session.Tools.Use(Tool.Build, bridge);
+        await Move(session.CameraRig.Camera.UnprojectPosition(World.Space.ToWorld(grid.X(place), grid.Y(place))));
+        Check(session.Tools.Tips.Any(t => !t.Bad) && session.Tools.Tips.All(t => !t.Bad), "the tip of a bridge: " + string.Join(" | ", session.Tools.Tips.Select(t => t.Text)));
+        await Key(Godot.Key.T);
+        await Key(Godot.Key.T);
+        await Click(_mouse / GetTree().Root.GetFinalTransform().Scale);
+        Check(sim.State.CountOf("bridge") == bridges + 1, "placing a bridge");
+        session.Select(new(SelectionKind.Building, sim.State.Buildings[^1].Id));
+        await Frames(3);
+        session.Select(new(SelectionKind.Cell, place));
+        await Frames(3);
+        if (grid.Drums.FirstOrDefault() is { } drum)
+        {
+            grid.Measured[drum.Cell] = true;
+            session.Select(new(SelectionKind.Cell, drum.Cell));
+            await Frames(3);
+        }
+        foreach (var id in new[] { "distribution_station", "river_intake", "purifier" })
+        {
+            session.Tools.Use(Tool.Build, _main.Config.Building(id));
+            await Frames(3);
+        }
+        session.Tools.Use(Tool.Select);
+        session.SetSpeed(1);
+    }
+
     /// <summary>Where a miners' post fits, as close as possible to the camp, with the ground around it clean and without sources.</summary>
     private static int FootOfAMountain(GameSession session)
     {
@@ -588,13 +627,21 @@ public sealed partial class DevTools : Node
         {
             // A mine that is already open there would be used again.
             if (sim.State.Buildings.Any(b => b.Def.Mine && grid.Distance(place, grid.Index(b.X, b.Y)) < 14)) continue;
-            if (grid.Rock[place] || MiningSystem.FindEntrance(sim.State, grid.X(place), grid.Y(place), def.Width, def.Height, out _) != Refusal.None) continue;
-            foreach (var cell in grid.CellsWithin(place, 14).Where(c => !grid.Rock[c])) (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell]) = (0, false, true);
+            if (!grid.IsLand(place) || MiningSystem.FindEntrance(sim.State, grid.X(place), grid.Y(place), def.Width, def.Height, out _) != Refusal.None) continue;
+            foreach (var cell in grid.CellsWithin(place, 14).Where(grid.IsLand)) (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell]) = (0, false, true);
+            foreach (var drum in grid.Drums.Where(d => grid.Distance(d.Cell, place) < 40).ToList()) grid.Unearth(drum);
             grid.Hotspots.RemoveAll(h => grid.Distance(h.Cell, place) < 40);
             Sim.World.RadiationSystem.UpdateDose(sim.State);
             if (sim.CanPlace(def, grid.X(place), grid.Y(place)).Ok) return place;
         }
         throw new InvalidOperationException("No mountain has room for a miners' post.");
+    }
+
+    /// <summary>Clean ground where there was anything else.</summary>
+    private static void Flatten(Sim.World.WorldGrid grid, int cell)
+    {
+        (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell], grid.Tree[cell], grid.Rock[cell], grid.Water[cell]) = (0, false, true, false, false, Sim.World.WaterKind.None);
+        if (grid.Drums.Find(d => d.Cell == cell) is { } drum) grid.Unearth(drum);
     }
 
     private static void Check(bool ok, string what)
@@ -646,6 +693,12 @@ public sealed partial class DevTools : Node
         // The size of a Steam Deck, the smallest supported.
         DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
         DisplayServer.WindowSetSize(new Vector2I(1280, 800));
+        if (part == "7")
+        {
+            await WaterShots();
+            GD.Print("SHOTS_OK");
+            return;
+        }
         if (part == "6")
         {
             await TurnShots();
@@ -783,13 +836,14 @@ public sealed partial class DevTools : Node
                 ("horno", Role.Technician, JobType.Operate, "smelter", 0.6f), ("cultivar", Role.Botanist, JobType.Operate, "potato", 1.71f), ("laboratorio", Role.Medic, JobType.Operate, "medicine_bench", 1.1f),
                 ("curar", Role.Medic, JobType.Treat, null, 1.1f), ("vigilar", Role.Guard, JobType.Operate, "camera_terminal", 1.6f), ("caminar", Role.Dosimetrist, JobType.Measure, "walk", 0.7f),
                 ("cargar", Role.Miner, JobType.Haul, "walk", 0.7f), ("comer", Role.Medic, JobType.Eat, "camp", 0.4f), ("refugio", Role.Botanist, JobType.Shelter, "red", 0.5f),
+                ("desenterrar", Role.Decontaminator, JobType.Unearth, null, 0.3f), ("ir-a-desenterrar", Role.Decontaminator, JobType.Unearth, "walk", 0.7f), ("llevar-bidon", Role.Decontaminator, JobType.Haul, "walk", 0.7f),
             };
-            for (var page = 0; page < 3; page++)
+            for (var page = 0; page * 5 < rows.Length; page++)
             {
-                for (var r = 0; r < 5; r++)
+                for (var r = 0; r < 5 && page * 5 + r < rows.Length; r++)
                 {
                     var (_, role, job, station, every) = rows[page * 5 + r];
-                    var someone = new Colonist { Id = 2, Name = "", Role = role, Job = job, Load = job == JobType.Haul ? 4 : 0 };
+                    var someone = new Colonist { Id = 2, Name = "", Role = role, Job = job, Load = job == JobType.Haul ? 4 : 0, HasDrum = role == Role.Decontaminator && job == JobType.Haul };
                     for (var i = 0; i < 8; i++)
                     {
                         var t = 0.35f + i * every;
@@ -881,6 +935,106 @@ public sealed partial class DevTools : Node
             }
         }
 
+        // Rivers, swamps, bridges, the network, the buried drums and a mine that has run out.
+        async Task WaterShots()
+        {
+            _main.NewGame(1, Difficulty.Easy, seed: 42);
+            var session = _main.Session!;
+            session.Intro!.Skip();
+            var (sim, state) = (session.Sim, session.Sim.State);
+            var grid = state.Grid;
+            var camp = grid.Index(state.Sector.StartX, state.Sector.StartY);
+            await Play(session, 420);
+            while (Math.Abs(state.Hour - 11) > 0.15) Advance(sim, 1);
+            await Play(session, 0);
+            session.SetSpeed(0);
+            Array.Fill(grid.Measured, true);
+            foreach (var cell in Enumerable.Range(0, grid.Count).Where(grid.IsLand)) grid.Debris[cell] = grid.Debris[cell] && grid.Ground[cell] > 30;
+            foreach (var type in Enum.GetValues<ResourceType>()) state.Economy.SetStock(type, 5000);
+            session.Terrain.RefreshNow();
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(60, 60), 150, 0.2f);
+            await Shot("70-mapa", 60);
+
+            var river = Enumerable.Range(0, grid.Count).Where(c => grid.Water[c] == Sim.World.WaterKind.River && BridgeSystem.Find(state, grid.X(c), grid.Y(c), 0, out _) == Refusal.None).MinBy(c => grid.Distance(c, camp));
+            var swamp = Enumerable.Range(0, grid.Count).Where(c => grid.Water[c] == Sim.World.WaterKind.Swamp && World.WaterView.IsDeep(grid, grid.X(c), grid.Y(c))).MinBy(c => grid.Distance(c, camp));
+            await Look(river, 30, 0.5f, "71-rio");
+            await Look(swamp, 30, 0.5f, "71-pantano");
+            await Point(river, "bridge", 34, "72-puente-tip");
+            Done(sim.Place(state.Config.Building("bridge"), grid.X(river), grid.Y(river)), "bridge");
+            foreach (var (i, c) in state.Colonists.Take(3).Index()) (c.X, c.Y, c.Path, c.Job) = (state.Buildings[^1].CenterX, state.Buildings[^1].CenterY + i - 1, [], JobType.None);
+            session.Select(new(SelectionKind.Building, state.Buildings[^1].Id));
+            await Look(river, 24, 0.7f, "72-puente");
+
+            var intake = state.Config.Building("river_intake");
+            var bank = Enumerable.Range(0, grid.Count).Where(c => { grid.Ground[c] = Math.Min(grid.Ground[c], 30); return sim.CanPlace(intake, grid.X(c), grid.Y(c)).Ok; }).MinBy(c => grid.Distance(c, camp));
+            await Point(grid.Index(grid.X(bank) + 1, grid.Y(bank) + 1), "river_intake", 34, "73-toma-tip");
+            Done(sim.Place(intake, grid.X(bank), grid.Y(bank)), "intake");
+            var plant = Near(state.Config.Building("purifier"), bank);
+            Done(sim.Place(state.Config.Building("purifier"), grid.X(plant), grid.Y(plant)), "purifier");
+            var purifier = state.Buildings[^1];
+            for (var i = 0; i < 100; i++) sim.Furnish(purifier.Id, state.Config.FurnitureOf("distiller"), i % 10, i / 10, 0);
+            await Look(bank, 34, 0.6f, "73-toma");
+            session.CameraRig.LookAtPoint(World.Space.ToWorld(purifier.CenterX, purifier.CenterY), 16, 0.3f);
+            session.ToggleRoofs();
+            session.Select(new(SelectionKind.Building, purifier.Id));
+            await Shot("73-planta", 30);
+            session.ToggleRoofs();
+
+            var station = Near(state.Config.Building("distribution_station"), grid.Index(state.Sector.StartX + 16, state.Sector.StartY));
+            await Point(grid.Index(grid.X(station) + 1, grid.Y(station) + 1), "distribution_station", 110, "74-estacion-tip");
+            Done(sim.Place(state.Config.Building("distribution_station"), grid.X(station), grid.Y(station)), "station");
+            session.Select(new(SelectionKind.Building, state.Buildings[^1].Id));
+            await Look(station, 24, 0.6f, "74-estacion");
+
+            var drum = grid.Drums.MinBy(d => grid.Distance(d.Cell, camp))!;
+            session.Select(new(SelectionKind.Cell, drum.Cell));
+            foreach (var (i, c) in state.Colonists.Where(c => c.Role == Role.Decontaminator).Take(2).Index())
+                (c.X, c.Y, c.Path, c.Job, c.HasDrum) = (grid.X(drum.Cell) + 1.2 - i * 2.4, grid.Y(drum.Cell) + 1, [], JobType.None, i == 1);
+            await Look(drum.Cell, 24, 0.5f, "75-vertedero");
+            session.ToggleHeatMap();
+            await Look(drum.Cell, 60, 0.5f, "75-vertedero-calor");
+            session.ToggleHeatMap();
+
+            var foot = FootOfAMountain(session);
+            await Point(grid.Index(grid.X(foot) + 1, grid.Y(foot) + 1), "miner_post", 34, "76-veta-tip");
+            Done(sim.Place(state.Config.Building("miner_post"), grid.X(foot), grid.Y(foot)), "miner post");
+            foreach (var b in state.Buildings.Where(b => b.Def.Mine)) (b.BuiltSeconds, b.OreLeft) = (b.Def.BuildSeconds, 0);
+            state.OnBuildingsChanged();
+            for (var t = 0; t < 10; t++) sim.Tick();
+            session.Select(new(SelectionKind.Building, state.Buildings.Last(b => b.Def.Mine).Id));
+            await Look(foot, 26, 0.4f, "76-agotada");
+
+            async Task Look(int cell, float distance, float yaw, string name)
+            {
+                session.Tools.Use(Tool.Select);
+                session.CameraRig.LookAtPoint(World.Space.ToWorld(grid.X(cell), grid.Y(cell)), distance, yaw);
+                await Shot(name, 40);
+            }
+
+            // What is about to be placed, with what it says.
+            async Task Point(int cell, string id, float distance, string name)
+            {
+                session.CameraRig.LookAtPoint(World.Space.ToWorld(grid.X(cell), grid.Y(cell)), distance, 0.5f);
+                await Frames(40);
+                session.Tools.Use(Tool.Build, state.Config.Building(id));
+                session.Tools.Pointer = session.CameraRig.Camera.UnprojectPosition(World.Space.ToWorld(grid.X(cell), grid.Y(cell)));
+                await Shot(name, 5);
+                session.Tools.Pointer = null;
+            }
+
+            int Near(Sim.Config.BuildingDef def, int cell) => Enumerable.Range(0, grid.Count).Where(c => grid.Distance(c, cell) < 30 && sim.CanPlace(def, grid.X(c), grid.Y(c)).Ok).MinBy(c => grid.Distance(c, cell));
+
+            void Done(CommandResult result, string what)
+            {
+                Check(result.Ok, what + " " + result.Refusal);
+                state.Buildings[^1].BuiltSeconds = 1000;
+                state.OnBuildingsChanged();
+                foreach (var type in Enum.GetValues<ResourceType>()) state.Economy.SetStock(type, 60);
+                for (var t = 0; t < 10; t++) sim.Tick();
+                foreach (var type in Enum.GetValues<ResourceType>()) state.Economy.SetStock(type, type == ResourceType.Waste ? 20 : 500);
+            }
+        }
+
         // Buildings turned every way, their cables and a crew at one site, on clean ground.
         async Task TurnShots()
         {
@@ -890,7 +1044,7 @@ public sealed partial class DevTools : Node
             var (sim, state) = (session.Sim, session.Sim.State);
             var grid = state.Grid;
             var (x, y) = (state.Sector.StartX - 14, state.Sector.StartY + 4);
-            foreach (var cell in grid.CellsWithin(grid.Index(x + 14, y + 6), 30)) (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell], grid.Tree[cell], grid.Rock[cell]) = (0, false, true, false, false);
+            foreach (var cell in grid.CellsWithin(grid.Index(x + 14, y + 6), 30)) Flatten(grid, cell);
             grid.Recount();
             grid.Hotspots.Clear();
             Sim.World.RadiationSystem.UpdateDose(state);
@@ -1128,7 +1282,7 @@ public sealed partial class DevTools : Node
             var grid = state.Grid;
             var (cx, cy) = (state.Sector.StartX, state.Sector.StartY + 24);
             foreach (var cell in grid.CellsWithin(grid.Index(cx, cy), 22))
-                (grid.Ground[cell], grid.Debris[cell], grid.Measured[cell], grid.Tree[cell], grid.Rock[cell]) = (0, false, true, false, false);
+                Flatten(grid, cell);
             grid.Recount();
             grid.Hotspots.RemoveAll(h => grid.Distance(h.Cell, grid.Index(cx, cy)) < 40);
             for (var t = 0; t < 60; t++) sim.Tick();

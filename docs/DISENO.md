@@ -21,7 +21,8 @@ Juego de gestión y construcción de colonias con progresión incremental, para 
 | 1g | El Estado: hitos, puntos, helicópteros de suministros y recetas de edificios avanzados | Hecha |
 | 1h | Puesto minero, extracción por unidades con barra de progreso y animaciones propias de cada oficio. Edificios que se giran, constructores repartidos y postes en las esquinas | Hecha, pendiente de tu prueba |
 | 1i | Malnutrición a los 30 días sin carne y cura en la enfermería, científicos bajo techo en sus ratos libres, cordilleras que obligan a crecer por los pasos y minas excavadas desde un puesto minero | Hecha |
-| 1j | Montañas distintas en cada partida y bomba de oxígeno imprescindible, con su paso en el tutorial | Hecha, pendiente de probar |
+| 1j | Montañas distintas en cada partida y bomba de oxígeno imprescindible, con su paso en el tutorial | Hecha |
+| 1k | Vetas que se agotan, estación de distribución, ríos y pantanos con puentes y agua potabilizada, y vertederos de bidones enterrados | Hecha, pendiente de probar |
 | 2 | Incremental: mejoras, investigación, hitos, automatización, progreso cerrado | Sin empezar |
 | 3 | Colonia: moral, relaciones, más eventos (roles, medicina, mantenimiento y lluvia ya están en la 1b) | Sin empezar |
 | 4 | Sectores 2 a 7 y contención del reactor | Sin empezar |
@@ -88,7 +89,7 @@ La contaminación no se crea ni desaparece: solo se mueve o sale por el borde de
 
 ## 4. Economía
 
-**Recursos:** energía, agua, comida, carne de laboratorio, chatarra, mineral, circonio, micelio, repuestos, armas, plantas medicinales, suministros médicos y residuos.
+**Recursos:** energía, agua, comida, carne de laboratorio, chatarra, mineral, circonio, micelio, repuestos, armas, plantas medicinales, suministros médicos, agua sin tratar, contenedores blindados y residuos.
 
 **Unidades.** Lo que se produce o se gasta se escribe siempre con su medida: potencia en kW, energía guardada en kWh, agua en L, el resto en kg o unidades, y por minuto real lo que no es energía. Una hora del juego son 20 s, así que 3 kW gastan 9 kWh por minuto real.
 
@@ -108,6 +109,9 @@ La contaminación no se crea ni desaparece: solo se mueve o sale por el borde de
 | Recolector de energía | Energía y servicios | 2×2 | 18 chatarra, 3 circonio | 1,1 | 30 s |  |  | guarda 200 kWh; se une sola con un cable |
 | Extractor de agua | Energía y servicios | 3×3 | 20 chatarra, 8 circonio | 1,1 | 40 s | 9 agua | 5 kW | se desgasta; se une sola con un cable |
 | Tanque de agua | Energía y servicios | 2×2 | 15 chatarra, 5 circonio | 1,1 | 25 s |  |  | guarda 80 agua; se une sola con un cable |
+| Estación de distribución | Energía y servicios | 3×3 | 40 chatarra, 12 circonio | 1,1 | 45 s |  | 3 kW | lleva la energía y el agua enteras a 25 celdas; se desgasta; se une sola con un cable |
+| Toma de río | Energía y servicios | 3×3 | 26 chatarra, 10 circonio | 1,1 | 45 s | 55 agua sin tratar | 5 kW | en la orilla de un río, se orienta sola; guarda 40; se desgasta; se une sola con un cable |
+| Planta potabilizadora | Energía y servicios | 5×5, 7×5, 7×7 | 34 chatarra, 14 circonio, 5 micelio | 1,12 | 55 s |  |  | se amuebla con destiladores; guarda 60 agua sin tratar y 60 agua; se une sola con un cable |
 | Almacén de residuos | Energía y servicios | 3×3 | 18 chatarra, 3 circonio | 1,1 | 30 s |  |  | guarda 60 residuos; se une sola con un cable |
 | Compactador | Energía y servicios | 3×3 | 30 chatarra, 10 circonio | 1,1 | 45 s |  | 10 residuos, 5 kW | se desgasta; se une sola con un cable |
 | Bomba de oxígeno puro | Energía y servicios | 3×3 | 22 chatarra, 8 circonio | 1,1 | 40 s |  | 5 kW, 2 agua | oxígeno puro para 25 científicos; imprescindible; se desgasta; se une sola con un cable |
@@ -124,6 +128,7 @@ La contaminación no se crea ni desaparece: solo se mueve o sale por el borde de
 | Desguace | Extracción y almacén | 4×4 | 22 chatarra | 1,1 | 40 s | 12 chatarra | 3 kW | 1 técnico; se une sola con un cable |
 | Depósito | Extracción y almacén | 3×3 | 20 chatarra, 5 circonio | 1,1 | 35 s |  |  | guarda 60 kWh, 60 comida, 200 chatarra, 100 mineral, 150 circonio, 100 micelio, 30 repuestos, 20 sum. médicos, 40 carne, 10 armas, 60 plantas med.; se une sola con un cable |
 | Pasillo sellado | Terreno y pasillos | 1×1 | 1 chatarra | 1 | 1 s |  |  | conecta y lleva energía |
+| Puente | Terreno y pasillos | 2 × el ancho del agua | 5 chatarra por celda de largo | 1 | 40 s |  |  | de orilla a orilla, hasta 18 celdas |
 | Pino | Terreno y pasillos | 1×1 | 2 chatarra, 1 agua | 1 | 3 s |  |  | fija el polvo |
 | Berma de tierra | Terreno y pasillos | 1×1 | 4 chatarra | 1 | 6 s |  |  | blindaje alrededor |
 
@@ -153,6 +158,8 @@ Los edificios comunes se amueblan por dentro (F, o «Amueblar» en su panel). El
 | Tanque de micelio | Taller de recursos | 2×2 | 16 chatarra, 3 circonio | 3,5 micelio | 1 comida, 2 agua, 4 kW | 1 técnico |
 | Máquina de repuestos | Fábrica | 3×2 | 22 chatarra, 6 circonio | 2,2 repuestos | 2 circonio, 1 micelio, 5 kW | 1 técnico |
 | Máquina de armas | Fábrica | 3×2 | 22 chatarra, 9 circonio | 1 armas | 3 circonio, 0,8 micelio, 5 kW | 1 técnico |
+| Prensa de contenedores | Fábrica | 3×2 | 22 chatarra, 8 circonio | 2 contenedores | 5 circonio, 8 chatarra, 5 kW | 1 técnico |
+| Destilador de agua | Planta potabilizadora | 3×2 | 24 chatarra, 12 circonio | 22 agua, 0,8 residuos | 26 agua sin tratar, 9 kW | 1 técnico |
 | Camilla | Enfermería | 1×2 | 6 chatarra, 2 micelio |  |  | 1 paciente |
 | Armario médico | Enfermería | 2×1 | 7 chatarra, 2 circonio |  |  | guarda 20 sum. médicos |
 | Cultivador de carne | Laboratorio | 2×2 | 25 chatarra, 9 circonio | 2,5 carne | 1 micelio, 2 agua, 5 kW | 1 botánico |
@@ -315,7 +322,20 @@ Llega con el primer centro de seguridad, que la presenta con una ventana. Se da 
 
 Solo se garantiza lo necesario para jugar: el solar del tutorial libre, entre el 60 y el 94 % de terreno abierto a menos de 27 celdas del campamento (sitio para empezar y roca para la primera mina) y paso por el borde oeste. Si un mapa no cumple, se levanta otro.
 
-Las montañas no se cruzan ni se construye encima, y no cuentan en el porcentaje recuperado. El generador garantiza que se pueda llegar a pie a toda celda libre.
+Las montañas no se cruzan ni se construye encima, y no cuentan en el porcentaje recuperado. El generador garantiza que se pueda llegar a pie a toda celda libre, o con un puente si hay agua de por medio.
+
+**Vetas.** Cada mina tiene el mineral de la montaña que la rodea: 10 kg por celda de roca a menos de 9 celdas de la entrada, con un mínimo de 150. Se lee al colocar el puesto. Lo que ya ocupa otra mina, agotada o no, no cuenta dos veces. Avisa al quedar el 20 %. Agotada, la entrada se tapia y el puesto se recoge devolviendo todo lo que costó.
+
+**Red a distancia.** El campamento da servicio completo en 18 celdas. Más lejos, energía y agua llegan un 2 % peor por celda, hasta perder el 60 %, y las máquinas rinden en esa proporción. Una **estación de distribución** da servicio completo en 25 celdas. Si su zona toca la de otra o la del campamento, no pierde nada; si queda un hueco, pierde un 2 % por cada celda de hueco. Al colocarla se dibujan los alcances, y al colocar cualquier otra máquina se lee lo que le llegaría.
+
+**Ríos y pantanos.** Cada mapa tiene un río que lo cruza y algunos pantanos, distintos en cada partida. No se cruzan ni se construye encima, pero siempre hay sitio y un foco de radiación al alcance sin puentes.
+- **Puente:** se apunta al agua y va solo de orilla a orilla; T lo cruza en el otro sentido. No se puede quitar mientras haga falta para volver.
+- **Agua del río:** la toma da agua sin tratar, que no se bebe. Un destilador dentro de la planta potabilizadora la convierte en agua potable, más del doble que un extractor, a cambio de energía, un técnico y residuos. El agua de los pantanos no sirve.
+
+**Vertederos ocultos.** De 3 a 5 zonas con 6 a 10 bidones enterrados cada una. No se ven hasta que un dosimetrista las mide. Cada bidón irradia poco, pero juntos pesan, y no se puede construir encima.
+- El descontaminador lo desentierra (14 s), lo mete en un contenedor blindado y lo lleva al almacén: 6 kg de residuos por bidón.
+- Sin contenedores no se empieza ninguno, y una alerta lo dice.
+- La lluvia ensucia el suelo alrededor de los que siguen enterrados.
 
 **Tutorial (se elige al empezar, junto a la dificultad).** Una ficha con un paso cada vez: abrir la caja, medir el terreno marcado con estacas (18 × 18 celdas), limpiarlo y levantar energía, agua, oxígeno, comida, dormitorios, taller y pista. «Enséñame dónde» lleva la cámara y prepara la herramienta. Los pasos cuentan aunque se hagan en otro orden, no dan recompensa y se pueden saltar. Con tutorial se empieza con solo 3 celdas medidas alrededor y la primera lluvia tarda 15 minutos en lugar de 8.
 
@@ -327,6 +347,8 @@ Ritmo medido con el piloto automático de los tests, que decide al instante. Una
 |---|---|---|---|
 | Llega el primer grupo de refuerzos | 3 a 5 min | 4 a 9 min | 5 a 15 min |
 | 80 % recuperado (fin del sector) | 66 a 74 min | 69 a 77 min | desde 77 min |
+
+Con los ríos, las vetas y los vertederos (ronda 1k) se tarda más: en ocho partidas de 90 minutos en Fácil, sin muertes, el 80 % llega entre los minutos 65 y 87, y una se quedó en el 75 %. En Difícil y sin una sola recompensa, tres de cuatro partidas lo alcanzan entre los minutos 108 y 117; la otra iba por el 67 % a las dos horas.
 
 Sin ninguna recompensa, otras 9 partidas de 60 minutos llegan a entre 56 y 80 científicos, sin muertes y con el centro de seguridad entre los minutos 18 y 35. Antes de la 1f, en 3 de 9 moría gente de hambre y alguna se quedaba en 5 personas.
 
@@ -357,7 +379,7 @@ Punto de partida, por ajustar con la herramienta de simulación de la fase 2.
 - Tres ranuras en `user://partidas/`, autoguardado cada 30 s, guardado manual con F5.
 - **Sin tirones:** en el hilo principal solo se copia el estado; convertirlo a texto y escribirlo ocurre en otro hilo.
 - **Seguro:** se escribe un temporal, se vuelca al disco y reemplaza al anterior, que queda como `.bak`. Si el principal está dañado, se carga la copia y se avisa.
-- **Versión de formato** (`format`), con conversiones paso a paso. Una partida de una versión más nueva se rechaza con un mensaje claro. Las de las rondas 1b a 1f (formatos 2 a 7) se convierten y conservan todo, también su refugio y su generador, y sus edificios reciben los muebles que les corresponden; las anteriores a la 1d cuentan como Fácil. Las anteriores a la 1g reciben al abrirse los hitos que ya habían cumplido. Las minas de una partida anterior a la 1h quedan a la espera de su puesto: una alerta lo avisa. **Las del primer prototipo (formato 1) no se convierten:** el mapa, los recursos y los científicos son otros. El menú lo explica y el archivo no se toca hasta que se borra. Las anteriores a la 1i conservan su terreno y sus minas, que quedan abiertas, y la cuenta de días sin carne empieza de cero para quien está sano. En las anteriores a la 1j que ya tenían la base en pie, la bomba de oxígeno cuenta como hecha para no volver al tutorial; si no la tienen, una alerta lo avisa.
+- **Versión de formato** (`format`), con conversiones paso a paso. Una partida de una versión más nueva se rechaza con un mensaje claro. Las anteriores a la ronda 1k (formato 9) conservan su mapa, sin ríos ni bidones, y cada mina recibe la veta que le toca a su montaña. Las de las rondas 1b a 1f (formatos 2 a 7) se convierten y conservan todo, también su refugio y su generador, y sus edificios reciben los muebles que les corresponden; las anteriores a la 1d cuentan como Fácil. Las anteriores a la 1g reciben al abrirse los hitos que ya habían cumplido. Las minas de una partida anterior a la 1h quedan a la espera de su puesto: una alerta lo avisa. **Las del primer prototipo (formato 1) no se convierten:** el mapa, los recursos y los científicos son otros. El menú lo explica y el archivo no se toca hasta que se borra. Las anteriores a la 1i conservan su terreno y sus minas, que quedan abiertas, y la cuenta de días sin carne empieza de cero para quien está sano. En las anteriores a la 1j que ya tenían la base en pie, la bomba de oxígeno cuenta como hecha para no volver al tutorial; si no la tienen, una alerta lo avisa.
 
 ## 9. Steam
 
@@ -391,6 +413,7 @@ Descartado GodotSteam: está orientado a GDScript y obliga a usar una extensión
 | Medir | Camina en círculo barriendo el suelo con la sonda, que emite pulsos, y se detiene a leer el medidor |
 | Limpiar | Tanque a la espalda y lanza a presión; después friega con una rodilla en tierra. Los escombros, con pala |
 | Construir | El técnico alterna martillo y soldadura; los demás ayudan con la pala. Trabajan desde el borde de la obra, cada uno en un sitio distinto: quien se suma ocupa el más alejado del resto |
+| Desenterrar | Cava con la pala y un contenedor a la espalda; después lleva el bidón en brazos hasta el almacén de residuos |
 | Reparar | De rodillas, llave inglesa y algo de soldadura |
 | Máquinas | Palanca y botones; el horno se atiza con chispas y el tanque de micelio se remueve |
 | Cultivar | Riega y después trabaja la tierra con las manos |
@@ -470,6 +493,13 @@ Descartado GodotSteam: está orientado a GDScript y obliga a usar una extensión
 | El `.exe` acepta `--smoke`, `--shots` y `--stress` tras `--` | Permite probar el ejecutable real. Usan una carpeta de partidas aparte |
 | Quienes viven en la base son científicos, y su especialidad es su clase | Pedido tras probar la fase 1b. En el código la clase sigue llamándose `Colonist` |
 | Código e identificadores en inglés; textos y documentación en español | Convención habitual y repositorio preparado para colaborar |
+| El campamento da servicio en 18 celdas sin ninguna estación | Los primeros minutos no cambian: la distancia pesa cuando la base ya es grande |
+| Las estaciones con zonas que se tocan no pierden nada | Con la regla estricta, el piloto automático levantaba diez estaciones sin ganar casi nada |
+| La pérdida también vale para el agua y baja el rendimiento, no apaga nada | Un edificio lejano sirve, solo que peor |
+| El agua sin tratar no sale en la barra superior | Solo interesa a la planta, y su panel dice cuánta queda |
+| El puente mide 2 celdas de ancho y cuesta por su largo | Cabe todo el mundo y el precio sigue al tamaño del río |
+| Los bidones se marcan con la misma herramienta que limpia | Una herramienta menos en la barra |
+| Un mapa sin ríos o sin bidones no pide sus misiones | Las partidas de antes no se quedan con una misión imposible |
 
 ## 12. El Estado: hitos, suministros y recetas
 
@@ -484,12 +514,12 @@ Son logros propios del juego, cada uno se reconoce una vez y están abiertos des
 | Etapa | Puntos | Hitos |
 |---|---|---|
 | Llegada | 48 | termina una pista de aterrizaje (5); recibe al primer grupo de científicos (5); recupera el 5 % de la zona (6); lleva 100 kg de mineral a la base (6); llega a 15 científicos (8); lleva la estabilidad a 95 (8); elimina un foco radiactivo (10) |
-| Arraigo | 84 | fabrica 40 repuestos (12); extrae 1000 L de agua (12); recupera el 20 % de la zona (15); llega a 30 científicos (15); rechaza un saqueo (15); abre 4 minas (15) |
+| Arraigo | 99 | fabrica 40 repuestos (12); extrae 1000 L de agua (12); recupera el 20 % de la zona (15); llega a 30 científicos (15); rechaza un saqueo (15); abre 4 minas (15); saca 5 bidones enterrados (15) |
 | Crecimiento | 225 | llega al día 8 (25); produce 1500 kg de comida (25); ten 80 edificios en pie (30); rechaza 4 saqueos (30); elimina 4 focos radiactivos (35); recupera el 50 % de la zona (40); llega a 60 científicos (40) |
-| Ciudad | 500 | produce 1000 kg de circonio (60); llega al día 15 (60); construye un edificio avanzado (60); rechaza 10 saqueos (70); elimina los 8 focos radiactivos (80); recupera el 80 % de la zona (80); llega a 100 científicos (90) |
+| Ciudad | 560 | produce 1000 kg de circonio (60); llega al día 15 (60); construye un edificio avanzado (60); saca 20 bidones enterrados (60); rechaza 10 saqueos (70); elimina los 8 focos radiactivos (80); recupera el 80 % de la zona (80); llega a 100 científicos (90) |
 | Renacer | 2000 | produce 20 000 kg de comida (150); rechaza 25 saqueos (180); llega a 150 científicos (180); recupera toda la zona (150); llega al día 30 (200); ten 5 edificios avanzados distintos (160); construye el barrio vertical (250); llega a 200 científicos (300); lleva 6000 kg de mineral a la base (180); llega al día 45 (250) |
 
-Total: 2857 puntos.
+Total: 2932 puntos.
 
 ### Suministros
 
@@ -541,7 +571,7 @@ El piloto automático jugó siete partidas de 180 minutos (cuatro en Fácil, dos
 | Primera receta del segundo escalón | 109 a 119 |
 | Tercera del segundo escalón, si llega | 146 a 158 |
 
-Tras 180 minutos había ganado unos 2000 de los 2857 puntos: las dos últimas recetas quedan para quien siga más allá.
+Tras 180 minutos había ganado unos 2000 de los 2857 puntos de entonces: las dos últimas recetas quedan para quien siga más allá.
 
 Gastar en suministros no adelanta a producir: en partidas de 90 minutos, el piloto que gasta los puntos en pedidos (5 a 7 vuelos) acabó con la misma gente que el que los ahorra (100 a 102 frente a 82 a 110).
 
@@ -551,27 +581,7 @@ Con el puesto minero y la extracción por unidades (ronda 1h), en ocho partidas 
 
 ## 13. Ideas en estudio
 
-Hablado con el autor el 31 de diciembre de 2026. **Nada de esto está hecho.** Lo que diga «propuesta» falta confirmarlo.
-
-### Para este mapa
-
-**Vetas que se agotan (aceptada).** Cada mina tiene un mineral limitado y obliga a abrir otra.
-- Propuesta: la cantidad depende del tamaño de la montaña y se ve al colocar el puesto. Alerta al quedar un 20 %. Agotada, la entrada se cierra y el puesto se recicla.
-
-**Pérdida de energía y agua con la distancia (aceptada, a falta de elegir el edificio).** La evita un edificio de Energía y servicios.
-- Propuesta: **Estación de distribución** (3×3), con transformador y bomba de presión. Da servicio completo en un radio de unas 25 celdas; fuera, cada celda pierde un 2 %, con un máximo del 60 %. Se encadena con otras y gasta algo de energía. Al colocarla se dibuja su alcance.
-
-**Ríos y pantanos (aceptada).** Ninguno se cruza a pie ni se construye encima.
-- Del río se puede sacar agua potable; el pantano solo estorba.
-- **Puente**, en Terreno y pasillos: se estira de orilla a orilla y su largo se ajusta al ancho del río o del pantano.
-- El agua de río no se bebe. Hacen falta edificios y herramientas propias, y siempre un destilador.
-- Propuesta: **Toma de río** en la orilla, que da un recurso nuevo, agua sin tratar; y **Planta potabilizadora**, un edificio con interior donde se coloca el **destilador de agua**. Lo atiende un técnico, gasta energía y deja residuos. Daría bastante más que un extractor, para que compense.
-
-**Residuos radiactivos en ciertas zonas (le gusta, falta decidir cómo).**
-- Propuesta: **vertederos ocultos**. Son zonas con bidones enterrados que solo descubre un dosimetrista al medir. Irradian alrededor y no se puede construir encima.
-- Se retiran por pasos: el descontaminador desentierra cada bidón, lo mete en un **contenedor blindado** (se hace en la fábrica) y lo lleva al almacén de residuos.
-- Se distinguen de los focos en que son muchos y débiles, y en que la dificultad es dónde guardarlos, no la dosis.
-- Con lluvia, los que sigan enterrados ensucian un poco más el suelo de alrededor.
+Hablado con el autor el 31 de diciembre de 2026. Las cuatro para este mapa (vetas que se agotan, estación de distribución, ríos y pantanos, vertederos ocultos) están hechas en la ronda 1k: ver la sección 6. **Lo que sigue no está hecho.**
 
 **Túneles:** descartados de momento.
 

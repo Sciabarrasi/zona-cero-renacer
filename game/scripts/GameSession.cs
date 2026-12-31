@@ -60,6 +60,7 @@ public sealed partial class GameSession : Node3D
 
         Terrain = Add(new TerrainView());
         Terrain.Setup(state);
+        Add(new WaterView()).Setup(state.Grid);
         Props = Add(new PropsView());
         Props.Setup(state);
         BuildingsView = Add(new BuildingsView());
@@ -374,6 +375,15 @@ public sealed partial class GameSession : Node3D
                 break;
             case SimEventType.RaidStole:
                 Hud.Toast(Text.T("EVENT_RaidStole", Text.Whole(e.Amount)), "alert");
+                break;
+            case SimEventType.MineExhausted:
+                Hud.Toast(Text.T("EVENT_MineExhausted"), "pick");
+                break;
+            case SimEventType.DumpFound:
+                Hud.Toast(Text.T("EVENT_DumpFound"), "drum");
+                break;
+            case SimEventType.DrumUnearthed:
+                Terrain.RefreshNow();
                 break;
             case SimEventType.CrateOpened:
                 Hud.Toast(Text.T("EVENT_CrateOpened"), "crate");

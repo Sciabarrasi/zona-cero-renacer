@@ -4,7 +4,7 @@ namespace ZonaCero.Sim.Colony;
 
 public enum BuildingStatus
 {
-    UnderConstruction, Disabled, Disconnected, NoWorkers, NoPower, LowPower, NoInput, StorageFull, Broken, Empty, NoSun, NoWind, NoPost, OpeningMine, Working,
+    UnderConstruction, Disabled, Disconnected, NoWorkers, NoPower, LowPower, NoInput, StorageFull, Broken, Empty, NoSun, NoWind, NoPost, OpeningMine, Exhausted, Working,
 }
 
 public sealed class Building
@@ -19,6 +19,9 @@ public sealed class Building
     public int Turn { get; init; }
     /// <summary>Only for miners' posts: the mine they are for, or -1.</summary>
     public int MineId { get; set; } = -1;
+    /// <summary>Only for mines: the ore that their vein had, and what is left of it.</summary>
+    public double OreTotal { get; set; }
+    public double OreLeft { get; set; }
     /// <summary>What was paid for it, needed to refund part of it.</summary>
     public required Dictionary<ResourceType, double> Paid { get; init; }
 
@@ -43,6 +46,8 @@ public sealed class Building
     public List<Furniture> Furniture { get; } = [];
 
     // Derived on every tick.
+    /// <summary>0 to 1: how much of the energy and the water that it exchanges with the rest of the base gets through. See <see cref="DistributionSystem"/>.</summary>
+    public double Service { get; set; } = 1;
     public bool Connected { get; set; }
     public BuildingStatus Status { get; set; }
     /// <summary>0 to 1: share of its nominal rate at which it is running.</summary>
@@ -112,6 +117,10 @@ public sealed class Station(
     public double Care => Item?.Def.Care ?? 0;
     public Dictionary<ResourceType, double> Produces { get; } = produces;
     public Dictionary<ResourceType, double> Consumes { get; } = consumes;
+    /// <summary>What it is there for. The waste that some machines leave does not count.</summary>
+    public IReadOnlyList<ResourceType> Goods { get; } = [.. produces.Keys.Where(type => type != ResourceType.Waste)];
+    /// <summary>It gives or takes something that loses strength on the way.</summary>
+    public bool UsesNetwork { get; } = produces.Keys.Concat(consumes.Keys).Any(type => type is ResourceType.Energy or ResourceType.Water or ResourceType.RawWater);
 
     public bool Enabled => Item?.Enabled ?? true;
     public bool OutputBlocked

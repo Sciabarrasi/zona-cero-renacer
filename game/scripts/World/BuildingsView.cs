@@ -32,6 +32,7 @@ public sealed partial class BuildingsView : Node3D
         [BuildingStatus.LowPower] = "energy",
         [BuildingStatus.NoInput] = "alert",
         [BuildingStatus.Empty] = "alert",
+        [BuildingStatus.Exhausted] = "pick",
         [BuildingStatus.Broken] = "bolt_off",
     };
 
@@ -73,7 +74,7 @@ public sealed partial class BuildingsView : Node3D
     }
 
     /// <summary>Preview of what would be built. An empty list hides it.</summary>
-    public void ShowGhosts(BuildingDef? def, int size, int turn, IReadOnlyList<(int X, int Y, bool Ok)> places)
+    public void ShowGhosts(BuildingDef? def, int size, int turn, IReadOnlyList<(int X, int Y, bool Ok)> places, BridgeSystem.Span? bridge = null)
     {
         while (_ghosts.Count < places.Count)
         {
@@ -86,6 +87,8 @@ public sealed partial class BuildingsView : Node3D
             _ghosts[i].Visible = def is not null && i < places.Count;
             if (def is null || i >= places.Count) continue;
             var (shape, cells) = (def.SizeAt(size), def.Footprint(size, turn));
+            // As long as it has to be, and always drawn from north to south.
+            if (bridge is { } span) (shape, cells, turn) = (new SizeDef { Width = 2, Height = span.Length }, new SizeDef { Width = span.Width, Height = span.Height }, span.AlongX ? 1 : 0);
             _ghosts[i].Mesh = BuildingMeshes.Ghost(def, shape.Width, shape.Height);
             _ghosts[i].Position = Center(places[i].X, places[i].Y, cells.Width, cells.Height);
             _ghosts[i].Rotation = new Vector3(0, FurnitureView.YawOf(turn), 0);
@@ -102,6 +105,8 @@ public sealed partial class BuildingsView : Node3D
     private void Update(Building b, bool layoutChanged, float delta)
     {
         if (!_visuals.TryGetValue(b.Id, out var visual)) visual = Create(b);
+        // Its entrance is boarded up when it runs out.
+        if (b.Def.Mine && b.Status != visual.Status) layoutChanged = true;
 
         if (layoutChanged && ShapeOf(b) is var shape && shape.Body != visual.Mesh.Mesh)
         {
@@ -210,6 +215,7 @@ public sealed partial class BuildingsView : Node3D
 
     private BuildingShape ShapeOf(Building b) => b.Def.Corridor
         ? BuildingMeshes.Corridor([LinkOf(b, 0), LinkOf(b, 1), LinkOf(b, 2), LinkOf(b, 3)])
+        : MiningSystem.IsExhausted(b) ? BuildingMeshes.ExhaustedMine(b.Def)
         : BuildingMeshes.For(b.Def, b.Turn % 2 == 0 ? b.Width : b.Height, b.Turn % 2 == 0 ? b.Height : b.Width, BuildingMeshes.IsRoom(b.Def) ? DoorsOf(b) : []);
 
     private static readonly Vector2I[] Ways = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];

@@ -31,7 +31,7 @@ public class ConfigTests
             Assert.True(around.Count(c => grid.Dose[c] >= 2) > around.Count / 2);
             Assert.All(around, c => Assert.True(grid.Dose[c] < 8));
             Assert.InRange(grid.ReclaimedPercent, 0, 1);
-            Assert.InRange(Enumerable.Range(0, grid.Count).Where(c => !grid.Rock[c]).Average(c => grid.Ground[c]), 9, 22);
+            Assert.InRange(Enumerable.Range(0, grid.Count).Where(grid.IsLand).Average(c => grid.Ground[c]), 9, 22);
         }
     }
 }

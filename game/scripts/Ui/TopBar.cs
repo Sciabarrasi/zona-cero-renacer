@@ -11,6 +11,7 @@ public sealed partial class TopBar : PanelContainer
     {
         [ResourceType.Energy] = ("energy", new("ffd45e")),
         [ResourceType.Water] = ("water", new("7fc8f0")),
+        [ResourceType.RawWater] = ("raw_water", new("8fb0a0")),
         [ResourceType.Food] = ("food", new("a9db7a")),
         [ResourceType.Meat] = ("meat", new("f0a08c")),
         [ResourceType.Herbs] = ("herbs", new("a583d6")),
@@ -21,11 +22,12 @@ public sealed partial class TopBar : PanelContainer
         [ResourceType.Spares] = ("spares", new("9fc4c9")),
         [ResourceType.Weapons] = ("weapons", new("a9b4e8")),
         [ResourceType.Medicine] = ("medicine", new("8fe0c0")),
+        [ResourceType.Container] = ("container", new("e3cf8a")),
         [ResourceType.Waste] = ("waste", new("d9b8f0")),
     };
 
     /// <summary>Having none of these is not a problem by itself.</summary>
-    private static readonly ResourceType[] Optional = [ResourceType.Ore, ResourceType.Zirconium, ResourceType.Mycelium, ResourceType.Scrap, ResourceType.Meat, ResourceType.Herbs, ResourceType.Weapons];
+    private static readonly ResourceType[] Optional = [ResourceType.Ore, ResourceType.Zirconium, ResourceType.Mycelium, ResourceType.Scrap, ResourceType.Meat, ResourceType.Herbs, ResourceType.Weapons, ResourceType.RawWater, ResourceType.Container];
 
     /// <summary>They are always in view. The rest appear when the colony has had some.</summary>
     private static readonly ResourceType[] Basic = [ResourceType.Energy, ResourceType.Water, ResourceType.Food, ResourceType.Scrap, ResourceType.Zirconium, ResourceType.Mycelium, ResourceType.Waste];
@@ -49,7 +51,8 @@ public sealed partial class TopBar : PanelContainer
         var bar = new HBoxContainer().Into(this);
         bar.AddThemeConstantOverride("separation", 2);
 
-        foreach (var (type, look) in Looks)
+        // The untreated water is only of interest to the plant that uses it, and its panel says how much is left.
+        foreach (var (type, look) in Looks.Where(l => l.Key != ResourceType.RawWater))
         {
             var (box, amount, balance, fill) = Entry(bar, look.Icon, look.Color, 58);
             box.MouseEntered += () => { _hovered = type; Refresh(); };

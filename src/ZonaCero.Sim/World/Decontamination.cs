@@ -38,10 +38,10 @@ public static class Decontamination
     public static bool IsDirty(GameState state, int cell) =>
         state.Grid.Ground[cell] > 0.01 || state.Grid.Debris[cell] || state.Grid.HotspotAt(cell) is not null;
 
-    /// <summary>Dirty enough to send someone.</summary>
+    /// <summary>Dirty enough to send someone, or with a drum to be dug up.</summary>
     public static bool IsWorthMarking(GameState state, int cell) =>
-        !state.Grid.Rock[cell] && IsDirty(state, cell) && (state.Grid.Ground[cell] >= state.Config.Balance.Tools.MinGroundToMark
-            || state.Grid.Debris[cell] || state.Grid.HotspotAt(cell) is not null);
+        state.Grid.IsLand(cell) && (state.Grid.HasDrum[cell] || IsDirty(state, cell) && (state.Grid.Ground[cell] >= state.Config.Balance.Tools.MinGroundToMark
+            || state.Grid.Debris[cell] || state.Grid.HotspotAt(cell) is not null));
 
     private static void Salvage(GameState state, int cell)
     {

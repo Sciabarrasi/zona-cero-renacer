@@ -28,6 +28,8 @@ public static class SaveSerializer
         [6] = FromFormat6,
         [7] = FromFormat7,
         [8] = FromFormat8,
+        // Those maps stay as they were, without rivers, swamps or buried drums. Their mines get their vein when they are restored.
+        [9] = root => (root["water"], root["drums"]) = (Convert.ToBase64String(new byte[(int)root["width"]! * (int)root["height"]!]), new JsonArray()),
     };
 
     /// <summary>The oxygen pump used to be a mission. The bases that already stood without it do not go back to the tutorial.</summary>

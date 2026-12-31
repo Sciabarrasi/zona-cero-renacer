@@ -3,7 +3,7 @@ using Godot;
 namespace ZonaCero.Game.World;
 
 /// <summary>What someone holds or carries.</summary>
-public enum Prop { None, Hammer, Torch, Wrench, Shovel, Lance, Tank, Brush, Probe, Meter, WateringCan, Flask, Dropper, Kit, Spoon, Bowl, Radio, Rifle, SlungRifle, Crate }
+public enum Prop { None, Hammer, Torch, Wrench, Shovel, Lance, Tank, Brush, Probe, Meter, WateringCan, Flask, Dropper, Kit, Spoon, Bowl, Radio, Rifle, SlungRifle, Crate, Container, FullContainer }
 
 /// <summary>How a body is placed: angles in radians, everything at zero is standing with the arms down.</summary>
 public struct Posture
@@ -128,6 +128,9 @@ public sealed partial class Figures : Node3D
         // Across the chest, and hanging on the back.
         yield return (Prop.Rifle, Solid().Beam(V(-0.34f, 0.02f, 0.3f), V(0.02f, 0.26f, 0.32f), 0.11f, wood).Beam(V(0.02f, 0.26f, 0.32f), V(0.42f, 0.54f, 0.32f), 0.07f, dark).Beam(V(-0.02f, 0.22f, 0.32f), V(0.05f, 0.08f, 0.32f), 0.06f, dark));
         yield return (Prop.SlungRifle, Solid().Beam(V(-0.26f, -0.06f, -0.33f), V(0.0f, 0.26f, -0.34f), 0.1f, wood).Beam(V(0.0f, 0.26f, -0.34f), V(0.3f, 0.68f, -0.34f), 0.06f, dark));
+        // Shielded: on the back when empty, in the arms with its drum.
+        yield return (Prop.Container, Solid().Cylinder(0, 0.0f, -0.4f, 0.21f, 0.52f, steel, 8).Cylinder(0, 0.08f, -0.4f, 0.23f, 0.07f, yellow, 8).Cylinder(0, 0.38f, -0.4f, 0.23f, 0.07f, yellow, 8));
+        yield return (Prop.FullContainer, Solid().Cylinder(0, 0.0f, 0.44f, 0.25f, 0.5f, steel, 8).Cylinder(0, 0.08f, 0.44f, 0.27f, 0.08f, yellow, 8).Cylinder(0, 0.36f, 0.44f, 0.27f, 0.08f, yellow, 8).Cylinder(0, 0.5f, 0.44f, 0.17f, 0.06f, dark, 8));
         yield return (Prop.Crate, Solid().Box(0, 0.02f, 0.44f, 0.6f, 0.3f, 0.42f, wood).Box(0, 0.32f, 0.44f, 0.5f, 0.02f, 0.32f, dark)
             .Cylinder(-0.13f, 0.3f, 0.4f, 0.14f, 0.16f, "c9a06a", 5, 0.5f).Cylinder(0.12f, 0.3f, 0.5f, 0.15f, 0.13f, "e0bd84", 5, 0.5f).Cylinder(0.08f, 0.3f, 0.34f, 0.1f, 0.12f, "b58a58", 5, 0.5f));
     }

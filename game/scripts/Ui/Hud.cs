@@ -41,6 +41,7 @@ public sealed partial class Hud : CanvasLayer
         _root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         // Behind everything else.
+        new NetworkMarks().Into(_root).Setup(session);
         MineMarks = new MineMarks().Into(_root);
         MineMarks.Setup(session);
         _objectives = new ObjectivesPanel().Into(_root);
@@ -293,7 +294,7 @@ public sealed partial class Hud : CanvasLayer
         _tipRows.Show(tips.Select(t => new Row(t.Text, Color: t.Bad ? ThemeFactory.Danger : ThemeFactory.Ink)).ToList());
         _tips.CustomMinimumSize = new Vector2(Math.Clamp(tips.Max(t => t.Text.Length) * 6.6f + 18, 60, 330), 0);
         _tips.ResetSize();
-        var mouse = _root.GetLocalMousePosition();
+        var mouse = _session.Tools.Pointer ?? _root.GetLocalMousePosition();
         var position = mouse + new Vector2(22, 18);
         if (position.X + _tips.Size.X > _root.Size.X) position.X = mouse.X - _tips.Size.X - 14;
         if (position.Y + _tips.Size.Y > _root.Size.Y) position.Y = mouse.Y - _tips.Size.Y - 14;

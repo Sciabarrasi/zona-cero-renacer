@@ -37,7 +37,7 @@ public static partial class BuildingMeshes
     private static readonly Door[] FrontDoor = [new(2, 0, true)];
 
     private static readonly HashSet<string> Rooms =
-        ["canteen", "housing", "greenhouse", "workshop", "factory", "infirmary", "airlock", "laboratory", "security_center", "depot"];
+        ["canteen", "housing", "greenhouse", "workshop", "factory", "infirmary", "airlock", "laboratory", "security_center", "depot", "purifier"];
 
     private static readonly Dictionary<string, BuildingShape> Cache = [];
     private static readonly Dictionary<string, Mesh> Ghosts = [];
@@ -82,6 +82,18 @@ public static partial class BuildingMeshes
         LowPoly body = new(), roof = new();
         Tunnel(sides, body, roof);
         return Cache[key] = new BuildingShape(body.Build(), roof.Build());
+    }
+
+    /// <summary>With its entrance boarded up, so that it can be told from afar.</summary>
+    public static BuildingShape ExhaustedMine(BuildingDef def)
+    {
+        if (Cache.TryGetValue("exhausted", out var shape)) return shape;
+        LowPoly body = new(), roof = new();
+        Generate(def, def.Width, def.Height, [], body, roof);
+        foreach (var s in new[] { body, roof })
+            s.Beam(new(-1.25f, 0.45f, 2.98f), new(1.25f, 0.95f, 2.98f), 0.26f, "a07c52").Beam(new(-1.25f, 1.05f, 3.0f), new(1.25f, 0.7f, 3.0f), 0.24f, Wood);
+        roof.Beam(new(-1.25f, 1.9f, 2.98f), new(1.25f, 1.45f, 2.98f), 0.26f, "a07c52").Box(0, 1.2f, 3.16f, 0.8f, 0.55f, 0.06f, Yellow).Box(0, 1.42f, 3.2f, 0.55f, 0.1f, 0.03f, Black);
+        return Cache["exhausted"] = new BuildingShape(body.Build(), roof.Build());
     }
 
     /// <summary>Height of the axis of a wind turbine.</summary>
@@ -405,6 +417,56 @@ public static partial class BuildingMeshes
                 s.Box(-0.8f, 2.2f, -0.6f, 1.6f, 0.12f, 1.6f, Grey).Box(-0.8f, 4.8f, -0.6f, 1.0f, 0.4f, 1.0f, Orange).Cylinder(-0.8f, 0.25f, -0.6f, 0.22f, 4.6f, Blue, 7).Cylinder(-0.8f, 0.25f, -0.6f, 0.8f, 0.5f, Dark, 8);
                 s.Box(1.6f, 0.25f, 1.2f, 1.9f, 1.6f, 2.2f, White).Box(1.6f, 1.85f, 1.2f, 2.1f, 0.15f, 2.4f, Blue).Box(1.6f, 0.8f, 2.33f, 1.1f, 0.6f, 0.06f, Glass, light: true);
                 s.Box(0.5f, 0.45f, 0.1f, 2.4f, 0.22f, 0.22f, Blue);
+                break;
+            case "distribution_station":
+                // Half of it is a transformer and the other half a pressure pump, on the same slab.
+                s.Box(0, 0, 0, w, 0.22f, d, Dark).Walls(w, d, 0.22f, 0.3f, 0.12f, Yellow);
+                s.Box(-1.25f, 0.22f, -0.3f, 1.9f, 1.75f, 2.5f, Grey).Box(-1.25f, 1.97f, -0.3f, 2.0f, 0.12f, 2.6f, Dark);
+                for (var i = -3; i <= 3; i++) s.Box(-2.32f, 0.5f, -0.3f + i * 0.34f, 0.26f, 1.2f, 0.12f, White);
+                foreach (var z in new[] { -1.1f, -0.3f, 0.5f })
+                {
+                    for (var i = 0; i < 3; i++) s.Cylinder(-1.25f, 2.09f + i * 0.24f, z, 0.24f - i * 0.03f, 0.15f, Rust, 8);
+                    s.Cylinder(-1.25f, 2.09f, z, 0.08f, 1.0f, White, 6).Beam(new(-1.25f, 3.05f, z), new(0.2f, 3.9f, -2.0f), 0.05f, Black);
+                }
+                s.Box(-1.25f, 0.8f, 0.98f, 0.9f, 0.6f, 0.05f, Yellow).Box(-1.25f, 0.95f, 1.02f, 0.14f, 0.34f, 0.02f, Black);
+                // The mast that takes the cables away.
+                s.Cylinder(0.2f, 0.22f, -2.0f, 0.13f, 4.3f, Grey, 6).Box(0.2f, 3.85f, -2.0f, 1.9f, 0.14f, 0.16f, Grey).Box(0.2f, 4.52f, -2.0f, 0.26f, 0.26f, 0.26f, Orange, light: true);
+                s.Cylinder(1.35f, 0.22f, -0.75f, 0.82f, 1.7f, Blue, 12).Dome(1.35f, 1.92f, -0.75f, 0.82f, White, 12, 3, squash: 0.5f).Cylinder(1.35f, 0.95f, -0.75f, 0.86f, 0.16f, White, 12);
+                s.Box(1.35f, 0.22f, 1.35f, 1.5f, 0.75f, 0.9f, Teal).Beam(new(1.35f, 0.62f, 0.95f), new(1.35f, 0.62f, -0.1f), 0.24f, Blue).Beam(new(0.65f, 0.55f, 1.35f), new(-2.3f, 0.55f, 1.9f), 0.2f, Blue);
+                s.Cylinder(1.35f, 0.97f, 1.35f, 0.07f, 0.4f, Grey, 6).At(new Vector3(1.35f, 1.5f, 1.4f), 0, 90).Cylinder(0, 0, 0, 0.26f, 0.08f, White, 10).Cylinder(0, 0.08f, 0, 0.06f, 0.03f, Orange, 6).Origin();
+                break;
+            case "river_intake":
+                // The pump house, with two pipes that go down into the river, which is always in front.
+                s.Box(0, 0, 0, w, 0.22f, d, Dark).Box(-0.75f, 0.22f, -0.9f, 3.6f, 2.0f, 2.9f, White).Box(-0.75f, 2.22f, -0.9f, 3.9f, 0.16f, 3.2f, Blue);
+                s.Box(-0.75f, 1.0f, 0.57f, 2.2f, 0.6f, 0.06f, Glass, light: true).Box(-1.9f, 2.38f, -1.5f, 0.9f, 0.5f, 0.9f, Grey);
+                s.Cylinder(1.85f, 0.22f, -1.2f, 0.68f, 1.5f, Teal, 10).Cylinder(1.85f, 1.72f, -1.2f, 0.72f, 0.14f, White, 10);
+                foreach (var x in new[] { -0.9f, 0.9f })
+                {
+                    s.Cylinder(x, 0.22f, 1.35f, 0.42f, 0.95f, Orange, 8).Beam(new(x, 0.75f, 1.35f), new(x, 0.75f, 0.4f), 0.26f, Blue);
+                    s.Beam(new(x, 0.75f, 1.5f), new(x, 0.45f, 3.4f), 0.34f, Blue).Beam(new(x, 0.5f, 3.3f), new(x, -0.7f, 5.4f), 0.34f, Blue).Box(x, -0.75f, 5.4f, 0.75f, 0.7f, 0.75f, Grey);
+                }
+                s.Box(0, 0.05f, 3.6f, 2.7f, 0.12f, 1.6f, Wood);
+                foreach (var x in new[] { -1.25f, 1.25f }) s.Cylinder(x, -0.9f, 4.2f, 0.1f, 1.9f, Wood, 5).Box(x, 0.8f, 3.5f, 0.07f, 0.07f, 1.7f, Yellow);
+                break;
+            case "purifier":
+                Room(s, roof, w, d, White, Blue, doors, Teal);
+                // Settling basins on the roof and the drop that says what it is for.
+                foreach (var x in Spread(w - 1.4f, 3.6f)) roof.Cylinder(x, High + 0.2f, -d / 4, 1.35f, 0.85f, Teal, 12).Cylinder(x, High + 0.98f, -d / 4, 1.15f, 0.09f, "9fd6ef", 12).Beam(new(x, High + 0.5f, -d / 4 + 1.2f), new(x, High + 0.5f, d / 4), 0.22f, Grey);
+                roof.Box(0, High + 0.38f, d / 4, w - 1.6f, 0.24f, 0.24f, Grey).Cylinder(w / 2 - 1.2f, High + 0.2f, d / 4 + 0.5f, 0.3f, 1.8f, White, 8).Cylinder(w / 2 - 1.2f, High + 1.6f, d / 4 + 0.5f, 0.34f, 0.2f, Orange, 8);
+                break;
+            case "bridge":
+                // From bank to bank along Z. It rests on both of them.
+                {
+                    var length = height * Space.Cell + 1.2f;
+                    s.Box(0, -0.16f, 0, 3.0f, 0.18f, length, "6e5438");
+                    for (var i = 0; i < (int)(length / 0.5f); i++) s.Box(0, 0.02f, (i + 0.5f) * 0.5f - length / 2, 3.1f, 0.035f, 0.44f, i % 3 == 0 ? "9a7650" : i % 3 == 1 ? Wood : "7d603f");
+                    foreach (var x in new[] { -1.45f, 1.45f })
+                    {
+                        s.Box(x, -0.3f, 0, 0.2f, 0.28f, length, Grey).Box(x, 0.95f, 0, 0.1f, 0.1f, length, Orange).Box(x, 0.5f, 0, 0.06f, 0.06f, length, Grey);
+                        foreach (var z in Spread(length, 2)) s.Box(x, 0, z, 0.12f, 1.0f, 0.12f, Dark);
+                        foreach (var z in Spread(Math.Max(1, length - 3), 4)) s.Cylinder(x, -1.2f, z, 0.17f, 1.1f, Dark, 6);
+                    }
+                }
                 break;
             case "water_tank":
                 s.Box(0, 0, 0, w, 0.25f, d, Dark).Cylinder(0, 0.25f, 0, 1.65f, 3.0f, Blue, 14).Cylinder(0, 1.2f, 0, 1.7f, 0.22f, White, 14).Cylinder(0, 2.4f, 0, 1.7f, 0.22f, White, 14);

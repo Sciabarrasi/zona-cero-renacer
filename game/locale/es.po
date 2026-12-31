@@ -607,7 +607,7 @@ msgid "BUILDING_WASTE_STORE"
 msgstr "Almacén de residuos"
 
 msgid "BUILDING_WASTE_STORE_DESC"
-msgstr "Guarda los residuos de la limpieza. Cuanto más lleno, más irradia."
+msgstr "Guarda los residuos de la limpieza y los bidones enterrados. Cuanto más lleno, más irradia."
 
 msgid "BUILDING_COMPACTOR"
 msgstr "Compactador"
@@ -814,7 +814,7 @@ msgid "CATEGORY_terrain"
 msgstr "Terreno y pasillos"
 
 msgid "CATEGORY_terrain_HINT"
-msgstr "Pasillos, plantas y protección."
+msgstr "Pasillos, puentes, plantas y protección."
 
 msgid "ROLE_Technician"
 msgstr "Técnico"
@@ -838,10 +838,10 @@ msgid "ROLE_Technician_DESC"
 msgstr "Construye al doble de velocidad, atiende talleres y fábrica, y repara equipos. Cubre a medio ritmo cualquier especialidad que falte."
 
 msgid "ROLE_Dosimetrist_DESC"
-msgstr "Mide la radiación del terreno. En equipo de hasta 4 va mucho más rápido."
+msgstr "Mide la radiación del terreno y descubre los vertederos escondidos. En equipo de hasta 4 va mucho más rápido."
 
 msgid "ROLE_Decontaminator_DESC"
-msgstr "Limpia las zonas que marques y extrae los focos enterrados."
+msgstr "Limpia las zonas que marques, extrae los focos y desentierra los bidones."
 
 msgid "ROLE_Botanist_DESC"
 msgstr "Cuida los cultivos de las cúpulas y cultiva la carne en el laboratorio."
@@ -937,7 +937,7 @@ msgid "BUILDING_FACTORY"
 msgstr "Fábrica"
 
 msgid "BUILDING_FACTORY_DESC"
-msgstr "Sus máquinas montan repuestos para los equipos y armas para defender la base."
+msgstr "Sus máquinas montan repuestos, armas y contenedores para los bidones enterrados."
 
 msgid "BUILDING_INFIRMARY"
 msgstr "Enfermería"
@@ -2609,3 +2609,228 @@ msgstr "T: girar"
 
 msgid "TURN_HINT"
 msgstr "Da un cuarto de vuelta al edificio (T). Decide hacia dónde quedan la puerta y los muebles"
+
+msgid "RESOURCE_RawWater"
+msgstr "Agua sin tratar"
+
+msgid "RESOURCE_RawWater_DESC"
+msgstr "Agua del río. No se puede beber hasta que pasa por un destilador, en la planta potabilizadora."
+
+msgid "UNIT_RawWater"
+msgstr "L"
+
+msgid "RESOURCE_Container"
+msgstr "Contenedores"
+
+msgid "RESOURCE_Container_DESC"
+msgstr "Blindados, para sacar los bidones enterrados. Salen de la prensa de contenedores, en la fábrica."
+
+msgid "UNIT_Container"
+msgstr "ud."
+
+msgid "BUILDING_DISTRIBUTION_STATION"
+msgstr "Estación de distribución"
+
+msgid "BUILDING_DISTRIBUTION_STATION_DESC"
+msgstr "Empuja la energía y el agua más lejos. Todo lo que queda dentro de su alcance las recibe enteras."
+
+msgid "BUILDING_RIVER_INTAKE"
+msgstr "Toma de río"
+
+msgid "BUILDING_RIVER_INTAKE_DESC"
+msgstr "Bombea agua sin tratar. Va en la orilla de un río y se orienta sola. Un pantano no sirve."
+
+msgid "BUILDING_PURIFIER"
+msgstr "Planta potabilizadora"
+
+msgid "BUILDING_PURIFIER_DESC"
+msgstr "Convierte el agua del río en agua potable. Sin un destilador de agua dentro no potabiliza nada."
+
+msgid "BUILDING_BRIDGE"
+msgstr "Puente"
+
+msgid "BUILDING_BRIDGE_DESC"
+msgstr "Cruza un río o un pantano de orilla a orilla. Se ajusta al ancho del agua."
+
+msgid "FURNITURE_container_press"
+msgstr "Prensa de contenedores"
+
+msgid "FURNITURE_container_press_DESC"
+msgstr "Hace contenedores blindados para los bidones enterrados."
+
+msgid "FURNITURE_distiller"
+msgstr "Destilador de agua"
+
+msgid "FURNITURE_distiller_DESC"
+msgstr "Hierve el agua del río y la recoge limpia. Deja lodos radiactivos."
+
+msgid "REASON_Drum"
+msgstr "Hay un bidón enterrado: sácalo primero"
+
+msgid "REASON_Water"
+msgstr "Sobre el agua solo se construyen puentes"
+
+msgid "REASON_Unreachable"
+msgstr "No se puede llegar a pie: hace falta un puente"
+
+msgid "REASON_NoRiverNear"
+msgstr "Tiene que tocar la orilla de un río"
+
+msgid "REASON_NoWater"
+msgstr "Apunta al agua que quieres cruzar"
+
+msgid "REASON_NoBank"
+msgstr "No hay tierra firme en uno de los extremos"
+
+msgid "REASON_BridgeTooLong"
+msgstr "Demasiada agua para un solo puente: busca un tramo más estrecho"
+
+msgid "REASON_BridgeInUse"
+msgstr "Todavía hace falta: hay alguien o algo al otro lado"
+
+msgid "ALERT_WeakService"
+msgstr "Edificios que reciben poca energía y agua por la distancia: {0}"
+
+msgid "ALERT_MineExhausted"
+msgstr "Minas agotadas: {0}. Recicla el puesto y abre otra mina"
+
+msgid "ALERT_MineRunningOut"
+msgstr "Minas a punto de agotarse: {0}"
+
+msgid "ALERT_NoContainers"
+msgstr "Bidones marcados sin contenedor donde meterlos: {0}"
+
+msgid "STATUS_Exhausted"
+msgstr "La veta se ha agotado"
+
+msgid "SHORT_STATUS_Exhausted"
+msgstr "agotada"
+
+msgid "DOING_Unearth"
+msgstr "Desenterrando un bidón"
+
+msgid "DOING_HaulDrum"
+msgstr "Llevando un bidón al almacén de residuos"
+
+msgid "SOURCE_Drum"
+msgstr "Bidón enterrado"
+
+msgid "FLOW_drums"
+msgstr "Bidones enterrados"
+
+msgid "EVENT_MineExhausted"
+msgstr "Una mina se ha agotado. Recicla el puesto y abre otra"
+
+msgid "EVENT_DumpFound"
+msgstr "El dosimetrista ha encontrado un vertedero de bidones enterrados"
+
+msgid "CELL_RIVER"
+msgstr "Río"
+
+msgid "CELL_RIVER_DESC"
+msgstr "No se puede cruzar sin un puente. Una toma en la orilla saca agua sin tratar."
+
+msgid "CELL_SWAMP"
+msgstr "Pantano"
+
+msgid "CELL_SWAMP_DESC"
+msgstr "No se puede cruzar sin un puente, y su agua no se aprovecha."
+
+msgid "CELL_DRUM"
+msgstr "Bidón enterrado. Márcalo para limpiar"
+
+msgid "CELL_DRUM_DIGGING"
+msgstr "Bidón: desenterrado"
+
+msgid "CELL_UNREACHABLE"
+msgstr "Al otro lado del agua: falta un puente"
+
+msgid "CARRYING_DRUM"
+msgstr "Lleva un bidón en un contenedor blindado"
+
+msgid "BRIDGE_TIP"
+msgstr "Apunta al agua que quieres cruzar"
+
+msgid "BRIDGE_OF"
+msgstr "Puente de {0} celdas"
+
+msgid "BRIDGE_TURN_TIP"
+msgstr "T: cruzar en el otro sentido"
+
+msgid "BRIDGE_PER_CELL"
+msgstr "por celda"
+
+msgid "BRIDGE_LENGTH"
+msgstr "Hasta {0} celdas de largo"
+
+msgid "STATION_TIP"
+msgstr "Recibirá todo el servicio"
+
+msgid "STATION_TIP_FAR"
+msgstr "Demasiado lejos de la red: solo repartirá el {0} %"
+
+msgid "SERVICE_TIP"
+msgstr "Llegaría el {0} % de la energía y del agua"
+
+msgid "BUILDING_DISTRIBUTION"
+msgstr "Alcance: {0} celdas"
+
+msgid "BUILDING_SERVICE"
+msgstr "Energía y agua que llegan"
+
+msgid "VEIN_TIP"
+msgstr "Veta: {0} de mineral"
+
+msgid "MINE_ORE_LEFT"
+msgstr "Queda en la veta"
+
+msgid "MINER_POST_PACK"
+msgstr "Recoger el puesto (devuelve todo)"
+
+msgid "OBJECTIVE_build_station"
+msgstr "Lleva la red más lejos"
+
+msgid "OBJECTIVE_build_station_HINT"
+msgstr "Lejos del centro llega menos energía y agua. Pon una estación de distribución: está en Energía y servicios."
+
+msgid "OBJECTIVE_build_bridge"
+msgstr "Construye un puente"
+
+msgid "OBJECTIVE_build_bridge_HINT"
+msgstr "Está en Terreno y pasillos. Apunta al agua y se ajusta solo."
+
+msgid "OBJECTIVE_make_containers"
+msgstr "Fabrica 3 contenedores"
+
+msgid "OBJECTIVE_make_containers_HINT"
+msgstr "Son blindados, para los bidones. Pon una prensa de contenedores dentro de una fábrica."
+
+msgid "OBJECTIVE_first_drum"
+msgstr "Saca un bidón enterrado"
+
+msgid "OBJECTIVE_first_drum_HINT"
+msgstr "Aparecen al medir. Márcalos para limpiar y ten contenedores y un almacén de residuos."
+
+msgid "OBJECTIVE_build_purifier"
+msgstr "Potabiliza agua del río"
+
+msgid "OBJECTIVE_build_purifier_HINT"
+msgstr "Una toma en la orilla, una planta potabilizadora y un destilador dentro."
+
+msgid "OBJECTIVE_ten_drums"
+msgstr "Saca 10 bidones enterrados"
+
+msgid "OBJECTIVE_ten_drums_HINT"
+msgstr "Hay varios vertederos escondidos: sigue midiendo."
+
+msgid "MILESTONE_drums_5"
+msgstr "Vertedero abierto"
+
+msgid "MILESTONE_drums_5_HINT"
+msgstr "Saca 5 bidones enterrados"
+
+msgid "MILESTONE_drums_20"
+msgstr "Lo que otros escondieron"
+
+msgid "MILESTONE_drums_20_HINT"
+msgstr "Saca 20 bidones enterrados"

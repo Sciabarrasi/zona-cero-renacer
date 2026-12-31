@@ -238,6 +238,38 @@ public sealed class SaveTests : IDisposable
     }
 
     [Fact]
+    public void A_map_from_before_the_rivers_stays_as_it_was_and_its_mines_get_a_vein()
+    {
+        var sim = TestGame.Clean();
+        var mine = sim.WithMine();
+        var root = System.Text.Json.Nodes.JsonNode.Parse(Snapshot(sim))!.AsObject();
+        root["format"] = 9;
+        root.Remove("water");
+        root.Remove("drums");
+        foreach (var b in root["buildings"]!.AsArray())
+            foreach (var added in new[] { "oreTotal", "oreLeft" }) b!.AsObject().Remove(added);
+        var loaded = SaveSerializer.Deserialize(root.ToJsonString()).Restore(TestGame.Config);
+        Assert.False(loaded.State.Grid.HasWater);
+        Assert.Empty(loaded.State.Grid.Drums);
+        // Without the nine cells of the entrance, which are already open.
+        Assert.InRange(loaded.State.BuildingById(mine.Id)!.OreLeft, mine.OreTotal - 100, mine.OreTotal);
+        loaded.Run(30);
+    }
+
+    [Fact]
+    public void Rivers_drums_and_what_is_left_of_a_vein_are_saved()
+    {
+        var sim = Simulation.NewGame(TestGame.Config, 7, Difficulty.Easy);
+        sim.State.Grid.Drums[0].Progress = 0.4;
+        sim.State.Colonists[0].HasDrum = true;
+        var loaded = SaveSerializer.Deserialize(Snapshot(sim)).Restore(TestGame.Config).State;
+        Assert.Equal(sim.State.Grid.Water, loaded.Grid.Water);
+        Assert.Equal(sim.State.Grid.Zone, loaded.Grid.Zone);
+        Assert.Equal(sim.State.Grid.Drums.Select(d => (d.Cell, d.Strength, d.Progress)), loaded.Grid.Drums.Select(d => (d.Cell, d.Strength, d.Progress)));
+        Assert.True(loaded.Colonists[0].HasDrum);
+    }
+
+    [Fact]
     public void Slots_are_independent_and_leave_no_temporary_files()
     {
         _store.Write(1, SaveData.Capture(TestGame.New(1).State, DateTime.UnixEpoch));

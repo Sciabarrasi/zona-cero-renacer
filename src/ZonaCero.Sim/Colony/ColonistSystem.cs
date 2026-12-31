@@ -29,7 +29,7 @@ public sealed class ColonistSystem
         // The last two, only when nobody else in the colony knows how to do them.
         [Role.Technician] = [JobType.Repair, JobType.Build, JobType.Operate, JobType.Treat, JobType.Mine],
         [Role.Dosimetrist] = [JobType.Measure, JobType.Build],
-        [Role.Decontaminator] = [JobType.Clean, JobType.Build],
+        [Role.Decontaminator] = [JobType.Unearth, JobType.Clean, JobType.Build],
         [Role.Botanist] = [JobType.Operate, JobType.Build],
         [Role.Miner] = [JobType.Mine, JobType.Build],
         [Role.Medic] = [JobType.Treat, JobType.Operate, JobType.Build],
@@ -117,7 +117,7 @@ public sealed class ColonistSystem
             Assign(state, c, JobType.Eat, seat);
             return;
         }
-        if (MiningSystem.Carried(c) > 0 && c.Job != JobType.Mine && FindStore(state, c) is var store and >= 0)
+        if ((c.HasDrum || MiningSystem.Carried(c) > 0 && c.Job != JobType.Mine) && FindStore(state, c) is var store and >= 0)
         {
             Assign(state, c, JobType.Haul, store);
             return;
@@ -187,9 +187,10 @@ public sealed class ColonistSystem
             JobType.Operate => state.BuildingById(c.Target) is { } b && WorkFor(state, c, b, c.Id) < double.MaxValue,
             JobType.Repair => state.BuildingById(c.Target) is { } b && CanBeRepaired(state, b),
             JobType.Clean => CanBeCleaned(state, c.Target),
+            JobType.Unearth => CanBeUnearthed(state, c.Target),
             JobType.Measure => state.SurveyById(c.Target) is not null,
             JobType.Mine => state.BuildingById(c.Target) is { } b && MiningSystem.CanBeWorked(state, b),
-            JobType.Haul => MiningSystem.Carried(c) > 0 && state.BuildingById(c.Target) is { Completed: true },
+            JobType.Haul => (c.HasDrum || MiningSystem.Carried(c) > 0) && state.BuildingById(c.Target) is { Completed: true },
             JobType.Treat => state.ColonistById(c.Target) is { } patient && CanBeTreated(state, patient),
             JobType.Eat => c.Hungry && state.Economy.Stock(ResourceType.Food) > 0 && (c.Target == Camp || state.BuildingById(c.Target) is not null),
             _ => true,
@@ -201,7 +202,13 @@ public sealed class ColonistSystem
         !b.Completed && (!b.Def.Mine || CanDo(state, c, Role.Miner) && MiningSystem.CanBeOpened(state, b));
 
     private static bool CanBeCleaned(GameState state, int cell) =>
-        state.Grid.Marked[cell]
+        state.Grid.Marked[cell] && Decontamination.IsDirty(state, cell)
+        && state.Economy.Fill(ResourceType.Waste) < state.Config.Balance.Waste.ColonistsStopAtFill
+        && state.Config.Balance.Radiation.LevelOf(RadiationSystem.DoseInside(state, cell)) < RadiationLevel.Lethal;
+
+    /// <summary>With a container to put it in, and room for it in the waste stores.</summary>
+    private static bool CanBeUnearthed(GameState state, int cell) =>
+        state.Grid.Marked[cell] && state.Grid.HasDrum[cell] && state.Economy.Stock(ResourceType.Container) >= 1
         && state.Economy.Fill(ResourceType.Waste) < state.Config.Balance.Waste.ColonistsStopAtFill
         && state.Config.Balance.Radiation.LevelOf(RadiationSystem.DoseInside(state, cell)) < RadiationLevel.Lethal;
 
@@ -217,6 +224,7 @@ public sealed class ColonistSystem
     {
         int best = -1;
         var bestScore = double.MaxValue;
+        var zone = ZoneOf(state, c);
         void Consider(int target, double x, double y, double extra)
         {
             var score = Math.Max(Math.Abs(x - c.X), Math.Abs(y - c.Y)) + extra;
@@ -229,48 +237,68 @@ public sealed class ColonistSystem
         {
             case JobType.Build:
                 foreach (var b in state.Buildings)
-                    if (CanBuild(state, c, b) && Assigned(state, c, job, b.Id) < state.Config.Balance.Colonists.BuildersPerSite)
+                    if (CanBuild(state, c, b) && CanReach(state, c, zone, b) && Assigned(state, c, job, b.Id) < state.Config.Balance.Colonists.BuildersPerSite)
                         Consider(b.Id, b.CenterX, b.CenterY, b.Def.Mine ? -MineWeight : 0);
                 break;
             case JobType.Operate:
                 foreach (var b in state.Buildings)
-                    if (WorkFor(state, c, b, int.MaxValue) is var abundance and < double.MaxValue)
+                    if (WorkFor(state, c, b, int.MaxValue) is var abundance and < double.MaxValue && CanReach(state, c, zone, b))
                         Consider(b.Id, b.CenterX, b.CenterY, abundance * UrgencyWeight);
                 break;
             case JobType.Repair:
                 foreach (var b in state.Buildings)
-                    if (CanBeRepaired(state, b) && Assigned(state, c, job, b.Id) == 0)
+                    if (CanBeRepaired(state, b) && CanReach(state, c, zone, b) && Assigned(state, c, job, b.Id) == 0)
                         Consider(b.Id, b.CenterX, b.CenterY, b.Condition * UrgencyWeight);
                 break;
             case JobType.Mine:
                 foreach (var b in state.Buildings)
-                    if (b.Def.Mine && MiningSystem.CanBeWorked(state, b) && Assigned(state, c, job, b.Id) < b.Def.Workers)
+                    if (b.Def.Mine && MiningSystem.CanBeWorked(state, b) && CanReach(state, c, zone, b) && Assigned(state, c, job, b.Id) < b.Def.Workers)
                         Consider(b.Id, b.CenterX, b.CenterY, 0);
                 break;
             case JobType.Treat:
                 foreach (var patient in state.Colonists)
-                    if (patient != c && CanBeTreated(state, patient) && Assigned(state, c, job, patient.Id) == 0)
+                    if (patient != c && CanBeTreated(state, patient) && ZoneOf(state, patient) == zone && Assigned(state, c, job, patient.Id) == 0)
                         Consider(patient.Id, patient.X, patient.Y, patient.Health / 10);
                 break;
             case JobType.Measure:
                 foreach (var survey in state.Surveys)
-                    if (Assigned(state, c, job, survey.Id) is var team && team < state.Config.Balance.Survey.MaxTeam)
+                    if (Assigned(state, c, job, survey.Id) is var team && team < state.Config.Balance.Survey.MaxTeam && SurveySystem.StandingCell(state, survey, team, zone) >= 0)
                         Consider(survey.Id, survey.CenterX, survey.CenterY, -CompanyWeight * team);
                 break;
             case JobType.Clean:
                 var others = state.Colonists.Where(o => o != c && o.Job == JobType.Clean).Select(o => (X: state.Grid.X(o.Target), Y: state.Grid.Y(o.Target))).ToList();
                 for (var cell = 0; cell < state.Grid.Count; cell++)
                 {
-                    if (!state.Grid.Marked[cell]) continue;
+                    if (!state.Grid.Marked[cell] || state.Grid.Zone[cell] != zone) continue;
                     int x = state.Grid.X(cell), y = state.Grid.Y(cell);
                     if (Math.Max(Math.Abs(x - c.X), Math.Abs(y - c.Y)) >= bestScore || !CanBeCleaned(state, cell)) continue;
                     // Everyone cleans around them, so it is better to keep some distance.
                     Consider(cell, x, y, others.Any(o => Math.Max(Math.Abs(o.X - x), Math.Abs(o.Y - y)) <= 2) ? CrowdPenalty : 0);
                 }
                 break;
+            case JobType.Unearth:
+                // Everyone with a container of their own.
+                if (state.Economy.Stock(ResourceType.Container) - state.Colonists.Count(o => o != c && o.Job == JobType.Unearth) < 1) break;
+                foreach (var drum in state.Grid.Drums)
+                    if (state.Grid.Zone[drum.Cell] == zone && CanBeUnearthed(state, drum.Cell) && Assigned(state, c, job, drum.Cell) == 0)
+                        Consider(drum.Cell, state.Grid.X(drum.Cell), state.Grid.Y(drum.Cell), 0);
+                break;
         }
         return best;
     }
+
+    /// <summary>Of <see cref="WorldGrid.Zone"/>. Halfway between two cells, someone may seem to be in the rock at one side.</summary>
+    private static int ZoneOf(GameState state, Colonist c)
+    {
+        var cell = CellOf(state, c);
+        return state.Grid.Zone[cell] is var zone and >= 0 ? zone : state.Grid.CellsWithin(cell, 1.5).Max(near => state.Grid.Zone[near]);
+    }
+
+    /// <summary>They can walk there. At a bridge they work from the bank.</summary>
+    private static bool CanReach(GameState state, Colonist c, int zone, Building b) => zone >= 0
+        && (b is { Def.Bridge: true, Completed: false } ? BridgeSystem.WorkCell(state, b, zone, CellOf(state, c)) >= 0 : state.Grid.Zone[CenterOf(state, b)] == zone);
+
+    private static int CenterOf(GameState state, Building b) => state.Grid.Index((int)b.CenterX, (int)b.CenterY);
 
     /// <summary>Closest dining room with a free seat; a proper canteen is worth a walk. With no dining room, the camp. Null = wait.</summary>
     private static int? FindSeat(GameState state, Colonist c)
@@ -280,7 +308,8 @@ public sealed class ColonistSystem
         return seat >= 0 ? seat : null;
     }
 
-    private static int FindStore(GameState state, Colonist c) =>
+    /// <summary>Where to leave what they are carrying.</summary>
+    private static int FindStore(GameState state, Colonist c) => c.HasDrum ? Closest(state, c, b => b.StorageOf(ResourceType.Waste) > 0, _ => 0) :
         // The workshop first: it is where the ore is used.
         Closest(state, c, b => b.StorageOf(ResourceType.Ore) > 0, b => b.Stations.Any(s => s.Consumes.ContainsKey(ResourceType.Ore)) ? 0 : 15);
 
@@ -288,9 +317,10 @@ public sealed class ColonistSystem
     {
         int best = -1;
         var bestDistance = double.MaxValue;
+        var zone = ZoneOf(state, c);
         foreach (var b in state.Buildings)
         {
-            if (!b.Completed || !suits(b)) continue;
+            if (!b.Completed || !suits(b) || state.Grid.Zone[CenterOf(state, b)] != zone) continue;
             var distance = Math.Max(Math.Abs(b.CenterX - c.X), Math.Abs(b.CenterY - c.Y)) + extra(b);
             if (distance >= bestDistance) continue;
             best = b.Id;
@@ -314,7 +344,7 @@ public sealed class ColonistSystem
             if (taken >= posts) continue;
             foreach (var s in b.Stations)
                 if (s.Role == role && s.IsOpen && s.NeedsPeople)
-                    best = Math.Min(best, ProductionSystem.LacksInput(state, s) ? 1.5 : s.Produces.Keys.Select(state.Economy.Fill).Append(1).Min());
+                    best = Math.Min(best, ProductionSystem.LacksInput(state, s) ? 1.5 : s.Goods.Select(state.Economy.Fill).Append(1).Min());
         }
         return best;
     }
@@ -338,16 +368,20 @@ public sealed class ColonistSystem
         c.PathStep = 0;
         var destination = job switch
         {
-            JobType.Clean or JobType.Wander => target,
+            JobType.Clean or JobType.Unearth or JobType.Wander => target,
             JobType.Rest or JobType.Eat or JobType.Shelter when target == Camp => CampSpot(state, c),
-            JobType.Measure when state.SurveyById(target) is { } survey => SurveySystem.StandingCell(state, survey, Assigned(state, c, job, target)),
+            JobType.Measure when state.SurveyById(target) is { } survey => SurveySystem.StandingCell(state, survey, Assigned(state, c, job, target), ZoneOf(state, c)),
+            JobType.Build when state.BuildingById(target) is { Def.Bridge: true } bridge => BridgeSystem.WorkCell(state, bridge, ZoneOf(state, c), CellOf(state, c)),
             JobType.Treat when state.ColonistById(target) is { } patient => CellOf(state, patient),
             // Spread over the floor.
             JobType.Shelter when state.BuildingById(target) is { } room => state.Grid.Index(room.X + c.Id % room.Width, room.Y + c.Id / room.Width % room.Height),
             _ when job != JobType.None && state.BuildingById(target) is { } b => state.Grid.Index((int)b.CenterX, (int)b.CenterY),
             _ => -1,
         };
-        if (destination >= 0) c.Path = _pathfinder.Find(state, CellOf(state, c), destination);
+        if (destination < 0 || destination == CellOf(state, c)) return;
+        c.Path = _pathfinder.Find(state, CellOf(state, c), destination);
+        // Cut off from there: they rest or eat where they are, but nobody works from a distance.
+        if (c.Path.Count == 0 && job is not (JobType.Rest or JobType.Eat or JobType.Shelter)) (c.Job, c.Target) = (JobType.None, -1);
     }
 
     private void GoToRest(GameState state, Colonist c)
@@ -402,7 +436,7 @@ public sealed class ColonistSystem
     private static int CampSpot(GameState state, Colonist c)
     {
         var free = state.Grid.CellsWithin(state.CampCell, 4)
-            .Where(cell => state.Grid.BuildingAt[cell] < 0 && !state.Grid.Rock[cell] && state.Grid.Distance(cell, state.CampCell) >= 2).ToList();
+            .Where(cell => state.Grid.BuildingAt[cell] < 0 && state.Grid.Zone[cell] == state.Grid.Zone[state.CampCell] && state.Grid.Distance(cell, state.CampCell) >= 2).ToList();
         return free.Count == 0 ? state.CampCell : free[c.Id * 7 % free.Count];
     }
 
@@ -448,7 +482,7 @@ public sealed class ColonistSystem
             var y = state.Grid.Y(center) + state.Rng.Range(-WanderRadius, WanderRadius + 1);
             if (!state.Grid.Contains(x, y)) continue;
             var cell = state.Grid.Index(x, y);
-            if (state.Grid.BuildingAt[cell] >= 0 || state.Grid.Rock[cell]) continue;
+            if (state.Grid.BuildingAt[cell] >= 0 || state.Grid.Zone[cell] < 0 || state.Grid.Zone[cell] != state.Grid.Zone[center]) continue;
             if (state.Config.Balance.Radiation.LevelOf(state.Grid.Dose[cell]) != RadiationLevel.Safe) continue;
             Assign(state, c, JobType.Wander, cell);
             return;
@@ -546,8 +580,16 @@ public sealed class ColonistSystem
                 CleanAround(state, c, amount * balance.Colonists.CleanPerSecond, events);
                 if (!state.Grid.Marked[c.Target]) Finish(c);
                 break;
+            case JobType.Unearth when CanBeUnearthed(state, c.Target) && state.Grid.Drums.Find(d => d.Cell == c.Target) is { } drum:
+                DigUp(state, c, drum, amount, events);
+                break;
             case JobType.Mine when state.BuildingById(c.Target) is { } mine && MiningSystem.CanBeWorked(state, mine):
-                Dig(state, c, dt, amount, events);
+                Dig(state, c, mine, dt, amount, events);
+                break;
+            case JobType.Haul when c.HasDrum:
+                state.Economy.AddUnlimited(ResourceType.Waste, balance.Drums.Waste, "drums");
+                c.HasDrum = false;
+                Finish(c);
                 break;
             case JobType.Haul when MiningSystem.Carried(c) is var units and > 0:
                 state.Economy.AddUnlimited(ResourceType.Ore, units, "mines");
@@ -587,14 +629,37 @@ public sealed class ColonistSystem
             var wasReclaimed = state.Grid.Reclaimed[cell];
             Decontamination.Clean(state, cell, power);
             if (state.Grid.Reclaimed[cell] && !wasReclaimed) events.Add(new SimEvent(SimEventType.CellReclaimed, Cell: cell));
-            if (!Decontamination.IsDirty(state, cell)) state.Grid.Marked[cell] = false;
+            if (!Decontamination.IsDirty(state, cell) && !state.Grid.HasDrum[cell]) state.Grid.Marked[cell] = false;
         }
     }
 
-    private void Dig(GameState state, Colonist c, double dt, double amount, List<SimEvent> events)
+    /// <summary>Out of the ground and into its container. Then it has to be taken to the waste stores.</summary>
+    private static void DigUp(GameState state, Colonist c, Drum drum, double amount, List<SimEvent> events)
+    {
+        drum.Progress += amount / state.Config.Balance.Drums.SecondsToUnearth;
+        if (drum.Progress < 1) return;
+        state.Economy.Take(ResourceType.Container, 1, "drums");
+        state.Grid.Unearth(drum);
+        c.HasDrum = true;
+        state.Stats.DrumsRemoved++;
+        if (!Decontamination.IsDirty(state, drum.Cell)) state.Grid.Marked[drum.Cell] = false;
+        TerrainSystem.UpdateReclaimed(state, drum.Cell);
+        events.Add(new SimEvent(SimEventType.DrumUnearthed, Cell: drum.Cell));
+        Finish(c);
+    }
+
+    private void Dig(GameState state, Colonist c, Building mine, double dt, double amount, List<SimEvent> events)
     {
         var config = state.Config.Balance.Mining;
-        c.Load = Math.Min(config.LoadSize, c.Load + amount / config.SecondsPerUnit);
+        var dug = Math.Min(mine.OreLeft, Math.Min(config.LoadSize - c.Load, amount / config.SecondsPerUnit));
+        c.Load += dug;
+        mine.OreLeft -= dug;
+        if (mine.OreLeft < 1e-9)
+        {
+            mine.OreLeft = 0;
+            events.Add(new SimEvent(SimEventType.MineExhausted, Cell: CenterOf(state, mine)));
+            return;
+        }
         if (state.Rng.NextDouble() < config.AccidentPerMinute * dt / 60 && c.Illness == Illness.None)
         {
             state.Stats.Injuries++;

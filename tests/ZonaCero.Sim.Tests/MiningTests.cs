@@ -85,6 +85,57 @@ public class MiningTests
     }
 
     [Fact]
+    public void A_vein_has_as_much_ore_as_mountain_around_it()
+    {
+        var sim = TestGame.Clean();
+        var small = sim.WithMine();
+        var config = sim.State.Config.Balance.Mining;
+        Assert.Equal(small.OreTotal, small.OreLeft);
+        Assert.InRange(small.OreTotal, config.MinOre, 81 * config.OrePerCell);
+        // Twice the rock, more ore.
+        var (x, y) = sim.Mountain(3);
+        for (var dy = -4; dy <= 4; dy++)
+            for (var dx = 5; dx <= 9; dx++) sim.State.Grid.Rock[sim.State.Grid.Index(x + dx, y + dy)] = true;
+        sim.State.Grid.Recount();
+        Assert.True(MiningSystem.OreAround(sim.State, sim.State.Grid.Index(x + 3, y)) > small.OreTotal);
+    }
+
+    [Fact]
+    public void A_mine_warns_before_it_runs_out_closes_and_gives_its_post_back()
+    {
+        var sim = TestGame.Clean();
+        var mine = sim.WithMine();
+        var post = MiningSystem.PostOf(sim.State, mine)!;
+        mine.OreLeft = mine.OreTotal * 0.15;
+        sim.Run(1);
+        Assert.Contains(AlertSystem.Evaluate(sim.State), a => a.Type == AlertType.MineRunningOut);
+        mine.OreLeft = 3;
+        sim.DrainEvents();
+        var exhausted = 0;
+        for (var i = 0; i < 200 && mine.OreLeft > 0; i++)
+        {
+            sim.Run(1);
+            exhausted += sim.DrainEvents().Count(e => e.Type == SimEventType.MineExhausted);
+        }
+        sim.Run(40);
+        Assert.Equal(1, exhausted);
+        Assert.Equal(BuildingStatus.Exhausted, mine.Status);
+        // What they had already dug gets to the workshop, and not one more.
+        Assert.Equal(3, sim.State.Stats.OreDelivered, 6);
+        Assert.DoesNotContain(sim.State.Colonists, c => c.Job == JobType.Mine);
+        Assert.Contains(AlertSystem.Evaluate(sim.State), a => a.Type == AlertType.MineExhausted);
+
+        var scrap = sim.State.Economy.Stock(ResourceType.Scrap);
+        sim.State.Economy.SetStock(ResourceType.Scrap, 0);
+        Assert.True(sim.Demolish(post.Id).Ok);
+        Assert.Equal(sim.State.Config.Building("miner_post").Cost[ResourceType.Scrap], sim.State.Economy.Stock(ResourceType.Scrap), 6);
+        sim.State.Economy.SetStock(ResourceType.Scrap, scrap);
+        // Another mine in what is left of the same mountain would get next to nothing.
+        Assert.Equal(sim.State.Config.Balance.Mining.MinOre, MiningSystem.OreAround(sim.State, sim.State.Grid.Index((int)mine.CenterX, (int)mine.CenterY + 3)));
+        Assert.DoesNotContain(AlertSystem.Evaluate(sim.State), a => a.Type == AlertType.MineExhausted);
+    }
+
+    [Fact]
     public void An_open_mine_without_a_post_waits_for_another_one()
     {
         var sim = TestGame.Clean();

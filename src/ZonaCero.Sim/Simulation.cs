@@ -41,7 +41,7 @@ public sealed class Simulation
         if (tutorial)
         {
             var start = grid.Index(sector.StartX, sector.StartY);
-            for (var cell = 0; cell < grid.Count; cell++) grid.Measured[cell] &= grid.Rock[cell] || grid.Distance(cell, start) <= config.Balance.Tutorial.MeasuredRadius;
+            for (var cell = 0; cell < grid.Count; cell++) grid.Measured[cell] &= !grid.IsLand(cell) || grid.Distance(cell, start) <= config.Balance.Tutorial.MeasuredRadius;
             grid.Recount();
         }
         foreach (var (role, count) in config.Balance.Arrivals.DefaultRequest) state.Request[role] = count;
@@ -100,7 +100,7 @@ public sealed class Simulation
         ProductionSystem.Step(State, _dt);
         _colonists.Step(State, _dt, _events);
         RaidSystem.Step(State, _dt, _events);
-        SurveySystem.Step(State, _dt);
+        SurveySystem.Step(State, _dt, _events);
 
         if (State.Tick % State.Config.Balance.TicksPerSecond == 0)
         {
@@ -156,8 +156,12 @@ public sealed class Simulation
             }
         return changed;
 
+        // Something to measure, and somewhere to stand.
         bool HasUnknown(int x, int y, int width, int height)
         {
+            var (home, reachable) = (State.HomeZone, false);
+            for (var i = 0; i < width * height && !reachable; i++) reachable = grid.Zone[grid.Index(x + i % width, y + i / width)] == home;
+            if (!reachable) return false;
             for (var cy = y; cy < y + height; cy++)
                 for (var cx = x; cx < x + width; cx++)
                     if (!grid.Measured[grid.Index(cx, cy)]) return true;
@@ -168,13 +172,13 @@ public sealed class Simulation
     /// <summary>Marks or unmarks a rectangle for the colonists to clean. Returns how many cells changed.</summary>
     public int MarkForCleaning(int x1, int y1, int x2, int y2, bool marked)
     {
-        var changed = 0;
+        var (changed, home) = (0, State.HomeZone);
         for (var y = Math.Min(y1, y2); y <= Math.Max(y1, y2); y++)
             for (var x = Math.Min(x1, x2); x <= Math.Max(x1, x2); x++)
             {
                 if (!State.Grid.Contains(x, y)) continue;
                 var cell = State.Grid.Index(x, y);
-                var value = marked && State.Grid.Measured[cell] && Decontamination.IsWorthMarking(State, cell);
+                var value = marked && State.Grid.Measured[cell] && State.Grid.Zone[cell] == home && Decontamination.IsWorthMarking(State, cell);
                 if (State.Grid.Marked[cell] == value) continue;
                 State.Grid.Marked[cell] = value;
                 changed++;
@@ -196,14 +200,44 @@ public sealed class Simulation
             : CableSystem.Closest(State, x, y, chosen.Width, chosen.Height);
     }
 
-    /// <param name="x">First cell, once turned.</param>
+    /// <summary>What a bridge costs, which depends on its length.</summary>
+    public Dictionary<ResourceType, double> CostOf(BuildingDef bridge, BridgeSystem.Span span) => CostOf(bridge).ToDictionary(c => c.Key, c => c.Value * span.Length);
+
+    private CommandResult CanBridge(BuildingDef def, int x, int y, int turn, out BridgeSystem.Span span)
+    {
+        if (BridgeSystem.Find(State, x, y, turn, out span) is var refusal and not Refusal.None) return new(refusal);
+        return State.Economy.MissingFor(CostOf(def, span)) is { } missing ? new(Refusal.MissingResource, Missing: missing) : CommandResult.Success;
+    }
+
+    /// <summary>
+    /// How something that goes on the bank has to be turned to have the river in front, or -1 if there is none at its side.
+    /// The front looks towards more Y without turns, and then towards less X, less Y and more X.
+    /// </summary>
+    public int TurnTowardsRiver(BuildingDef def, int x, int y)
+    {
+        var (best, most) = (-1, def.Width / 2);
+        for (var turn = 0; turn < 4; turn++)
+        {
+            var river = 0;
+            for (var i = 0; i < def.Width; i++)
+            {
+                var (cx, cy) = turn switch { 0 => (x + i, y + def.Height), 1 => (x - 1, y + i), 2 => (x + i, y - 1), _ => (x + def.Width, y + i) };
+                if (State.Grid.Contains(cx, cy) && State.Grid.Water[State.Grid.Index(cx, cy)] == WaterKind.River) river++;
+            }
+            if (river > most) (best, most) = (turn, river);
+        }
+        return best;
+    }
+
+    /// <param name="x">First cell, once turned. For a bridge, any cell of the water that it has to cross.</param>
     /// <param name="turn">Quarter turns, from 0 to 3.</param>
     public CommandResult CanPlace(BuildingDef def, int x, int y, int size = 0, int turn = 0)
     {
         var (width, height) = (def.Footprint(size, turn).Width, def.Footprint(size, turn).Height);
         if (State.GameOver) return new(Refusal.GameOver);
         if (!MilestoneSystem.Knows(State, def)) return new(Refusal.NoBlueprint);
-        var grid = State.Grid;
+        if (def.Bridge) return CanBridge(def, x, y, turn, out _);
+        var (grid, home) = (State.Grid, State.HomeZone);
         var worst = RadiationLevel.Safe;
         for (var cy = y; cy < y + height; cy++)
             for (var cx = x; cx < x + width; cx++)
@@ -211,13 +245,17 @@ public sealed class Simulation
                 if (!grid.Contains(cx, cy)) return new(Refusal.OutOfMap);
                 var cell = grid.Index(cx, cy);
                 if (grid.Rock[cell]) return new(Refusal.Rock);
+                if (grid.Water[cell] != WaterKind.None && !grid.Bridged[cell]) return new(Refusal.Water);
                 if (grid.BuildingAt[cell] >= 0) return new(Refusal.Occupied);
                 if (!grid.Measured[cell]) return new(Refusal.NotMeasured);
+                if (grid.Zone[cell] != home) return new(Refusal.Unreachable);
+                if (grid.HasDrum[cell]) return new(Refusal.Drum);
                 if (grid.HotspotAt(cell) is not null) return new(Refusal.Hotspot);
                 if (grid.Debris[cell]) return new(Refusal.Debris);
                 var level = State.Config.Balance.Radiation.LevelOf(grid.Dose[cell]);
                 if (level > worst) worst = level;
             }
+        if (def.Riverside && TurnTowardsRiver(def, x, y) < 0) return new(Refusal.NoRiverNear);
         if (def.MinerPost && MiningSystem.FindEntrance(State, x, y, width, height, out _) is var entrance and not Refusal.None) return new(entrance);
         if (worst > def.MaxLevel) return new(Refusal.TooRadioactive, Level: def.MaxLevel);
         if (State.Economy.MissingFor(CostOf(def, size)) is { } missing) return new(Refusal.MissingResource, Missing: missing);
@@ -229,12 +267,21 @@ public sealed class Simulation
         if (!def.Buildable) throw new ArgumentException($"'{def.Id}' cannot be built by the player.", nameof(def));
         var check = CanPlace(def, x, y, size, turn);
         if (!check.Ok) return check;
+        if (def.Bridge)
+        {
+            CanBridge(def, x, y, turn, out var span);
+            var price = CostOf(def, span);
+            State.Economy.Pay(price);
+            State.Buildings.Add(new Building { Id = State.NextBuildingId++, Def = def, X = span.X, Y = span.Y, Width = span.Width, Height = span.Height, Turn = span.AlongX ? 1 : 0, Paid = price });
+            State.OnBuildingsChanged();
+            return CommandResult.Success;
+        }
         var cost = CostOf(def, size);
         var closest = AutoCableTarget(def, x, y, size, turn);
         State.Economy.Pay(cost);
         var footprint = def.Footprint(size, turn);
         var mine = def.MinerPost ? MineFor(x, y, footprint) : -1;
-        var building = new Building { MineId = mine, Id = State.NextBuildingId++, Def = def, X = x, Y = y, Width = footprint.Width, Height = footprint.Height, Turn = def.Turnable ? turn & 3 : 0, Paid = cost };
+        var building = new Building { MineId = mine, Id = State.NextBuildingId++, Def = def, X = x, Y = y, Width = footprint.Width, Height = footprint.Height, Turn = def.Riverside ? TurnTowardsRiver(def, x, y) : def.Turnable ? turn & 3 : 0, Paid = cost };
         Interior.AddStarter(building, State.Config);
         State.Buildings.Add(building);
         for (var cy = y; cy < y + building.Height; cy++)
@@ -252,7 +299,8 @@ public sealed class Simulation
         MiningSystem.FindEntrance(State, x, y, post.Width, post.Height, out var entrance);
         if (entrance.Left is { } left) return left.Id;
         var def = State.Config.Mine;
-        State.Buildings.Add(new Building { Id = State.NextBuildingId++, Def = def, X = entrance.X, Y = entrance.Y, Width = def.Width, Height = def.Height, Turn = entrance.Turn, Paid = [] });
+        var ore = MiningSystem.OreAround(State, State.Grid.Index(entrance.X + def.Width / 2, entrance.Y + def.Height / 2));
+        State.Buildings.Add(new Building { Id = State.NextBuildingId++, Def = def, X = entrance.X, Y = entrance.Y, Width = def.Width, Height = def.Height, Turn = entrance.Turn, Paid = [], OreTotal = ore, OreLeft = ore });
         return State.Buildings[^1].Id;
     }
 
@@ -332,21 +380,27 @@ public sealed class Simulation
         if (State.BuildingById(buildingId) is { Def.LandingPad: true } pad) (pad.AcceptsPeople, pad.AcceptsTrade) = (people, trade);
     }
 
-    /// <summary>Returns everything if it was not finished, and a part of it if it was.</summary>
+    /// <summary>Returns everything if it was not finished or if it is of no use any more, and a part of it if it was.</summary>
     public CommandResult Demolish(int buildingId)
     {
         if (State.GameOver) return new(Refusal.GameOver);
         // An unopened crate would be thrown away with everything inside.
         if (State.BuildingById(buildingId) is not { Def.Demolishable: true } building || building.Def.Crate && !building.Opened) return new(Refusal.NotDemolishable);
         if (building.Def.Crate && !CanRecycleCrate(building)) return new(Refusal.StillNeeded);
-        State.Economy.Grant(building.Paid, building.Completed ? State.Config.Balance.Tools.DemolishRefund : 1);
-        var share = building.Completed ? State.Config.Balance.Tools.DemolishRefund : 1;
+        if (building.Def.Bridge && BridgeSystem.IsNeeded(State, building)) return new(Refusal.BridgeInUse);
+        // A miners' post is taken whole to the next mountain.
+        var share = building.Completed && !MiningSystem.IsUseless(State, building) ? State.Config.Balance.Tools.DemolishRefund : 1;
+        State.Economy.Grant(building.Paid, share);
         foreach (var piece in building.Furniture) State.Economy.Grant(piece.Paid, share);
         State.Buildings.Remove(building);
         // The mountain keeps its shape if nobody got to open it.
         if (building.Def.MinerPost && MiningSystem.MineOf(State, building) is { } mine && MiningSystem.IsClosed(State, mine)) State.Buildings.Remove(mine);
         State.Cables.RemoveAll(c => c.Reaches(buildingId));
         State.OnBuildingsChanged();
+        // Whoever was going to cross looks for something else to do.
+        if (building.Def.Bridge)
+            foreach (var c in State.Colonists.Where(c => c.Path.Skip(c.PathStep).Any(cell => !State.Grid.IsWalkable(cell))))
+                (c.Job, c.Target, c.Path, c.PathStep, c.DecisionTimer) = (JobType.None, -1, [], 0, 0);
         return CommandResult.Success;
     }
 

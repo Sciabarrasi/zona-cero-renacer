@@ -123,6 +123,12 @@ public sealed class GameState
             for (var y = b.Y; y < b.Y + b.Height; y++)
                 for (var x = b.X; x < b.X + b.Width; x++)
                     Grid.BuildingAt[Grid.Index(x, y)] = b.Id;
+        Array.Clear(Grid.Bridged);
+        foreach (var b in Buildings)
+            if (b.Def.Bridge && b.Completed)
+                for (var y = b.Y; y < b.Y + b.Height; y++)
+                    for (var x = b.X; x < b.X + b.Width; x++) Grid.Bridged[Grid.Index(x, y)] = true;
+        Grid.RebuildZones();
         Economy.RecalculateCapacity(Buildings);
         ProductionSystem.RebuildConnections(this);
         RadiationSystem.RebuildBuildingFields(this);
@@ -135,8 +141,11 @@ public sealed class GameState
 
     public Survey? SurveyById(int id) => Surveys.Find(s => s.Id == id);
 
-    /// <summary>Mines from which ore can be taken.</summary>
-    public int MinesOpened => Buildings.Count(b => b.Def is { MinerPost: true } && b.Completed && MiningSystem.MineOf(this, b) is { Completed: true });
+    /// <summary>Mines from which ore can be taken, and those that have already given all of it.</summary>
+    public int MinesOpened => Buildings.Count(b => b is { Def.Mine: true, Completed: true } && (b.OreLeft <= 0 || MiningSystem.PostOf(this, b) is { Completed: true }));
+
+    /// <summary>Of <see cref="WorldGrid.Zone"/>: everything that can be reached on foot from the place where the expedition landed.</summary>
+    public int HomeZone => Grid.Zone[Grid.Index(Sector.StartX, Sector.StartY)];
 
     /// <summary>Where they gather while there is no base: next to the crate, or where they landed.</summary>
     public int CampCell => Buildings.Find(b => b.Def.Crate) is { } crate ? Grid.Index(crate.X, crate.Y) : Grid.Index(Sector.StartX, Sector.StartY);
@@ -149,6 +158,7 @@ public sealed record Stats
 {
     public int CleanedCells { get; set; }
     public int HotspotsRemoved { get; set; }
+    public int DrumsRemoved { get; set; }
     public int Deaths { get; set; }
     public int Arrivals { get; set; }
     public int SupplyFlights { get; set; }

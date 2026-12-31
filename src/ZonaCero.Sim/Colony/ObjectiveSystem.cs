@@ -1,4 +1,5 @@
 using ZonaCero.Sim.Config;
+using ZonaCero.Sim.World;
 
 namespace ZonaCero.Sim.Colony;
 
@@ -26,7 +27,16 @@ public static class ObjectiveSystem
     }
 
     private static IEnumerable<ObjectiveDef> Pending(GameState state, ObjectiveTrack track) =>
-        state.Config.Objectives.Where(o => o.Track == track && !state.CompletedObjectives.Contains(o.Id));
+        state.Config.Objectives.Where(o => o.Track == track && !state.CompletedObjectives.Contains(o.Id) && IsPossible(state, o));
+
+    /// <summary>The maps of the first versions have neither rivers nor drums: nobody is asked for what they cannot do.</summary>
+    private static bool IsPossible(GameState state, ObjectiveDef o) => o.Condition switch
+    {
+        ObjectiveCondition.DrumsRemoved => state.Stats.DrumsRemoved + state.Grid.Drums.Count >= o.Target,
+        ObjectiveCondition.BuildingBuilt or ObjectiveCondition.BuildingWorking when o.Subject is { } id && state.Config.Building(id) is { } def =>
+            def.Bridge ? state.Grid.HasWater : !(def.Riverside || def.StorageOf(ResourceType.RawWater) > 0) || state.Grid.HasRiver,
+        _ => true,
+    };
 
     public static void Step(GameState state, List<SimEvent> events)
     {
@@ -68,6 +78,7 @@ public static class ObjectiveSystem
         ObjectiveCondition.Beds => state.Beds,
         ObjectiveCondition.Arrivals => state.Stats.Arrivals,
         ObjectiveCondition.HotspotsRemoved => state.Stats.HotspotsRemoved,
+        ObjectiveCondition.DrumsRemoved => state.Stats.DrumsRemoved,
         ObjectiveCondition.MinesOpened => state.MinesOpened,
         ObjectiveCondition.OreDelivered => state.Stats.OreDelivered,
         ObjectiveCondition.CrateOpened => state.Buildings.Any(b => b.Def.Crate && !b.Opened) ? 0 : 1,
@@ -89,7 +100,7 @@ public static class ObjectiveSystem
         for (var y = state.Sector.StartY + site.Dy; y < state.Sector.StartY + site.Dy + site.Height; y++)
             for (var x = state.Sector.StartX + site.Dx; x < state.Sector.StartX + site.Dx + site.Width; x++)
             {
-                if (!grid.Contains(x, y) || grid.Rock[grid.Index(x, y)]) continue;
+                if (!grid.Contains(x, y) || !grid.IsLand(grid.Index(x, y))) continue;
                 total++;
                 if (done(grid.Index(x, y))) ready++;
             }

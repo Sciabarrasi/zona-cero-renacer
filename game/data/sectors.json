@@ -34,6 +34,20 @@
           { "id": "crags", "share": [0.21, 0.28], "ranges": 0.03, "massifs": 0.17, "length": [12, 25], "thickness": [2, 3], "bend": 10, "massifRadius": [3.5, 6] }
         ]
       },
+      "waters": {
+        "riverWidth": [3.2, 5.6],
+        "riverDistance": [19, 38],
+        "riverSwing": [18, 42],
+        "swamps": [2, 5],
+        "swampRadius": [3, 6],
+        "swampClear": 13,
+        "minIsland": 60,
+        "homeShare": 0.45,
+        "nearBank": 14,
+        "nearFoot": 40,
+        "nearRadius": 40
+      },
+      "dumps": { "count": [3, 5], "drums": [6, 10], "radius": 3.2, "strength": [5, 9], "nearest": [19, 33], "gap": 18 },
       "hotspots": [
         { "dx": 17, "dy": -12, "strength": 18 },
         { "dx": -20, "dy": 14, "strength": 22 },

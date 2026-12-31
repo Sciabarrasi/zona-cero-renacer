@@ -19,6 +19,7 @@ public class DifficultyTests
         Array.Clear(grid.Ground);
         Array.Clear(grid.Debris);
         Array.Clear(grid.Rock);
+        Array.Clear(grid.Water);
         Array.Fill(grid.Measured, true);
         grid.Hotspots.Clear();
         World.RadiationSystem.UpdateDose(sim.State);

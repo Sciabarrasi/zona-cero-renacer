@@ -66,9 +66,9 @@ public static class ArrivalSystem
         events.Add(new SimEvent(SimEventType.ColonistsArrived, Amount: count));
     }
 
-    /// <summary>Cells of the west border that no mountain blocks.</summary>
+    /// <summary>Cells of the west border from where the base can be reached on foot.</summary>
     public static IEnumerable<int> Entrances(GameState state) =>
-        Enumerable.Range(0, state.Grid.Height).Select(y => state.Grid.Index(0, y)).Where(cell => !state.Grid.Rock[cell]);
+        Enumerable.Range(0, state.Grid.Height).Select(y => state.Grid.Index(0, y)).Where(cell => state.Grid.Zone[cell] >= 0 && state.Grid.Zone[cell] == state.HomeZone);
 
     public static Colonist AddColonist(GameState state, int x, int y, Role role)
     {

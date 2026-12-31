@@ -156,7 +156,7 @@ public sealed partial class ColonistsView : Node3D
                 case JobType.Eat: return Motions.Eat(w.Clock, onGround: w.Spot is null);
                 case JobType.Rest when !c.Tired && c.OutOfOxygen: return Motions.Refill(w.Clock);
                 case JobType.Shelter: return Motions.Shelter(w.Clock, _state.Alarm == AlarmLevel.Red);
-                case JobType.Build or JobType.Repair or JobType.Clean or JobType.Measure or JobType.Operate or JobType.Treat:
+                case JobType.Build or JobType.Repair or JobType.Clean or JobType.Unearth or JobType.Measure or JobType.Operate or JobType.Treat:
                     return Motions.Work(_state, c, w.Clock, w.Spot is { Piece: >= 0 } spot ? _state.BuildingById(spot.Building)?.Furniture.Find(f => f.Id == spot.Piece)?.Def.Id : null);
             }
         return Motions.Idle(w.Clock) with { Back = Motions.OnDuty(c) ? Prop.SlungRifle : Prop.None };
@@ -213,7 +213,7 @@ public sealed partial class ColonistsView : Node3D
             var angle = Mathf.Tau * Space.Hash(c.Id, 7);
             return new Spot(BuildingsView.Center(shelter) + new Vector3(Mathf.Sin(angle) * 2.05f, 0.2f, Mathf.Cos(angle) * 2.05f), angle + Mathf.Pi);
         }
-        if (!c.Arrived || c.Job is JobType.None or JobType.Wander or JobType.Build or JobType.Clean or JobType.Measure or JobType.Repair or JobType.Haul or JobType.Shelter)
+        if (!c.Arrived || c.Job is JobType.None or JobType.Wander or JobType.Build or JobType.Clean or JobType.Unearth or JobType.Measure or JobType.Repair or JobType.Haul or JobType.Shelter)
         {
             w.Spot = null;
             return null;
@@ -291,7 +291,7 @@ public sealed partial class ColonistsView : Node3D
         {
             if (index >= around.Count) return index < around.Count + inside.Count;
             var cell = Space.ToCell(around[index].Position);
-            return _state.Grid.Contains(cell.X, cell.Y) && _state.Grid.Index(cell.X, cell.Y) is var at && !_state.Grid.Rock[at] && _state.Grid.BuildingAt[at] < 0;
+            return _state.Grid.Contains(cell.X, cell.Y) && _state.Grid.Index(cell.X, cell.Y) is var at && _state.Grid.IsWalkable(at) && _state.Grid.BuildingAt[at] < 0;
         }
     }
 

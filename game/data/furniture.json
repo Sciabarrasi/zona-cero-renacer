@@ -16,6 +16,8 @@
     { "id": "bio_vat", "rooms": ["workshop"], "width": 2, "height": 2, "cost": { "scrap": 16, "zirconium": 3 }, "workers": 1, "role": "technician", "produces": { "mycelium": 3.5 }, "consumes": { "food": 1, "water": 2, "energy": 4 }},
     { "id": "spares_machine", "rooms": ["factory"], "width": 3, "height": 2, "cost": { "scrap": 22, "zirconium": 6 }, "workers": 1, "role": "technician", "produces": { "spares": 2.2 }, "consumes": { "zirconium": 2, "mycelium": 1, "energy": 5 }},
     { "id": "weapons_machine", "rooms": ["factory"], "width": 3, "height": 2, "cost": { "scrap": 22, "zirconium": 9 }, "workers": 1, "role": "technician", "produces": { "weapons": 1 }, "consumes": { "zirconium": 3, "mycelium": 0.8, "energy": 5 }},
+    { "id": "container_press", "rooms": ["factory"], "width": 3, "height": 2, "cost": { "scrap": 22, "zirconium": 8 }, "workers": 1, "role": "technician", "produces": { "container": 2 }, "consumes": { "zirconium": 5, "scrap": 8, "energy": 5 }},
+    { "id": "distiller", "rooms": ["purifier"], "width": 3, "height": 2, "cost": { "scrap": 24, "zirconium": 12 }, "workers": 1, "role": "technician", "produces": { "water": 22, "waste": 0.8 }, "consumes": { "rawWater": 26, "energy": 9 }},
     { "id": "stretcher", "rooms": ["infirmary"], "width": 1, "height": 2, "cost": { "scrap": 6, "mycelium": 2 }, "patients": 1 },
     { "id": "medicine_cabinet", "rooms": ["infirmary"], "width": 2, "height": 1, "cost": { "scrap": 7, "zirconium": 2 }, "storage": { "medicine": 20 }},
     { "id": "meat_vat", "rooms": ["laboratory"], "width": 2, "height": 2, "cost": { "scrap": 25, "zirconium": 9 }, "workers": 1, "role": "botanist", "produces": { "meat": 2.5 }, "consumes": { "mycelium": 1, "water": 2, "energy": 5 }},

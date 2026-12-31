@@ -55,6 +55,9 @@ public sealed record BalanceConfig
     public required SunConfig Sun { get; init; }
     public required TurbineConfig Turbine { get; init; }
     public required CablesConfig Cables { get; init; }
+    public required DistributionConfig Distribution { get; init; }
+    public required BridgesConfig Bridges { get; init; }
+    public required DrumsConfig Drums { get; init; }
     public required RadiationConfig Radiation { get; init; }
     public required DustConfig Dust { get; init; }
     public required WindConfig Wind { get; init; }
@@ -96,6 +99,38 @@ public sealed record TurbineConfig
 {
     public required double StartsAt { get; init; }
     public required double FullAt { get; init; }
+}
+
+/// <summary>What the energy and the water lose on their way.</summary>
+public sealed record DistributionConfig
+{
+    /// <summary>Cells around the place where the expedition landed that need no station.</summary>
+    public required double StartReach { get; init; }
+    /// <summary>Cells around a distribution station with full service.</summary>
+    public required double StationReach { get; init; }
+    /// <summary>Share lost with every cell farther than that.</summary>
+    public required double LossPerCell { get; init; }
+    /// <summary>What always arrives, however far.</summary>
+    public required double MinService { get; init; }
+    /// <summary>Below this service the player is warned.</summary>
+    public required double WarnBelow { get; init; }
+}
+
+public sealed record BridgesConfig
+{
+    /// <summary>Longest one, in cells.</summary>
+    public required int MaxLength { get; init; }
+}
+
+/// <summary>The buried drums, and what it takes to get rid of one.</summary>
+public sealed record DrumsConfig
+{
+    public required double SecondsToUnearth { get; init; }
+    /// <summary>What each one takes up in the waste stores.</summary>
+    public required double Waste { get; init; }
+    /// <summary>What the rain washes out of each one into the ground around it.</summary>
+    public required double RainGroundPerSecond { get; init; }
+    public required double RainRadius { get; init; }
 }
 
 public sealed record CablesConfig
@@ -209,8 +244,15 @@ public sealed record MiningConfig
     public required double SecondsPerUnit { get; init; }
     /// <summary>Cells between a miners' post and the entrance of its mine, at most.</summary>
     public required double PostReach { get; init; }
-    /// <summary>Cells of mountain between two mines, at least.</summary>
+    /// <summary>Cells of mountain between two mines that still have ore, at least.</summary>
     public required double EntranceGap { get; init; }
+    /// <summary>Cells around the entrance that a vein spreads over, and what each one of mountain adds to it.</summary>
+    public required double VeinRadius { get; init; }
+    public required double OrePerCell { get; init; }
+    /// <summary>Ore of the poorest vein. Thanks to it there is always something left to dig, however old the game.</summary>
+    public required double MinOre { get; init; }
+    /// <summary>Share left at which the player is warned.</summary>
+    public required double WarnBelow { get; init; }
     public required double AccidentPerMinute { get; init; }
 }
 
@@ -439,6 +481,12 @@ public sealed record BuildingDef
     public bool Mine { get; init; }
     /// <summary>Miners work the closest mine from here.</summary>
     public bool MinerPost { get; init; }
+    /// <summary>Keeps up the strength of the energy and the water around it.</summary>
+    public bool Distribution { get; init; }
+    /// <summary>It goes on the bank of a river.</summary>
+    public bool Riverside { get; init; }
+    /// <summary>From one bank to the other, over a river or a swamp. Its cost is per cell of length.</summary>
+    public bool Bridge { get; init; }
     /// <summary>Radiation and rain damage it, and it needs spare parts.</summary>
     public bool Electrical { get; init; }
     public PowerSource PowerSource { get; init; }
@@ -493,7 +541,7 @@ public sealed record BuildingDef
     public SizeDef SizeAt(int index) => index <= 0 ? new SizeDef { Width = Width, Height = Height } : Bigger[Math.Min(index, Bigger.Count) - 1];
 
     /// <summary>What comes one by one can be turned. What is dragged by the dozen is one cell and looks the same from every side.</summary>
-    public bool Turnable => Buildable && !DragPlace;
+    public bool Turnable => Buildable && !DragPlace && !Riverside;
     /// <summary>Cells it takes up with one of its sizes, after some quarter turns.</summary>
     public SizeDef Footprint(int size, int turn) =>
         SizeAt(size) is var s && turn % 2 == 0 ? s : new SizeDef { Width = s.Height, Height = s.Width };
@@ -569,6 +617,8 @@ public sealed record SectorDef
     public required SiteDef Site { get; init; }
     public required List<StartBuildingDef> StartBuildings { get; init; }
     public required MountainsDef Mountains { get; init; }
+    public required WatersDef Waters { get; init; }
+    public required DumpsDef Dumps { get; init; }
     public required List<HotspotDef> Hotspots { get; init; }
 }
 
@@ -586,6 +636,42 @@ public sealed record StartBuildingDef
     public required string Id { get; init; }
     public required int Dx { get; init; }
     public required int Dy { get; init; }
+}
+
+/// <summary>One river that crosses the whole map, and a few swamps. Pairs are a minimum and a maximum.</summary>
+public sealed record WatersDef
+{
+    /// <summary>Of the river, in cells.</summary>
+    public required double[] RiverWidth { get; init; }
+    /// <summary>Cells from the first building site to the closest stretch of the river, more or less.</summary>
+    public required double[] RiverDistance { get; init; }
+    /// <summary>Degrees that it swings to each side of its way.</summary>
+    public required double[] RiverSwing { get; init; }
+    public required int[] Swamps { get; init; }
+    public required double[] SwampRadius { get; init; }
+    /// <summary>Cells around the first building site without swamps.</summary>
+    public required double SwampClear { get; init; }
+    /// <summary>Smaller pieces of land cut off by the water disappear.</summary>
+    public required int MinIsland { get; init; }
+    /// <summary>Share of the land that can be reached from the camp without any bridge, at least.</summary>
+    public required double HomeShare { get; init; }
+    /// <summary>Cells of bank and of foot of a mountain that can be reached without any bridge, closer to the camp than <see cref="NearRadius"/>.</summary>
+    public required int NearBank { get; init; }
+    public required int NearFoot { get; init; }
+    public required double NearRadius { get; init; }
+}
+
+/// <summary>Places where drums were buried. Pairs are a minimum and a maximum.</summary>
+public sealed record DumpsDef
+{
+    public required int[] Count { get; init; }
+    public required int[] Drums { get; init; }
+    public required double Radius { get; init; }
+    public required double[] Strength { get; init; }
+    /// <summary>Cells from the camp to the first one; the others are farther than its minimum.</summary>
+    public required double[] Nearest { get; init; }
+    /// <summary>Cells between two of them.</summary>
+    public required double Gap { get; init; }
 }
 
 /// <summary>What all the maps of a sector have in common. Pairs are a minimum and a maximum, and shares go from 0 to 1.</summary>
@@ -646,7 +732,8 @@ public enum ObjectiveCondition
     CrateOpened,
     Stability,
     HotspotsRemoved,
-    /// <summary>Mines with their entrance open and their post.</summary>
+    DrumsRemoved,
+    /// <summary>Mines with their entrance open and their post, or already exhausted.</summary>
     MinesOpened,
     OreDelivered,
     /// <summary>Percentage of the building site of the sector.</summary>

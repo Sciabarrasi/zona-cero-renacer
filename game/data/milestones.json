@@ -15,6 +15,7 @@
     { "id": "raid_1", "stage": 2, "condition": "raidsRepelled", "target": 1, "points": 15 },
     { "id": "mines_4", "stage": 2, "condition": "minesOpened", "target": 4, "points": 15 },
 
+    { "id": "drums_5", "stage": 2, "condition": "drumsRemoved", "target": 5, "points": 15 },
     { "id": "day_8", "stage": 3, "condition": "day", "target": 8, "points": 25 },
     { "id": "food_1500", "stage": 3, "condition": "resourceProduced", "subject": "food", "target": 1500, "points": 25 },
     { "id": "buildings_80", "stage": 3, "condition": "buildings", "target": 80, "points": 30 },
@@ -26,6 +27,7 @@
     { "id": "zirconium_1000", "stage": 4, "condition": "resourceProduced", "subject": "zirconium", "target": 1000, "points": 60 },
     { "id": "day_15", "stage": 4, "condition": "day", "target": 15, "points": 60 },
     { "id": "advanced_1", "stage": 4, "condition": "advancedBuilt", "target": 1, "points": 60 },
+    { "id": "drums_20", "stage": 4, "condition": "drumsRemoved", "target": 20, "points": 60 },
     { "id": "raids_10", "stage": 4, "condition": "raidsRepelled", "target": 10, "points": 70 },
     { "id": "hotspots_8", "stage": 4, "condition": "hotspotsRemoved", "target": 8, "points": 80 },
     { "id": "clean_80", "stage": 4, "condition": "reclaimedPercent", "target": 80, "points": 80 },

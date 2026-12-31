@@ -112,6 +112,11 @@ public static class GameConfigLoader
         Check(balance.Mining is { LoadSize: > 0, SecondsPerUnit: > 0, PostReach: >= 1, EntranceGap: >= 0 }, "balance: miners need a load, a time per unit and a reach for their post");
         Check(buildings.Count(b => b.Mine) == 1 && buildings.Any(b => b is { MinerPost: true, Buildable: true }), "buildings: there must be a mine, and a miners' post to open it");
         Check(buildings.All(b => !b.Mine || b.Width == b.Height && b.Width % 2 == 1), "buildings: the mine must be square, with a middle");
+        Check(balance.Mining is { VeinRadius: > 0, OrePerCell: > 0, MinOre: > 0, WarnBelow: > 0 and < 1 }, "balance: veins need a size and a warning");
+        Check(balance.Distribution is { StartReach: > 0, StationReach: > 0, LossPerCell: > 0, MinService: > 0 and < 1 }, "balance: the distribution needs a reach, a loss and a minimum");
+        Check(balance.Bridges.MaxLength > 2 && balance.Drums is { SecondsToUnearth: > 0, Waste: > 0 }, "balance: bridges need a length, and the drums a time and a waste");
+        Check(buildings.All(b => !b.Bridge || b is { Width: 2, Height: 2, NeedsConnection: false, Seals: false }), "buildings: a bridge is two cells wide, and is not part of the base");
+        Check(buildings.All(b => !b.Riverside || b.Width == b.Height), "buildings: what goes on the bank must be square, to be turned towards the river");
         Check(balance.Turbine.StartsAt < balance.Turbine.FullAt, "balance: turbines must start before they reach their maximum");
 
         Check(sectors.Count > 0, "sectors: at least one is needed");
@@ -122,6 +127,8 @@ public static class GameConfigLoader
             Check(s.Mountains.Layouts.Count > 0 && s.Mountains.Layouts.All(l => l.Weight > 0), $"sectors: '{s.Id}' needs layouts for its mountains");
             Check(new[] { s.Mountains.Share, s.Mountains.NearOpen, s.Mountains.CragRadius }.Concat(s.Mountains.Layouts.SelectMany(l => new[] { l.Share, l.Length, l.Thickness, l.MassifRadius }))
                 .All(r => r.Length == 2 && r[0] > 0 && r[0] <= r[1]), $"sectors: the mountains of '{s.Id}' need pairs of a minimum and a maximum");
+            Check(new[] { s.Waters.RiverWidth, s.Waters.RiverDistance, s.Waters.RiverSwing, s.Waters.SwampRadius, s.Dumps.Strength, s.Dumps.Nearest, [.. s.Waters.Swamps], [.. s.Dumps.Count], [.. s.Dumps.Drums] }
+                .All(r => r.Length == 2 && r[0] >= 0 && r[0] <= r[1]), $"sectors: the waters and the dumps of '{s.Id}' need pairs of a minimum and a maximum");
         }
 
         Check(objectives.Any(o => o.Essential) && objectives.All(o => !o.Essential || o.Track == ObjectiveTrack.Tutorial), "objectives: what is essential belongs to the tutorial, and there must be something");

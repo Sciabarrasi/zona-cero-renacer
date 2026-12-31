@@ -38,6 +38,8 @@ internal static class TestGame
         Array.Clear(grid.Ground);
         Array.Clear(grid.Debris);
         Array.Clear(grid.Rock);
+        Array.Clear(grid.Water);
+        foreach (var drum in grid.Drums.ToList()) grid.Unearth(drum);
         Array.Fill(grid.Measured, true);
         grid.Recount();
         // Nothing falls from the sky unless the test wants it to.
