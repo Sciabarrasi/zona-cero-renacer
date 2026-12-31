@@ -70,9 +70,14 @@ public static class RaidSystem
     private static void Start(GameState state, List<SimEvent> events)
     {
         var entrances = ArrivalSystem.Entrances(state).ToList();
+        if (entrances.Count == 0)
+        {
+            state.Raid.NextIn = state.Config.Balance.Raids.MinGapSeconds;
+            return;
+        }
         // They go for the biggest store there is.
-        var target = state.Buildings.LastOrDefault(b => b.Completed && b.Def.Id == "depot")
-            ?? state.Buildings.Find(b => b.Completed && b.StorageOf(ResourceType.Scrap) > 0);
+        var target = state.Buildings.LastOrDefault(b => b.Completed && b.Def.Id == "depot" && IsReachable(b))
+            ?? state.Buildings.Find(b => b.Completed && b.StorageOf(ResourceType.Scrap) > 0 && IsReachable(b));
         var goal = target is null ? state.CampCell : state.Grid.Index((int)target.CenterX, (int)target.CenterY);
         var raid = state.Raid;
         raid.Path = new Pathfinder().Find(state, entrances[state.Rng.Range(0, entrances.Count)], goal);
@@ -81,6 +86,8 @@ public static class RaidSystem
         if (outside > 1) raid.Path.RemoveRange(outside, raid.Path.Count - outside);
         (raid.Size, raid.Progress, raid.Leaving) = (SizeFor(state), 0, false);
         events.Add(new SimEvent(SimEventType.RaidSpotted, Amount: raid.Size));
+
+        bool IsReachable(Building b) => state.Grid.Zone[state.Grid.Index((int)b.CenterX, (int)b.CenterY)] == state.HomeZone;
     }
 
     private static void Steal(GameState state, List<SimEvent> events)

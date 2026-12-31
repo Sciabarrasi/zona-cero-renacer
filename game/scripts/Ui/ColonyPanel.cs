@@ -82,7 +82,7 @@ public sealed partial class ColonyPanel : PanelContainer
             role.Modulate = Roles.Suit(c.Role);
             role.TooltipText = Text.T("ROLE_" + c.Role);
             doing.Text = $"{Text.T("ROLE_" + c.Role)} · {SelectionPanel.Doing(state, c)}";
-            doing.Tint(HealthSystem.Bedridden(state, c) ? ThemeFactory.Danger : ThemeFactory.Muted);
+            doing.Tint(HealthSystem.IsPatient(state, c) ? ThemeFactory.Danger : ThemeFactory.Muted);
             dose.Text = Text.T("RADIATION_SHORT", Text.Whole(c.Radiation * 100));
             dose.Tint(SelectionPanel.RadiationColor(state, c));
         }

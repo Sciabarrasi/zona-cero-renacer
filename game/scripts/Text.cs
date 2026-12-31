@@ -26,7 +26,7 @@ public static class Text
         return IsCounted(type) ? $"{Number(value)} {name}" : T("AMOUNT_OF", Amount(type, value), name);
     }
 
-    private static bool IsCounted(ResourceType type) => type is ResourceType.Spares or ResourceType.Weapons or ResourceType.Medicine;
+    private static bool IsCounted(ResourceType type) => type is ResourceType.Spares or ResourceType.Weapons or ResourceType.Medicine or ResourceType.Container;
 
     /// <summary>What a machine makes or uses, as written in its data: power in kW for energy, and amounts per minute for the rest.</summary>
     public static string Rate(ResourceType type, double value, bool signed = false)

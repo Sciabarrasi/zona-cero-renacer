@@ -19,14 +19,35 @@
       "startBuildings": [
         { "id": "supply_crate", "dx": 0, "dy": 7 }
       ],
-      "mountains": [
-        { "distance": 27, "radius": 6, "mine": true },
-        { "distance": 45, "radius": 9, "mine": true },
-        { "distance": 40, "radius": 6, "mine": false },
-        { "distance": 50, "radius": 10, "mine": true },
-        { "distance": 36, "radius": 5, "mine": false },
-        { "distance": 52, "radius": 8, "mine": true }
-      ],
+      "mountains": {
+        "clearRadius": 13,
+        "share": [0.2, 0.42],
+        "nearOpen": [0.6, 0.94],
+        "nearRadius": 27,
+        "cragRadius": [2.2, 3.6],
+        "layouts": [
+          { "id": "ranges", "share": [0.24, 0.34], "ranges": 0.6, "massifs": 0.05, "length": [30, 85], "thickness": [2.5, 5], "bend": 7, "massifRadius": [5, 8] },
+          { "id": "canyons", "share": [0.28, 0.38], "ranges": 0.8, "massifs": 0, "length": [40, 110], "thickness": [2.5, 5.5], "bend": 4, "massifRadius": [5, 8], "parallel": true },
+          { "id": "massifs", "share": [0.26, 0.36], "ranges": 0.05, "massifs": 0.65, "length": [20, 35], "thickness": [2, 4], "bend": 10, "massifRadius": [6, 13] },
+          { "id": "wall", "share": [0.26, 0.36], "ranges": 0.35, "massifs": 0.4, "length": [30, 80], "thickness": [3, 6], "bend": 6, "massifRadius": [7, 14], "oneSide": true },
+          { "id": "maze", "share": [0.27, 0.35], "ranges": 0.9, "massifs": 0, "length": [10, 30], "thickness": [1.8, 3], "bend": 14, "massifRadius": [4, 6] },
+          { "id": "crags", "share": [0.21, 0.28], "ranges": 0.03, "massifs": 0.17, "length": [12, 25], "thickness": [2, 3], "bend": 10, "massifRadius": [3.5, 6] }
+        ]
+      },
+      "waters": {
+        "riverWidth": [3.2, 5.6],
+        "riverDistance": [19, 38],
+        "riverSwing": [18, 42],
+        "swamps": [2, 5],
+        "swampRadius": [3, 6],
+        "swampClear": 13,
+        "minIsland": 60,
+        "homeShare": 0.45,
+        "nearBank": 14,
+        "nearFoot": 40,
+        "nearRadius": 40
+      },
+      "dumps": { "count": [3, 5], "drums": [6, 10], "radius": 3.2, "strength": [5, 9], "nearest": [19, 33], "gap": 18 },
       "hotspots": [
         { "dx": 17, "dy": -12, "strength": 18 },
         { "dx": -20, "dy": 14, "strength": 22 },

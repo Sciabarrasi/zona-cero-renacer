@@ -24,11 +24,16 @@ public sealed partial class ToolController : Node3D
     /// <summary>First building of the cable that is being laid, or -1.</summary>
     private int _cableFrom = -1;
     private int _turn;
+    /// <summary>Of the preview: what goes by the river turns by itself, and a bridge has the length that it needs.</summary>
+    private int _ghostTurn;
+    private BridgeSystem.Span? _ghostSpan;
 
     public Tool Current { get; private set; }
     public BuildingDef? Blueprint { get; private set; }
     /// <summary>Which of the sizes of the blueprint.</summary>
     public int Size { get; private set; }
+    /// <summary>Quarter turns of the blueprint.</summary>
+    public int BuildTurn { get; private set; }
 
     /// <summary>Building whose inside is being changed, while that tool is in use.</summary>
     public Building? Room => Current == Tool.Furnish ? Sim.State.BuildingById(_roomId) : null;
@@ -40,6 +45,18 @@ public sealed partial class ToolController : Node3D
     private int _roomId = -1, _pickedId = -1;
 
     public Vector2I? Hovered { get; private set; }
+
+    /// <summary>Cells that the building being placed would take up, or null.</summary>
+    public Rect2I? BuildPlace
+    {
+        get
+        {
+            if (Current != Tool.Build || Blueprint is not { } def || Hovered is not { } cell) return null;
+            var size = def.Footprint(Size, BuildTurn);
+            var (x, y) = Corner(cell, size);
+            return new Rect2I(x, y, size.Width, size.Height);
+        }
+    }
     public List<Tip> Tips { get; } = [];
     public event Action? Changed;
 
@@ -51,7 +68,7 @@ public sealed partial class ToolController : Node3D
     public void Use(Tool tool, BuildingDef? blueprint = null)
     {
         Current = tool;
-        if (Blueprint != blueprint) Size = 0;
+        if (Blueprint != blueprint) (Size, BuildTurn) = (0, 0);
         Blueprint = blueprint;
         _dragStart = null;
         _cableFrom = -1;
@@ -65,6 +82,17 @@ public sealed partial class ToolController : Node3D
     {
         Size = size;
         Changed?.Invoke();
+    }
+
+    /// <summary>T: turns what is in the hand, be it a building or a piece of furniture.</summary>
+    public void Rotate()
+    {
+        if (Current != Tool.Build) Turn();
+        else if (Blueprint is { Turnable: true })
+        {
+            BuildTurn = (BuildTurn + 1) % 4;
+            Changed?.Invoke();
+        }
     }
 
     /// <summary>R: turns the piece or, when building, goes to the next size.</summary>
@@ -245,8 +273,8 @@ public sealed partial class ToolController : Node3D
                 _dragStart = cell;
                 break;
             case Tool.Build when Blueprint is { } def:
-                var (x, y) = Corner(cell, def.SizeAt(Size));
-                if (!Sim.Place(def, x, y, Size).Ok) break;
+                var (x, y) = Corner(cell, def.Footprint(Size, BuildTurn));
+                if (!Sim.Place(def, x, y, Size, BuildTurn).Ok) break;
                 _session.OnTerrainTouched(cell);
                 if (!Input.IsKeyPressed(Key.Shift)) Use(Tool.Select);
                 break;
@@ -257,8 +285,10 @@ public sealed partial class ToolController : Node3D
                 PressInside(room, cell);
                 break;
             case Tool.Demolish:
-                if (Sim.State.BuildingAt(Grid.Index(cell.X, cell.Y)) is { } building && Sim.Demolish(building.Id).Ok)
-                    _session.OnTerrainTouched(cell);
+                if (Sim.State.BuildingAt(Grid.Index(cell.X, cell.Y)) is not { } building) break;
+                var demolished = Sim.Demolish(building.Id);
+                if (demolished.Ok) _session.OnTerrainTouched(cell);
+                else if (demolished.Refusal == Refusal.BridgeInUse) _session.Hud.Toast(Reason(demolished), "alert");
                 break;
         }
     }
@@ -291,6 +321,7 @@ public sealed partial class ToolController : Node3D
         var terrain = _session.Terrain;
         terrain.GridLines = Current is Tool.Build or Tool.Clean;
         var ghosts = new List<(int, int, bool)>();
+        (_ghostTurn, _ghostSpan) = (BuildTurn, null);
         _session.CablesView.ShowGhost(null, null, false);
         if (Current == Tool.Furnish && Room is null) Use(Tool.Select); // It has been demolished.
         if (Room is not { } room) _session.FurnitureView.ShowEditor(null, null, 0, 0, 0, false, null);
@@ -319,12 +350,14 @@ public sealed partial class ToolController : Node3D
                 rect = Blocks(_dragStart ?? cell, cell);
                 color = Blue;
                 AddOrder("MEASURE_TIP", "UNMEASURE_TIP", Role.Dosimetrist);
+                AddReach(index);
                 AddDose(index);
                 break;
             case Tool.Clean:
                 rect = Between(_dragStart ?? cell, cell);
                 color = Good;
                 AddOrder("CLEAN_TIP", "UNCLEAN_TIP", Role.Decontaminator);
+                AddReach(index);
                 AddDose(index);
                 break;
             case Tool.Demolish:
@@ -355,12 +388,45 @@ public sealed partial class ToolController : Node3D
                 break;
         }
         terrain.ShowCursor(rect, color);
-        var shown = Blueprint?.SizeAt(Size);
-        _session.BuildingsView.ShowGhosts(Blueprint, shown?.Width ?? 0, shown?.Height ?? 0, ghosts);
+        _session.BuildingsView.ShowGhosts(Blueprint, Size, _ghostTurn, ghosts, _ghostSpan);
+    }
+
+    /// <summary>From one bank to the other, wherever the pointer is over the water.</summary>
+    private (Rect2I, Color) PreviewBridge(BuildingDef def, Vector2I cell, List<(int, int, bool)> ghosts)
+    {
+        var found = BridgeSystem.Find(Sim.State, cell.X, cell.Y, BuildTurn, out var span);
+        var check = Sim.CanPlace(def, cell.X, cell.Y, 0, BuildTurn);
+        if (found == Refusal.NoWater) Tips.Add(new(Text.T("BRIDGE_TIP"), false));
+        else
+        {
+            _ghostSpan = span;
+            ghosts.Add((span.X, span.Y, check.Ok));
+            Tips.Add(new($"{Text.T("BRIDGE_OF", span.Length)}: {CostText(Sim.CostOf(def, span))}", false));
+            Tips.Add(new(Text.T("BRIDGE_TURN_TIP"), false));
+        }
+        if (!check.Ok) Tips.Add(new(Reason(check), true));
+        return (new Rect2I(span.X, span.Y, span.Width, span.Height), check.Ok ? Good : Bad);
+    }
+
+    /// <summary>How much of the energy and the water would arrive there.</summary>
+    private void AddService(BuildingDef def, double x, double y)
+    {
+        if (!Ui.NetworkMarks.UsesNetwork(def)) return;
+        var nodes = DistributionSystem.Nodes(Sim.State);
+        var service = def.Distribution ? DistributionSystem.ServiceOfStation(Sim.State, nodes, x, y) : DistributionSystem.ServiceAt(Sim.State, nodes, x, y);
+        if (def.Distribution) Tips.Add(new(Text.T(service > 0.995 ? "STATION_TIP" : "STATION_TIP_FAR", Text.Whole(service * 100)), service <= 0.995));
+        else if (service < 0.995) Tips.Add(new(Text.T("SERVICE_TIP", Text.Whole(service * 100)), service < Sim.State.Config.Balance.Distribution.WarnBelow));
+    }
+
+    /// <summary>Orders on the other side of the water are of no use without a bridge.</summary>
+    private void AddReach(int cell)
+    {
+        if (Grid.IsLand(cell) && Grid.Zone[cell] != Sim.State.HomeZone) Tips.Add(new(Text.T("CELL_UNREACHABLE"), true));
     }
 
     private (Rect2I, Color) PreviewBuilding(BuildingDef def, Vector2I cell, List<(int, int, bool)> ghosts)
     {
+        if (def.Bridge) return PreviewBridge(def, cell, ghosts);
         var line = _dragStart is { } start ? Line(def, start, cell) : null;
         if (line is not null)
         {
@@ -382,12 +448,18 @@ public sealed partial class ToolController : Node3D
             return (Between(line[0], line[^1]), valid > 0 ? Good : Bad);
         }
 
-        var size = def.SizeAt(Size);
+        var size = def.Footprint(Size, BuildTurn);
         var (x, y) = Corner(cell, size);
-        var check = Sim.CanPlace(def, x, y, Size);
+        var check = Sim.CanPlace(def, x, y, Size, BuildTurn);
+        if (def.Riverside) _ghostTurn = Math.Max(0, Sim.TurnTowardsRiver(def, x, y));
         ghosts.Add((x, y, check.Ok));
         Tips.Add(new($"{Text.BuildingName(def.Id)}: {CostText(Sim.CostOf(def, Size))}", false));
         if (def.SizeCount > 1) Tips.Add(new(Text.T("SIZE_TIP", size.Width, size.Height), false));
+        else if (def.Turnable) Tips.Add(new(Text.T("TURN_TIP"), false));
+
+        if (def.MinerPost && MiningSystem.FindEntrance(Sim.State, x, y, size.Width, size.Height, out var entrance) == Refusal.None)
+            Tips.Add(new(Text.T("VEIN_TIP", Text.Amount(ResourceType.Ore, entrance.Left?.OreLeft ?? MiningSystem.OreAround(Sim.State, Grid.Index(entrance.X + Sim.State.Config.Mine.Width / 2, entrance.Y + Sim.State.Config.Mine.Height / 2)), 0)), false));
+        AddService(def, x + (size.Width - 1) / 2.0, y + (size.Height - 1) / 2.0);
 
         double? worst = null;
         for (var cy = y; cy < y + size.Height; cy++)
@@ -396,8 +468,10 @@ public sealed partial class ToolController : Node3D
                     worst = Math.Max(worst ?? 0, Grid.Dose[Grid.Index(cx, cy)]);
         if (worst is { } dose) Tips.Add(new($"{Text.Dose(dose)} · {Text.T("LEVEL_" + LevelOf(dose))}", LevelOf(dose) > def.MaxLevel));
 
-        if (!check.Ok) Tips.Add(new(Reason(check), true));
-        else if (Sim.AutoCableTarget(def, x, y, Size) is { } target)
+        // What costs more than the stores can hold will never be paid by waiting.
+        if (check.Missing is { } type && Sim.State.Economy.Capacity(type) < Sim.CostOf(def, Size)[type]) Tips.Add(new(Text.T("COST_OVER_STORES", Text.AmountOf(type, Sim.CostOf(def, Size)[type])), true));
+        else if (!check.Ok) Tips.Add(new(Reason(check), true));
+        else if (Sim.AutoCableTarget(def, x, y, Size, BuildTurn) is { } target)
         {
             var cost = CableSystem.CostOf(Sim.State, CableSystem.Gap(x, y, size.Width, size.Height, target));
             var after = Sim.CostOf(def, Size);
@@ -431,6 +505,7 @@ public sealed partial class ToolController : Node3D
     private void AddDose(int cell)
     {
         if (Grid.Rock[cell]) { Tips.Add(new(Text.T("CELL_ROCK"), false)); return; }
+        if (Grid.Water[cell] is var water and not WaterKind.None) { Tips.Add(new(Text.T(water == WaterKind.River ? "CELL_RIVER" : "CELL_SWAMP"), false)); return; }
         if (!Grid.Measured[cell]) Tips.Add(new(Text.T("LEVEL_UNKNOWN"), false));
         else Tips.Add(new($"{Text.Dose(Grid.Dose[cell])} · {Text.T("LEVEL_" + LevelOf(Grid.Dose[cell]))}", false));
     }
@@ -494,12 +569,15 @@ public sealed partial class ToolController : Node3D
         return point;
     }
 
+    /// <summary>Where the mouse would be, for the pictures of DevTools: the real one belongs to whoever is using the computer.</summary>
+    public Vector2? Pointer { get; set; }
+
     /// <summary>The playable ground is flat, so it is enough to cut the plane at height zero.</summary>
     private Vector2I? CellUnderMouse(out Vector3 point)
     {
         point = Vector3.Zero;
-        if (GetViewport().GuiGetHoveredControl() is not null && _dragStart is null) return null;
-        var mouse = GetViewport().GetMousePosition();
+        if (Pointer is null && GetViewport().GuiGetHoveredControl() is not null && _dragStart is null) return null;
+        var mouse = Pointer ?? GetViewport().GetMousePosition();
         var camera = _session.CameraRig.Camera;
         if (new Plane(Vector3.Up, 0).IntersectsRay(camera.ProjectRayOrigin(mouse), camera.ProjectRayNormal(mouse)) is not { } hit) return null;
         point = hit;

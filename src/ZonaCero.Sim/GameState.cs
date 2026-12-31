@@ -69,6 +69,21 @@ public sealed class GameState
     public Stats Stats { get; init; } = new();
     public HashSet<string> CompletedObjectives { get; } = [];
 
+    /// <summary>What the State owes the colony for its milestones, to be exchanged for supplies or blueprints.</summary>
+    public int StatePoints { get; set; }
+    public HashSet<string> CompletedMilestones { get; } = [];
+    /// <summary>Advanced buildings whose blueprint has been obtained.</summary>
+    public HashSet<string> Blueprints { get; } = [];
+    /// <summary>Crates of each kind that the player wants on the next supply flight, and their size.</summary>
+    public Dictionary<string, int> Order { get; } = [];
+    public int OrderSize { get; set; }
+    /// <summary>Seconds until the supplies land, or -1 if none are on their way.</summary>
+    public double SupplyIn { get; set; } = -1;
+    public double SupplyCooldown { get; set; }
+    /// <summary>What the helicopter on its way brings, and the points paid for it.</summary>
+    public Dictionary<ResourceType, double> Cargo { get; } = [];
+    public int CargoPrice { get; set; }
+
     /// <summary>Seconds until the helicopter lands with the group requested, or -1 if there is none on its way.</summary>
     public double ArrivalIn { get; set; } = -1;
     public double ArrivalCooldown { get; set; }
@@ -102,11 +117,18 @@ public sealed class GameState
     /// <summary>Recalculates everything that depends on which buildings exist and are finished.</summary>
     public void OnBuildingsChanged()
     {
+        MiningSystem.OpenEntrances(this);
         Array.Fill(Grid.BuildingAt, -1);
         foreach (var b in Buildings)
             for (var y = b.Y; y < b.Y + b.Height; y++)
                 for (var x = b.X; x < b.X + b.Width; x++)
                     Grid.BuildingAt[Grid.Index(x, y)] = b.Id;
+        Array.Clear(Grid.Bridged);
+        foreach (var b in Buildings)
+            if (b.Def.Bridge && b.Completed)
+                for (var y = b.Y; y < b.Y + b.Height; y++)
+                    for (var x = b.X; x < b.X + b.Width; x++) Grid.Bridged[Grid.Index(x, y)] = true;
+        Grid.RebuildZones();
         Economy.RecalculateCapacity(Buildings);
         ProductionSystem.RebuildConnections(this);
         RadiationSystem.RebuildBuildingFields(this);
@@ -119,10 +141,11 @@ public sealed class GameState
 
     public Survey? SurveyById(int id) => Surveys.Find(s => s.Id == id);
 
-    /// <summary>Mines whose surroundings are already known.</summary>
-    public int MinesFound => Buildings.Count(b => b.Def.Mine && IsExplored(b));
+    /// <summary>Mines from which ore can be taken, and those that have already given all of it.</summary>
+    public int MinesOpened => Buildings.Count(b => b is { Def.Mine: true, Completed: true } && (b.OreLeft <= 0 || MiningSystem.PostOf(this, b) is { Completed: true }));
 
-    public bool IsExplored(Building b) => Grid.Measured[Grid.Index((int)b.CenterX, (int)b.CenterY)];
+    /// <summary>Of <see cref="WorldGrid.Zone"/>: everything that can be reached on foot from the place where the expedition landed.</summary>
+    public int HomeZone => Grid.Zone[Grid.Index(Sector.StartX, Sector.StartY)];
 
     /// <summary>Where they gather while there is no base: next to the crate, or where they landed.</summary>
     public int CampCell => Buildings.Find(b => b.Def.Crate) is { } crate ? Grid.Index(crate.X, crate.Y) : Grid.Index(Sector.StartX, Sector.StartY);
@@ -135,8 +158,10 @@ public sealed record Stats
 {
     public int CleanedCells { get; set; }
     public int HotspotsRemoved { get; set; }
+    public int DrumsRemoved { get; set; }
     public int Deaths { get; set; }
     public int Arrivals { get; set; }
+    public int SupplyFlights { get; set; }
     public int Injuries { get; set; }
     public int Illnesses { get; set; }
     public int RaidsRepelled { get; set; }

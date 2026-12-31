@@ -56,6 +56,7 @@ public static class ProductionSystem
         var hours = dt / state.Config.Balance.HourSeconds;
 
         WearOut(state, minutes);
+        DistributionSystem.Step(state);
         AssignCrews(state);
 
         // 1. How much each station could do with its workers.
@@ -102,7 +103,7 @@ public static class ProductionSystem
 
     /// <summary>What people cannot live without.</summary>
     public static bool IsVital(Station s) =>
-        s.Building.Def.OxygenFor > 0 || s.Produces.ContainsKey(ResourceType.Water) || s.Produces.ContainsKey(ResourceType.Food);
+        s.Building.Def.OxygenFor > 0 || s.Produces.ContainsKey(ResourceType.Water) || s.Produces.ContainsKey(ResourceType.RawWater) || s.Produces.ContainsKey(ResourceType.Food);
 
     /// <summary>Puts whoever is on duty in each building at its machines, the most urgent first.</summary>
     private static void AssignCrews(GameState state)
@@ -146,7 +147,7 @@ public static class ProductionSystem
     /// <summary>The lower, the sooner it gets somebody.</summary>
     private static double Urgency(GameState state, Station s)
     {
-        var fill = s.Produces.Count == 0 ? 0 : s.Produces.Keys.Min(state.Economy.Fill);
+        var fill = s.Goods.Count == 0 ? 0 : s.Goods.Min(state.Economy.Fill);
         return fill - (s.Item is { Attended: true } ? 0.1 : 0) + (LacksInput(state, s) ? 10 : 0);
     }
 
@@ -184,7 +185,9 @@ public static class ProductionSystem
         if (s.Item is { Def.CycleSeconds: > 0 } crop) Grow(state, crop, s.Efficiency * dt, minutes * s.Efficiency, source);
         else
             foreach (var (type, rate) in s.Produces)
-                if (type != ResourceType.Energy)
+                // The waste comes out whether it fits or not.
+                if (type == ResourceType.Waste) economy.AddUnlimited(type, rate * s.Efficiency * minutes, source);
+                else if (type != ResourceType.Energy)
                     Count(state, type, economy.Add(type, rate * s.Efficiency * minutes, source));
 
         if (inputs < 0.05) s.Status = BuildingStatus.NoInput;
@@ -241,7 +244,8 @@ public static class ProductionSystem
         foreach (var store in stores)
         {
             var cells = state.Grid.CellsWithin(
-                state.Grid.Index((int)store.CenterX, (int)store.CenterY), config.LeakRadius).ToList();
+                state.Grid.Index((int)store.CenterX, (int)store.CenterY), config.LeakRadius).Where(state.Grid.IsLand).ToList();
+            if (cells.Count == 0) continue;
             foreach (var cell in cells)
                 state.Grid.Ground[cell] += leaked / config.WastePerContamination / stores.Count / cells.Count;
         }
@@ -264,7 +268,7 @@ public static class ProductionSystem
     public static double ConditionFactor(GameState state, Building b) => !b.Def.Electrical ? 1
         : Math.Clamp(b.Condition / state.Config.Balance.Wear.WeakBelow, IsEssential(b.Def) ? state.Config.Balance.Wear.EssentialMinimum : 0, 1);
 
-    private static bool IsEssential(BuildingDef def) => def.Produces.ContainsKey(ResourceType.Energy) || def.Produces.ContainsKey(ResourceType.Water);
+    private static bool IsEssential(BuildingDef def) => def.Produces.Keys.Any(type => type is ResourceType.Energy or ResourceType.Water or ResourceType.RawWater);
 
     /// <summary>Status of the building, and efficiency of its stations before looking at power and inputs.</summary>
     private static void Prepare(GameState state, Building b)
@@ -286,19 +290,21 @@ public static class ProductionSystem
             else if (s.OutputBlocked) s.Status = BuildingStatus.StorageFull;
             else if (source <= 0) s.Status = b.Def.PowerSource == PowerSource.Sun ? BuildingStatus.NoSun : BuildingStatus.NoWind;
             else if (s.NeedsPeople && s.Crew <= 0) s.Status = BuildingStatus.NoWorkers;
-            else (s.Status, s.Efficiency) = (BuildingStatus.Working, b.Efficiency * source * (s.NeedsPeople ? Math.Min(1, s.Crew) : 1));
+            else (s.Status, s.Efficiency) = (BuildingStatus.Working, b.Efficiency * source * (s.UsesNetwork ? b.Service : 1) * (s.NeedsPeople ? Math.Min(1, s.Crew) : 1));
         }
     }
 
     /// <summary>What keeps the whole building from working, or Working if nothing does.</summary>
     private static BuildingStatus Obstacle(GameState state, Building b)
     {
-        if (!b.Completed) return BuildingStatus.UnderConstruction;
-        if (!b.Enabled) return BuildingStatus.Disabled;
         if (b.Def.Mine)
-            return !state.IsExplored(b) ? BuildingStatus.Unexplored
+            return MiningSystem.PostOf(state, b) is not { Completed: true } ? MiningSystem.IsExhausted(b) ? BuildingStatus.Exhausted : BuildingStatus.NoPost
+                : !b.Completed ? BuildingStatus.OpeningMine
+                : b.OreLeft <= 0 ? BuildingStatus.Exhausted
                 : state.Economy.Fill(ResourceType.Ore) >= 0.98 ? BuildingStatus.StorageFull
                 : state.Colonists.Any(c => c.Job == JobType.Mine && c.Target == b.Id && c.Arrived) ? BuildingStatus.Working : BuildingStatus.NoWorkers;
+        if (!b.Completed) return BuildingStatus.UnderConstruction;
+        if (!b.Enabled) return BuildingStatus.Disabled;
         if (!b.Connected) return BuildingStatus.Disconnected;
         if (ConditionFactor(state, b) <= 0) return BuildingStatus.Broken;
         return b.Def.Interior && b.Furniture.Count == 0 ? BuildingStatus.Empty : BuildingStatus.Working;
@@ -316,7 +322,7 @@ public static class ProductionSystem
 
         var limit = s.OutputBlocked ? 0.9 : 0.9999;
         var hasOutput = false;
-        foreach (var type in s.Produces.Keys)
+        foreach (var type in s.Goods)
         {
             if (type == ResourceType.Energy) return;
             hasOutput = true;

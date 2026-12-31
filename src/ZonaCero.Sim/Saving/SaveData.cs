@@ -11,7 +11,7 @@ namespace ZonaCero.Sim.Saving;
 public sealed record SaveData
 {
     /// <summary>Raise it when the format changes, and add the conversion in <see cref="SaveSerializer"/>.</summary>
-    public const int CurrentFormat = 6;
+    public const int CurrentFormat = 10;
 
     public required int Format { get; init; }
     public required DateTime SavedAtUtc { get; init; }
@@ -31,7 +31,10 @@ public sealed record SaveData
     public required double[] Dose { get; init; }
     /// <summary>One bit per true/false map of the cell.</summary>
     public required byte[] Flags { get; init; }
+    /// <summary>What covers each cell: see <see cref="WaterKind"/>.</summary>
+    public required byte[] Water { get; init; }
     public required List<HotspotData> Hotspots { get; init; }
+    public required List<DrumData> Drums { get; init; }
 
     public required Dictionary<ResourceType, double> Resources { get; init; }
     public required List<BuildingData> Buildings { get; init; }
@@ -54,6 +57,15 @@ public sealed record SaveData
     public required List<string> CompletedObjectives { get; init; }
     public required double ArrivalIn { get; init; }
     public required double ArrivalCooldown { get; init; }
+    public required int StatePoints { get; init; }
+    public required List<string> CompletedMilestones { get; init; }
+    public required List<string> Blueprints { get; init; }
+    public required Dictionary<string, int> Order { get; init; }
+    public required int OrderSize { get; init; }
+    public required double SupplyIn { get; init; }
+    public required double SupplyCooldown { get; init; }
+    public required Dictionary<ResourceType, double> Cargo { get; init; }
+    public required int CargoPrice { get; init; }
     public required bool GameOver { get; init; }
 
     public static SaveData Capture(GameState s, DateTime savedAtUtc)
@@ -82,17 +94,19 @@ public sealed record SaveData
             SourceField = [.. g.SourceField],
             Dose = [.. g.Dose],
             Flags = flags,
+            Water = [.. g.Water.Select(w => (byte)w)],
+            Drums = [.. g.Drums.Select(d => new DrumData(d.Cell, d.Strength, d.Progress))],
             Hotspots = [.. g.Hotspots.Select(h => new HotspotData(h.Cell, h.InitialStrength, h.Strength))],
             Resources = Economy.Types.ToDictionary(t => t, s.Economy.Stock),
             Buildings = [.. s.Buildings.Select(b => new BuildingData(
                 b.Id, b.Def.Id, b.X, b.Y, b.Width, b.Height, b.BuiltSeconds, b.Enabled, b.OutputBlocked, new(b.Paid),
                 b.Condition, b.RepairProgress, b.Opened, b.AcceptsPeople, b.AcceptsTrade,
-                [.. b.Furniture.Select(f => new FurnitureData(f.Id, f.Def.Id, f.X, f.Y, f.Turn, new(f.Paid), f.Enabled, f.OutputBlocked, f.Attended, f.Growth))]))],
+                [.. b.Furniture.Select(f => new FurnitureData(f.Id, f.Def.Id, f.X, f.Y, f.Turn, new(f.Paid), f.Enabled, f.OutputBlocked, f.Attended, f.Growth))], b.Turn, b.MineId, b.OreTotal, b.OreLeft))],
             Cables = [.. s.Cables],
             Colonists = [.. s.Colonists.Select(c => new ColonistData(
                 c.Id, c.Name, c.X, c.Y, c.Job, c.Target, [.. c.Path.Skip(c.PathStep)], c.Health, c.Hydration, c.Nutrition,
                 c.Protein, c.Rest, c.Radiation, c.Oxygen, c.Illness, c.Healing, c.TreatmentProgress, c.Convalescence,
-                c.Tired, c.OutOfOxygen, c.Hungry, c.Withdrawn, c.EatingInBed, c.DecisionTimer, c.ReviewTimer, c.Role, c.Load))],
+                c.Tired, c.OutOfOxygen, c.Hungry, c.Withdrawn, c.EatingInBed, c.DecisionTimer, c.ReviewTimer, c.Role, c.Load, c.HasDrum))],
             NextBuildingId = s.NextBuildingId,
             NextColonistId = s.NextColonistId,
             Surveys = [.. s.Surveys.Select(v => new SurveyData(v.Id, v.X, v.Y, v.Width, v.Height, v.Progress))],
@@ -110,6 +124,15 @@ public sealed record SaveData
             CompletedObjectives = [.. s.CompletedObjectives.Order(StringComparer.Ordinal)],
             ArrivalIn = s.ArrivalIn,
             ArrivalCooldown = s.ArrivalCooldown,
+            StatePoints = s.StatePoints,
+            CompletedMilestones = [.. s.CompletedMilestones.Order(StringComparer.Ordinal)],
+            Blueprints = [.. s.Blueprints.Order(StringComparer.Ordinal)],
+            Order = new(s.Order),
+            OrderSize = s.OrderSize,
+            SupplyIn = s.SupplyIn,
+            SupplyCooldown = s.SupplyCooldown,
+            Cargo = new(s.Cargo),
+            CargoPrice = s.CargoPrice,
             GameOver = s.GameOver,
         };
     }
@@ -119,7 +142,7 @@ public sealed record SaveData
         var sector = config.Sectors.FirstOrDefault(x => x.Id == SectorId)
             ?? throw new SaveException($"Unknown sector '{SectorId}'.");
         var cells = Width * Height;
-        if (Width <= 0 || Height <= 0 || Wind.Length != 5 || Flags.Length != cells
+        if (Width <= 0 || Height <= 0 || Wind.Length != 5 || Flags.Length != cells || Water.Length != cells || Drums.Any(d => d.Cell < 0 || d.Cell >= cells)
             || new[] { Ground, Dust, Vegetation, SourceField, Dose }.Any(a => a.Length != cells))
             throw new SaveException("The map does not have the expected size.");
 
@@ -131,6 +154,8 @@ public sealed record SaveData
             ArrivalIn = ArrivalIn, ArrivalCooldown = ArrivalCooldown, GameOver = GameOver,
             Stability = Stability, Shock = Shock, IntroPending = IntroPending,
             Tutorial = Tutorial, Alarm = Alarm, AlarmServed = AlarmServed,
+            StatePoints = StatePoints, SupplyIn = SupplyIn, SupplyCooldown = SupplyCooldown, CargoPrice = CargoPrice,
+            OrderSize = Math.Clamp(OrderSize, 0, config.Supplies.Sizes.Count - 1),
         };
         (state.Raid.NextIn, state.Raid.Size, state.Raid.Path) = (Raid.NextIn, Raid.Size, [.. Raid.Path]);
         (state.Raid.Progress, state.Raid.Leaving) = (Raid.Progress, Raid.Leaving);
@@ -151,7 +176,9 @@ public sealed record SaveData
             g.Tree[i] = (Flags[i] & 16) != 0;
             g.Marked[i] = (Flags[i] & 32) != 0;
             g.Rock[i] = (Flags[i] & 64) != 0;
+            g.Water[i] = (WaterKind)Water[i];
         }
+        foreach (var d in Drums) g.Bury(new Drum { Cell = d.Cell, Strength = d.Strength, Progress = d.Progress });
         g.Recount();
         foreach (var h in Hotspots)
             g.Hotspots.Add(new Hotspot { Cell = h.Cell, InitialStrength = h.InitialStrength, Strength = h.Strength });
@@ -161,10 +188,10 @@ public sealed record SaveData
             if (!config.HasBuilding(b.Def)) throw new SaveException($"Unknown building '{b.Def}'.");
             var building = new Building
             {
-                Id = b.Id, Def = config.Building(b.Def), X = b.X, Y = b.Y, Width = b.Width, Height = b.Height, Paid = new(b.Paid),
+                Id = b.Id, Def = config.Building(b.Def), X = b.X, Y = b.Y, Width = b.Width, Height = b.Height, Turn = b.Turn & 3, Paid = new(b.Paid),
                 BuiltSeconds = b.BuiltSeconds, Enabled = b.Enabled, OutputBlocked = b.OutputBlocked,
                 Condition = b.Condition, RepairProgress = b.RepairProgress, Opened = b.Opened,
-                AcceptsPeople = b.AcceptsPeople, AcceptsTrade = b.AcceptsTrade,
+                AcceptsPeople = b.AcceptsPeople, AcceptsTrade = b.AcceptsTrade, MineId = b.Mine, OreTotal = b.OreTotal, OreLeft = b.OreLeft,
             };
             state.Buildings.Add(building);
             // From before there was anything inside the buildings.
@@ -172,7 +199,7 @@ public sealed record SaveData
             {
                 Interior.AddStarter(building, config);
                 // Buildings used to do everything they could: they keep a machine of each kind, as long as it fits.
-                foreach (var machine in config.Furniture.Where(f => f.Workers > 0 && f.Rooms.Contains(b.Def) && building.Furniture.All(x => x.Def != f)))
+                foreach (var machine in config.Furniture.Where(f => f.Workers > 0 && !f.Produces.ContainsKey(ResourceType.Container) && f.Rooms.Contains(b.Def) && building.Furniture.All(x => x.Def != f)))
                     if (Interior.FindSpot(building, machine) is { } spot) Interior.Add(building, machine, spot.X, spot.Y, spot.Turn, []);
             }
             else
@@ -186,6 +213,9 @@ public sealed record SaveData
                     });
                 }
         }
+        // From when mines never ended: each one gets now the vein that its mountain would have.
+        foreach (var mine in state.Buildings.Where(b => b.Def.Mine && b.OreTotal < 0))
+            mine.OreTotal = mine.OreLeft = MiningSystem.OreAround(state, g.Index((int)mine.CenterX, (int)mine.CenterY), mine);
         state.Cables.AddRange(Cables);
         foreach (var c in Colonists)
             state.Colonists.Add(new Colonist
@@ -195,7 +225,7 @@ public sealed record SaveData
                 Radiation = c.Radiation, Oxygen = c.Oxygen, Illness = c.Illness, Healing = c.Healing,
                 TreatmentProgress = c.TreatmentProgress, Convalescence = c.Convalescence, Tired = c.Tired,
                 OutOfOxygen = c.OutOfOxygen, Hungry = c.Hungry, Withdrawn = c.Withdrawn, EatingInBed = c.EatingInBed,
-                DecisionTimer = c.DecisionTimer, ReviewTimer = c.ReviewTimer, Role = c.Role, Load = c.Load,
+                DecisionTimer = c.DecisionTimer, ReviewTimer = c.ReviewTimer, Role = c.Role, Load = c.Load, HasDrum = c.HasDrum,
             });
 
         foreach (var (type, amount) in Resources) state.Economy.SetStock(type, amount);
@@ -204,6 +234,10 @@ public sealed record SaveData
             state.Surveys.Add(new Survey { Id = v.Id, X = v.X, Y = v.Y, Width = v.Width, Height = v.Height, Progress = v.Progress });
         foreach (var (role, count) in Request) state.Request[role] = count;
         state.CompletedObjectives.UnionWith(CompletedObjectives);
+        state.CompletedMilestones.UnionWith(CompletedMilestones);
+        state.Blueprints.UnionWith(Blueprints);
+        foreach (var (crate, count) in Order) if (config.Supplies.Crates.Any(c => c.Id == crate)) state.Order[crate] = count;
+        foreach (var (type, amount) in Cargo) state.Cargo[type] = amount;
 
         state.OnBuildingsChanged();
         // The dose is refreshed every few ticks, so the one in force is restored instead of recalculated.
@@ -215,10 +249,16 @@ public sealed record SaveData
 
 public sealed record HotspotData(int Cell, double InitialStrength, double Strength);
 
+public sealed record DrumData(int Cell, double Strength, double Progress);
+
 public sealed record BuildingData(
     int Id, string Def, int X, int Y, int Width, int Height, double BuiltSeconds, bool Enabled, bool OutputBlocked,
     Dictionary<ResourceType, double> Paid, double Condition, double RepairProgress, bool Opened,
-    bool AcceptsPeople, bool AcceptsTrade, List<FurnitureData>? Furniture);
+    bool AcceptsPeople, bool AcceptsTrade, List<FurnitureData>? Furniture,
+    int Turn = 0, // Without it, it is from before buildings could be turned.
+    int Mine = -1,
+    double OreTotal = -1, // Without it, it is from before the veins ended.
+    double OreLeft = -1);
 
 public sealed record FurnitureData(
     int Id, string Def, int X, int Y, int Turn, Dictionary<ResourceType, double> Paid, bool Enabled, bool OutputBlocked, bool Attended, double Growth);
@@ -233,7 +273,7 @@ public sealed record ColonistData(
     int Id, string Name, double X, double Y, JobType Job, int Target, int[] Path, double Health, double Hydration,
     double Nutrition, double Protein, double Rest, double Radiation, double Oxygen, Illness Illness, double Healing,
     double TreatmentProgress, double Convalescence, bool Tired, bool OutOfOxygen, bool Hungry, bool Withdrawn,
-    bool EatingInBed, double DecisionTimer, double ReviewTimer, Role Role, double Load);
+    bool EatingInBed, double DecisionTimer, double ReviewTimer, Role Role, double Load, bool HasDrum = false);
 
 /// <summary>A game of an old version that cannot be converted.</summary>
 public sealed class OutdatedSaveException() : SaveException("The format is no longer supported.");

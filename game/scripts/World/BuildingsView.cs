@@ -32,6 +32,7 @@ public sealed partial class BuildingsView : Node3D
         [BuildingStatus.LowPower] = "energy",
         [BuildingStatus.NoInput] = "alert",
         [BuildingStatus.Empty] = "alert",
+        [BuildingStatus.Exhausted] = "pick",
         [BuildingStatus.Broken] = "bolt_off",
     };
 
@@ -55,15 +56,6 @@ public sealed partial class BuildingsView : Node3D
 
     public void Setup(GameState state) => _state = state;
 
-    /// <summary>Mines face the camp. Everything else has a fixed orientation.</summary>
-    public static float YawOf(GameState state, Building b)
-    {
-        if (!b.Def.Mine) return 0;
-        // The mouth looks at where the expedition landed.
-        var angle = Mathf.Atan2((float)(state.Sector.StartX - b.CenterX), (float)(state.Sector.StartY - b.CenterY));
-        return Mathf.Round(angle / (Mathf.Pi / 2)) * Mathf.Pi / 2;
-    }
-
     public override void _Process(double delta)
     {
         _spin += (float)delta;
@@ -82,7 +74,7 @@ public sealed partial class BuildingsView : Node3D
     }
 
     /// <summary>Preview of what would be built. An empty list hides it.</summary>
-    public void ShowGhosts(BuildingDef? def, int width, int height, IReadOnlyList<(int X, int Y, bool Ok)> places)
+    public void ShowGhosts(BuildingDef? def, int size, int turn, IReadOnlyList<(int X, int Y, bool Ok)> places, BridgeSystem.Span? bridge = null)
     {
         while (_ghosts.Count < places.Count)
         {
@@ -94,8 +86,12 @@ public sealed partial class BuildingsView : Node3D
         {
             _ghosts[i].Visible = def is not null && i < places.Count;
             if (def is null || i >= places.Count) continue;
-            _ghosts[i].Mesh = BuildingMeshes.Ghost(def, width, height);
-            _ghosts[i].Position = Center(places[i].X, places[i].Y, width, height);
+            var (shape, cells) = (def.SizeAt(size), def.Footprint(size, turn));
+            // As long as it has to be, and always drawn from north to south.
+            if (bridge is { } span) (shape, cells, turn) = (new SizeDef { Width = 2, Height = span.Length }, new SizeDef { Width = span.Width, Height = span.Height }, span.AlongX ? 1 : 0);
+            _ghosts[i].Mesh = BuildingMeshes.Ghost(def, shape.Width, shape.Height);
+            _ghosts[i].Position = Center(places[i].X, places[i].Y, cells.Width, cells.Height);
+            _ghosts[i].Rotation = new Vector3(0, FurnitureView.YawOf(turn), 0);
             _ghosts[i].MaterialOverride = _ghostMaterial;
             _ghosts[i].Transparency = places[i].Ok ? 0 : 0.5f;
         }
@@ -109,6 +105,8 @@ public sealed partial class BuildingsView : Node3D
     private void Update(Building b, bool layoutChanged, float delta)
     {
         if (!_visuals.TryGetValue(b.Id, out var visual)) visual = Create(b);
+        // Its entrance is boarded up when it runs out.
+        if (b.Def.Mine && b.Status != visual.Status) layoutChanged = true;
 
         if (layoutChanged && ShapeOf(b) is var shape && shape.Body != visual.Mesh.Mesh)
         {
@@ -118,7 +116,7 @@ public sealed partial class BuildingsView : Node3D
         if (visual.Head is not null && b.Completed)
         {
             // It faces where the wind comes from, and stops when there is not enough.
-            var facing = Mathf.Atan2(-(float)Math.Cos(_state.Wind.Angle), -(float)Math.Sin(_state.Wind.Angle));
+            var facing = Mathf.Atan2(-(float)Math.Cos(_state.Wind.Angle), -(float)Math.Sin(_state.Wind.Angle)) - visual.Mesh.Rotation.Y;
             visual.Head.Rotation = new Vector3(0, Mathf.LerpAngle(visual.Head.Rotation.Y, facing, 1 - Mathf.Exp(-delta * 0.8f)), 0);
             visual.Blades!.RotateZ(-delta * (float)(b.Status == BuildingStatus.Working ? 0.8 + 3.6 * Sim.World.Daylight.WindOutput(_state) : 0));
         }
@@ -132,13 +130,13 @@ public sealed partial class BuildingsView : Node3D
         if (b.BuildProgress != visual.Progress)
         {
             visual.Progress = b.BuildProgress;
-            // It rises from the ground while it is being built.
-            visual.Mesh.Scale = new Vector3(1, 0.12f + 0.88f * (float)b.BuildProgress, 1);
-            visual.Mesh.Transparency = visual.Roof.Transparency = b.Completed ? 0 : 0.35f;
+            // It rises from the ground while it is being built. A mine is part of the mountain, which was already there.
+            visual.Mesh.Scale = new Vector3(1, b.Def.Mine ? 1 : 0.12f + 0.88f * (float)b.BuildProgress, 1);
+            visual.Mesh.Transparency = visual.Roof.Transparency = b.Completed || b.Def.Mine ? 0 : 0.35f;
         }
         // The lid of the crate is its roof, and once open it stays open.
         visual.Roof.Visible = b.Def.Crate ? !b.Opened : !RoofsHidden && b.Id != EditedId;
-        visual.Mesh.Visible = b.Id != HiddenId;
+        visual.Mesh.Visible = b.Id != HiddenId && !(b.Def.Mine && MiningSystem.IsClosed(_state, b));
         if (b.Def.Crate)
         {
             visual.Icon.Visible = !b.Opened && !_state.IntroPending;
@@ -173,7 +171,7 @@ public sealed partial class BuildingsView : Node3D
         var shape = ShapeOf(b);
         var mesh = new MeshInstance3D
         {
-            Mesh = shape.Body, Position = Center(b), Rotation = new Vector3(0, YawOf(_state, b), 0),
+            Mesh = shape.Body, Position = Center(b), Rotation = new Vector3(0, FurnitureView.YawOf(b.Turn), 0),
         };
         var roof = new MeshInstance3D { Mesh = shape.Roof };
         mesh.AddChild(roof);
@@ -217,9 +215,24 @@ public sealed partial class BuildingsView : Node3D
 
     private BuildingShape ShapeOf(Building b) => b.Def.Corridor
         ? BuildingMeshes.Corridor([LinkOf(b, 0), LinkOf(b, 1), LinkOf(b, 2), LinkOf(b, 3)])
-        : BuildingMeshes.For(b.Def, b.Width, b.Height, BuildingMeshes.IsRoom(b.Def) ? DoorsOf(b) : []);
+        : MiningSystem.IsExhausted(b) ? BuildingMeshes.ExhaustedMine(b.Def)
+        : BuildingMeshes.For(b.Def, b.Turn % 2 == 0 ? b.Width : b.Height, b.Turn % 2 == 0 ? b.Height : b.Width, BuildingMeshes.IsRoom(b.Def) ? DoorsOf(b) : []);
 
     private static readonly Vector2I[] Ways = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
+
+    /// <summary>A direction of the map, as it is seen from a building with those quarter turns.</summary>
+    private static Vector2I Unturn(Vector2I way, int turn)
+    {
+        for (var i = 0; i < turn; i++) way = new(way.Y, -way.X);
+        return way;
+    }
+
+    /// <summary>A door in a side of the map, in the axes of the shape of the building, which is turned with it.</summary>
+    private static Door Turned(Door door, int turn)
+    {
+        var along = Unturn(door.Side < 2 ? new(0, 1) : new(1, 0), turn);
+        return door with { Side = Array.IndexOf(Ways, Unturn(Ways[door.Side], turn)), Offset = door.Offset * (along.X + along.Y) };
+    }
 
     private Building? At(int x, int y) => _state.Grid.Contains(x, y) ? _state.BuildingAt(_state.Grid.Index(x, y)) : null;
 
@@ -253,7 +266,7 @@ public sealed partial class BuildingsView : Node3D
         }
     }
 
-    /// <summary>One towards each corridor and each room next to it, and another one to the outside, at the front if possible.</summary>
+    /// <summary>One towards each corridor and each room next to it, and another one to the outside, at the front if possible. In the axes of its shape.</summary>
     private List<Door> DoorsOf(Building b)
     {
         var doors = new List<Door>();
@@ -275,7 +288,7 @@ public sealed partial class BuildingsView : Node3D
             }
             foreach (var cells in shared.Values) doors.Add(new Door(side, Offset(cells[(cells.Count - 1) / 2], length), false));
         }
-        foreach (var side in new[] { 2, 0, 1, 3 })
+        foreach (var side in new[] { 2, 0, 1, 3 }.Select(s => Array.FindIndex(Ways, way => Unturn(way, b.Turn) == Ways[s])))
         {
             var length = side < 2 ? b.Height : b.Width;
             // In the middle, which with an even number of cells is between two of them.
@@ -284,7 +297,7 @@ public sealed partial class BuildingsView : Node3D
             doors.Add(new Door(side, 0, true));
             break;
         }
-        return doors;
+        return [.. doors.Select(d => Turned(d, b.Turn))];
 
         static float Offset(int cell, int length) => (cell - (length - 1) / 2f) * Space.Cell;
     }

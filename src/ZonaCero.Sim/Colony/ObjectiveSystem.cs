@@ -1,4 +1,5 @@
 using ZonaCero.Sim.Config;
+using ZonaCero.Sim.World;
 
 namespace ZonaCero.Sim.Colony;
 
@@ -26,7 +27,16 @@ public static class ObjectiveSystem
     }
 
     private static IEnumerable<ObjectiveDef> Pending(GameState state, ObjectiveTrack track) =>
-        state.Config.Objectives.Where(o => o.Track == track && !state.CompletedObjectives.Contains(o.Id));
+        state.Config.Objectives.Where(o => o.Track == track && !state.CompletedObjectives.Contains(o.Id) && IsPossible(state, o));
+
+    /// <summary>The maps of the first versions have neither rivers nor drums: nobody is asked for what they cannot do.</summary>
+    private static bool IsPossible(GameState state, ObjectiveDef o) => o.Condition switch
+    {
+        ObjectiveCondition.DrumsRemoved => state.Stats.DrumsRemoved + state.Grid.Drums.Count >= o.Target,
+        ObjectiveCondition.BuildingBuilt or ObjectiveCondition.BuildingWorking when o.Subject is { } id && state.Config.Building(id) is { } def =>
+            def.Bridge ? state.Grid.HasWater : !(def.Riverside || def.StorageOf(ResourceType.RawWater) > 0) || state.Grid.HasRiver,
+        _ => true,
+    };
 
     public static void Step(GameState state, List<SimEvent> events)
     {
@@ -53,25 +63,33 @@ public static class ObjectiveSystem
         }
     }
 
-    public static double Progress(GameState state, ObjectiveDef o) => o.Condition switch
+    public static double Progress(GameState state, ObjectiveDef o) => Measure(state, o.Condition, o.Subject);
+
+    /// <summary>How far the colony has got in something that can be asked of it.</summary>
+    public static double Measure(GameState state, ObjectiveCondition condition, string? subject) => condition switch
     {
         ObjectiveCondition.SiteMeasured => SitePercent(state, cell => state.Grid.Measured[cell]),
         ObjectiveCondition.SiteCleaned => SitePercent(state, cell => state.Grid.Reclaimed[cell] && !state.Grid.Debris[cell]),
         ObjectiveCondition.PowerSourceBuilt => state.Buildings.Count(b => b.Completed && b.Def.Produces.ContainsKey(ResourceType.Energy)),
-        ObjectiveCondition.BuildingBuilt => state.Buildings.Count(b => b.Def.Id == o.Subject && b.Completed),
-        ObjectiveCondition.BuildingWorking => state.Buildings.Count(b => b.Def.Id == o.Subject && b.Efficiency > 0),
+        ObjectiveCondition.BuildingBuilt => state.Buildings.Count(b => b.Def.Id == subject && b.Completed),
+        ObjectiveCondition.BuildingWorking => state.Buildings.Count(b => b.Def.Id == subject && b.Efficiency > 0),
         ObjectiveCondition.Population => state.Colonists.Count,
         ObjectiveCondition.ReclaimedPercent => state.Grid.ReclaimedPercent,
         ObjectiveCondition.Beds => state.Beds,
         ObjectiveCondition.Arrivals => state.Stats.Arrivals,
         ObjectiveCondition.HotspotsRemoved => state.Stats.HotspotsRemoved,
-        ObjectiveCondition.MinesFound => state.MinesFound,
+        ObjectiveCondition.DrumsRemoved => state.Stats.DrumsRemoved,
+        ObjectiveCondition.MinesOpened => state.MinesOpened,
         ObjectiveCondition.OreDelivered => state.Stats.OreDelivered,
         ObjectiveCondition.CrateOpened => state.Buildings.Any(b => b.Def.Crate && !b.Opened) ? 0 : 1,
-        ObjectiveCondition.Furnished => state.Buildings.Where(b => b.Completed).Sum(b => b.Furniture.Count(f => f.Def.Id == o.Subject)),
+        ObjectiveCondition.Furnished => state.Buildings.Where(b => b.Completed).Sum(b => b.Furniture.Count(f => f.Def.Id == subject)),
         ObjectiveCondition.Stability => state.Stability,
-        ObjectiveCondition.ResourceProduced => state.Stats.Produced.GetValueOrDefault(Enum.Parse<ResourceType>(o.Subject!, ignoreCase: true)),
-        _ => throw new ArgumentOutOfRangeException(nameof(o)),
+        ObjectiveCondition.ResourceProduced => state.Stats.Produced.GetValueOrDefault(Enum.Parse<ResourceType>(subject!, ignoreCase: true)),
+        ObjectiveCondition.Day => state.Day,
+        ObjectiveCondition.RaidsRepelled => state.Stats.RaidsRepelled,
+        ObjectiveCondition.Buildings => state.Buildings.Count(b => b is { Completed: true, Def: { Buildable: true, DragPlace: false } }),
+        ObjectiveCondition.AdvancedBuilt => state.Buildings.Where(b => b is { Completed: true, Def.Blueprint: > 0 }).DistinctBy(b => b.Def.Id).Count(),
+        _ => throw new ArgumentOutOfRangeException(nameof(condition)),
     };
 
     /// <summary>Share, from 0 to 100, of the place chosen for the first buildings.</summary>
@@ -82,7 +100,7 @@ public static class ObjectiveSystem
         for (var y = state.Sector.StartY + site.Dy; y < state.Sector.StartY + site.Dy + site.Height; y++)
             for (var x = state.Sector.StartX + site.Dx; x < state.Sector.StartX + site.Dx + site.Width; x++)
             {
-                if (!grid.Contains(x, y) || grid.Rock[grid.Index(x, y)]) continue;
+                if (!grid.Contains(x, y) || !grid.IsLand(grid.Index(x, y))) continue;
                 total++;
                 if (done(grid.Index(x, y))) ready++;
             }

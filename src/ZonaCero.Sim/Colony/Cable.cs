@@ -20,10 +20,12 @@ public static class CableSystem
     /// <summary>Cells of open ground between two buildings. 0 = they touch or share a corner.</summary>
     public static double Gap(Building a, Building b) => Gap(a.X, a.Y, a.Width, a.Height, b);
 
-    public static double Gap(int x, int y, int width, int height, Building b)
+    public static double Gap(int x, int y, int width, int height, Building b) => Gap(x, y, width, height, b.X, b.Y, b.Width, b.Height);
+
+    public static double Gap(int x, int y, int width, int height, int otherX, int otherY, int otherWidth, int otherHeight)
     {
-        double dx = Math.Max(0, Math.Max(b.X - (x + width), x - (b.X + b.Width)));
-        double dy = Math.Max(0, Math.Max(b.Y - (y + height), y - (b.Y + b.Height)));
+        double dx = Math.Max(0, Math.Max(otherX - (x + width), x - (otherX + otherWidth)));
+        double dy = Math.Max(0, Math.Max(otherY - (y + height), y - (otherY + otherHeight)));
         return Math.Sqrt(dx * dx + dy * dy);
     }
 

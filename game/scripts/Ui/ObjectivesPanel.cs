@@ -16,10 +16,11 @@ public sealed partial class ObjectivesPanel : VBoxContainer
     {
         [AlertType.NoWater] = "water", [AlertType.LowWater] = "water", [AlertType.NoFood] = "food", [AlertType.LowFood] = "food",
         [AlertType.LowPower] = "energy", [AlertType.NightReserve] = "moon", [AlertType.WasteOverflow] = "waste", [AlertType.WasteHigh] = "waste",
-        [AlertType.Disconnected] = "link", [AlertType.NoWorkers] = "worker",
+        [AlertType.Disconnected] = "link", [AlertType.NoWorkers] = "worker", [AlertType.NoMinerPost] = "pick",
+        [AlertType.WeakService] = "network", [AlertType.MineExhausted] = "pick", [AlertType.MineRunningOut] = "ore", [AlertType.NoContainers] = "container",
         [AlertType.Ill] = "medic", [AlertType.HighRadiation] = "radiation", [AlertType.LowProtein] = "meat",
         [AlertType.Raid] = "raid", [AlertType.NoWeapons] = "weapons", [AlertType.NoMedicine] = "medicine", [AlertType.Rain] = "rain",
-        [AlertType.Broken] = "bolt_off", [AlertType.NoSpares] = "spares", [AlertType.NoBeds] = "bed",
+        [AlertType.Broken] = "bolt_off", [AlertType.NoSpares] = "spares", [AlertType.NoBeds] = "bed", [AlertType.NoPureOxygen] = "oxygen",
     };
 
     private sealed record Entry(VBoxContainer Box, Label Title, Label Hint, ProgressBar Bar, Label Reward);

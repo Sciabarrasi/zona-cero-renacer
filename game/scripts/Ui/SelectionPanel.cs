@@ -16,7 +16,7 @@ public sealed partial class SelectionPanel : PanelContainer
     private VBoxContainer _requestBox = null!, _cables = null!;
     private CheckBox _people = null!, _trade = null!;
     private Label _seats = null!, _refusal = null!;
-    private Button _call = null!, _open = null!;
+    private Button _call = null!, _open = null!, _supplies = null!;
     private readonly List<(Button Button, int[] Other)> _cableButtons = [];
     /// <summary>Whether the explanations are shown. Folded, the panel only says what matters while playing.</summary>
     private bool _expanded;
@@ -58,12 +58,13 @@ public sealed partial class SelectionPanel : PanelContainer
         }
         _call = Make.Button(Text.T("PAD_CALL"), CallHelicopter, "helicopter").Into(_requestBox);
         _refusal = Make.Label(size: 12, color: ThemeFactory.Warm, wrap: true).Into(_requestBox);
+        _supplies = Make.Button(Text.T("PAD_SUPPLIES"), () => _session.Hud.ShowState(StateTab.Supplies), "crate", Text.T("PAD_SUPPLIES_HINT")).Into(_requestBox);
         // Without a width, a text that wraps asks for a very tall panel until the first layout.
         _seats.CustomMinimumSize = _refusal.CustomMinimumSize = new Vector2(WideWidth, 0);
         _furnish = Make.Button(Text.T("FURNISH"), () => _session.Furnish(_session.Selection.Id), "furnish", Text.T("FURNISH_HINT")).Into(box);
         _toggle = Make.Button("", ToggleBuilding).Into(box);
         _demolish = Make.Button("", Demolish, "demolish").Into(box);
-        foreach (var button in new[] { _furnish, _toggle, _demolish, _call, _open })
+        foreach (var button in new[] { _furnish, _toggle, _demolish, _call, _open, _supplies })
         {
             button.AddThemeFontSizeOverride("font_size", 13);
             button.AddThemeConstantOverride("icon_max_width", 18);
@@ -78,6 +79,12 @@ public sealed partial class SelectionPanel : PanelContainer
             option.Toggled += _ => { _session.Sim.SetPad(_session.Selection.Id, _people.ButtonPressed, _trade.ButtonPressed); Refresh(); };
             return option;
         }
+    }
+
+    /// <summary>A text that has just been given its width needs fewer lines than it asked for at first.</summary>
+    public override void _Process(double delta)
+    {
+        if (Visible && Size.Y > GetCombinedMinimumSize().Y + 1) ResetSize();
     }
 
     private const float NarrowWidth = 186, WideWidth = 226;
@@ -126,6 +133,13 @@ public sealed partial class SelectionPanel : PanelContainer
             _rows.Show([]);
             return true;
         }
+        if (grid.Water[cell] is var water and not WaterKind.None)
+        {
+            _title.Text = Text.T(water == WaterKind.River ? "CELL_RIVER" : "CELL_SWAMP");
+            Subtitle(Text.T(water == WaterKind.River ? "CELL_RIVER_DESC" : "CELL_SWAMP_DESC"), ThemeFactory.Muted);
+            _rows.Show([]);
+            return true;
+        }
         if (!grid.Measured[cell])
         {
             Subtitle(Text.T("CELL_UNMEASURED"), ThemeFactory.Muted);
@@ -143,6 +157,8 @@ public sealed partial class SelectionPanel : PanelContainer
         if (grid.Debris[cell]) rows.Add(new(Text.T("CELL_DEBRIS"), Color: ThemeFactory.Warm));
         if (grid.HotspotAt(cell) is { } hotspot)
             rows.Add(new(Text.T("CELL_HOTSPOT", Text.Whole(Math.Ceiling(100 * hotspot.Strength / hotspot.InitialStrength))), Color: ThemeFactory.Danger));
+        if (grid.HasDrum[cell]) rows.Add(grid.Drums.Find(d => d.Cell == cell) is { Progress: > 0 } drum ? new(Text.T("CELL_DRUM_DIGGING"), Fraction: drum.Progress) : new(Text.T("CELL_DRUM"), Color: ThemeFactory.Danger));
+        if (grid.Zone[cell] != State.HomeZone) rows.Add(new(Text.T("CELL_UNREACHABLE"), Color: ThemeFactory.Warm));
         if (grid.Marked[cell]) rows.Add(new(Text.T("CELL_MARKED"), Color: new Color("7fd0ff")));
         _rows.Show(rows);
         return true;
@@ -168,7 +184,7 @@ public sealed partial class SelectionPanel : PanelContainer
         {
             if (Math.Abs(item.Value) < 0.005) continue;
             var name = Text.T("SOURCE_" + item.Source);
-            if (item.Source is DoseSource.Hotspot or DoseSource.WasteStore)
+            if (item.Source is DoseSource.Hotspot or DoseSource.Drum or DoseSource.WasteStore)
                 name = Text.T("SOURCE_DISTANCE", name, Text.Number(item.DistanceCells));
             rows.Add(new(name, Text.Dose(item.Value).Replace("-", "−")));
         }
@@ -179,20 +195,22 @@ public sealed partial class SelectionPanel : PanelContainer
     {
         _title.Text = Text.BuildingName(b.Def.Id);
         var color = b.Status is BuildingStatus.Working ? ThemeFactory.Accent
-            : b.Status is BuildingStatus.UnderConstruction or BuildingStatus.NoSun or BuildingStatus.NoWind ? ThemeFactory.Ink : ThemeFactory.Warm;
+            : b.Status is BuildingStatus.UnderConstruction or BuildingStatus.OpeningMine or BuildingStatus.NoSun or BuildingStatus.NoWind ? ThemeFactory.Ink : ThemeFactory.Warm;
         Subtitle(b.Def.Crate ? Text.T(b.Opened ? "CRATE_OPENED" : "CRATE_CLOSED") : Text.T("STATUS_" + b.Status), color);
 
         var rows = new List<Row>();
         Detail(rows, new(Text.BuildingDescription(b.Def.Id), Color: ThemeFactory.Muted));
         if (!b.Completed) rows.Add(new(Text.T("BUILDING_PROGRESS", Text.Whole(b.BuildProgress * 100)), Fraction: b.BuildProgress));
         else if (!b.Def.Mine) ShowWork(b, rows);
+        if (b is { Completed: true, Connected: true } && (b.Def.Distribution || b.Stations.Any(s => s.UsesNetwork) && (_expanded || b.Service < 0.995)))
+            rows.Add(new(Text.T("BUILDING_SERVICE"), Text.T("PERCENT", Text.Whole(ServiceOf(b) * 100)), ServiceOf(b) < State.Config.Balance.Distribution.WarnBelow ? ThemeFactory.Warm : ThemeFactory.Accent, ServiceOf(b)));
         if (b.Def.Electrical && b.Completed)
         {
             rows.Add(new(Text.T("BUILDING_CONDITION"), $"{Text.Whole(b.Condition * 100)} %",
                 b.Condition < 0.25 ? ThemeFactory.Danger : b.Condition < State.Config.Balance.Wear.RepairBelow ? ThemeFactory.Warm : ThemeFactory.Accent, b.Condition));
             if (b.RepairProgress > 0) rows.Add(new(Text.T("BUILDING_REPAIRING"), Fraction: b.RepairProgress));
         }
-        if (b.Completed) ShowCrew(b, rows);
+        if (b.Completed || b.Def.Mine) ShowCrew(b, rows);
         if (b.Def.Crate && !b.Opened)
         {
             rows.Add(new(Text.T("CRATE_CONTENTS"), Heading: true));
@@ -217,6 +235,7 @@ public sealed partial class SelectionPanel : PanelContainer
         if (b.Def.StorageOf(ResourceType.Waste) > 0) ShowFill(ResourceType.Waste, rows);
         if (b.Def.Id == "energy_collector") ShowFill(ResourceType.Energy, rows);
         if (b.Def.Id == "water_tank") ShowFill(ResourceType.Water, rows);
+        if (b.Def.StorageOf(ResourceType.RawWater) > 0) ShowFill(ResourceType.RawWater, rows);
         if (b.Def.InteriorShielding > 0) Detail(rows, new(Text.T("BUILDING_SHIELD", Text.Number(b.Def.InteriorShielding))));
         _rows.Show(rows);
         ShowCables(b);
@@ -225,11 +244,15 @@ public sealed partial class SelectionPanel : PanelContainer
         _toggle.Visible = b.Completed && !b.Def.Mine && b.Stations.Any(s => s.NeedsPeople || s.Consumes.Count > 0);
         _toggle.Text = Text.T(b.Enabled ? "BUILDING_DISABLE" : "BUILDING_ENABLE");
         _demolish.Visible = b.Def.Demolishable && (!b.Def.Crate || b.Opened) && _session.Tools.Room != b;
-        _demolish.Text = Text.T(b.Def.Crate ? "CRATE_RECYCLE" : b.Completed ? "BUILDING_DEMOLISH" : "BUILDING_CANCEL");
+        _demolish.Text = Text.T(b.Def.Crate ? "CRATE_RECYCLE" : MiningSystem.IsUseless(State, b) ? "MINER_POST_PACK" : b.Completed ? "BUILDING_DEMOLISH" : "BUILDING_CANCEL");
         _demolish.Disabled = b.Def.Crate && !_session.Sim.CanRecycleCrate(b);
         _demolish.TooltipText = _demolish.Disabled ? Text.T("REASON_StillNeeded") : "";
         return true;
     }
+
+    /// <summary>A station passes on what it receives, which may be more than what reaches the ground where it stands.</summary>
+    private double ServiceOf(Building b) => !b.Def.Distribution ? b.Service
+        : DistributionSystem.Nodes(State).Where(n => n.Station == b).Select(n => n.Service).DefaultIfEmpty(0).First();
 
     /// <summary>What it makes and uses right now, added up, and how each of its machines is doing.</summary>
     private void ShowWork(Building b, List<Row> rows)
@@ -261,15 +284,28 @@ public sealed partial class SelectionPanel : PanelContainer
 
     private void ShowCrew(Building b, List<Row> rows)
     {
-        var job = b.Def.Mine ? JobType.Mine : JobType.Operate;
-        var crew = State.Colonists.Where(c => c.Job == job && c.Target == b.Id).ToList();
-        if (b.Def.Mine) rows.Add(new(Text.T("ROLE_" + b.Def.Role), $"{crew.Count}/{b.Def.Workers}"));
-        else
-            foreach (var role in b.Stations.Where(s => s.NeedsPeople).Select(s => s.Role).Distinct())
+        // The post shows the same as its mine: who is inside and how each one is doing.
+        if ((b.Def.MinerPost ? MiningSystem.MineOf(State, b) : b.Def.Mine ? b : null) is { } mine)
+        {
+            var miners = State.Colonists.Where(c => c.Job == JobType.Mine && c.Target == mine.Id).ToList();
+            if (mine.OreTotal > 0) rows.Add(new(Text.T("MINE_ORE_LEFT"), Text.T("RESOURCE_AMOUNT", Text.Number(mine.OreLeft, 0), Text.Amount(ResourceType.Ore, mine.OreTotal, 0)),
+                MiningSystem.IsRunningOut(State, mine) || mine.OreLeft <= 0 ? ThemeFactory.Warm : ThemeFactory.Accent, mine.OreLeft / mine.OreTotal));
+            if (mine.Status is BuildingStatus.NoPost or BuildingStatus.Exhausted) return;
+            if (!mine.Completed)
             {
-                var (there, posts) = (crew.Count(c => c.Role == role), b.PostsFor(role));
-                rows.Add(new(Text.T("ROLE_" + role), $"{there}/{posts}", there < posts ? ThemeFactory.Warm : ThemeFactory.Ink));
+                if (b != mine) rows.Add(new(Text.T("MINE_OPENING", Text.Whole(mine.BuildProgress * 100)), Fraction: mine.BuildProgress));
+                return;
             }
+            rows.Add(new(Text.T("ROLE_" + mine.Def.Role), $"{miners.Count}/{mine.Def.Workers}"));
+            foreach (var c in miners) rows.Add(c.Arrived ? Digging(c, c.Name) : new(c.Name, Text.T("DOING_GOING")));
+            return;
+        }
+        var crew = State.Colonists.Where(c => c.Job == JobType.Operate && c.Target == b.Id).ToList();
+        foreach (var role in b.Stations.Where(s => s.NeedsPeople).Select(s => s.Role).Distinct())
+        {
+            var (there, posts) = (crew.Count(c => c.Role == role), b.PostsFor(role));
+            rows.Add(new(Text.T("ROLE_" + role), $"{there}/{posts}", there < posts ? ThemeFactory.Warm : ThemeFactory.Ink));
+        }
         foreach (var c in crew) Detail(rows, new(c.Name, c.Arrived ? " " : Text.T("DOING_GOING")));
     }
 
@@ -309,6 +345,7 @@ public sealed partial class SelectionPanel : PanelContainer
         {
             _people.SetPressedNoSignal(pad.AcceptsPeople);
             _trade.SetPressedNoSignal(pad.AcceptsTrade);
+            _supplies.Text = State.SupplyIn >= 0 ? Text.T("PAD_SUPPLIES_COMING", Text.Whole(State.SupplyIn)) : Text.T("PAD_SUPPLIES");
         }
         _seats.Text = Text.T("PAD_REQUEST", State.Request.Values.Sum(), ArrivalSystem.Seats(State));
         foreach (var (role, label) in _wanted) label.Text = State.Request.GetValueOrDefault(role).ToString();
@@ -348,7 +385,7 @@ public sealed partial class SelectionPanel : PanelContainer
     {
         _title.Text = c.Name;
         _toggle.Visible = _demolish.Visible = false;
-        Subtitle($"{Text.T("SCIENTIST_CLASS", Text.T("ROLE_" + c.Role))}\n{Doing(State, c)}", HealthSystem.Bedridden(State, c) ? ThemeFactory.Danger : ThemeFactory.Ink);
+        Subtitle($"{Text.T("SCIENTIST_CLASS", Text.T("ROLE_" + c.Role))}\n{Doing(State, c)}", HealthSystem.IsPatient(State, c) ? ThemeFactory.Danger : ThemeFactory.Ink);
         var illness = new List<Row>();
         if (c.Illness != Illness.None)
         {
@@ -363,18 +400,24 @@ public sealed partial class SelectionPanel : PanelContainer
             Need("NEED_Health", c.Health / 100),
             Need("NEED_Hydration", c.Hydration),
             Need("NEED_Nutrition", c.Nutrition),
-            Need("NEED_Protein", c.Protein),
+            Need("NEED_Protein", c.Protein) with { Value = Text.T("MEATLESS_DAYS", Text.Whole(Math.Floor(HealthSystem.DaysWithoutMeat(State, c))), Text.Whole(State.Config.Balance.Health.MeatlessDays)) },
             Need("NEED_Rest", c.Rest),
             Need("NEED_Oxygen", c.Oxygen),
             new(Text.T("NEED_Radiation"), $"{Text.Whole(c.Radiation * 100)} % · {RadiationState(State, c)}", RadiationColor(State, c), c.Radiation),
             .. illness,
             new(Text.T("BUILDING_EFFICIENCY", Text.Whole(ColonistSystem.Efficiency(State, c) * 100))),
-            .. c.Load > 0 ? new[] { new Row(Text.T("CARRYING", Text.Amount(ResourceType.Ore, c.Load))) } : [],
+            .. c is { Job: JobType.Mine, Arrived: true } ? new[] { Digging(c, Text.T("MINE_UNIT")) } : [],
+            .. MiningSystem.Carried(c) is var carried and > 0 && !(c is { Job: JobType.Mine, Arrived: true }) ? new[] { new Row(Text.T("CARRYING", Text.Amount(ResourceType.Ore, carried))) } : [],
+            .. c.HasDrum ? new[] { new Row(Text.T("CARRYING_DRUM")) } : [],
             .. c.TreatmentProgress > 0 ? new[] { new Row(Text.T("TREATMENT"), Fraction: c.TreatmentProgress) } : [],
             .. c.Healing > 0 ? new[] { new Row(Text.T("HEALING"), Fraction: c.Healing) } : [],
         ]);
         return true;
     }
+
+    /// <summary>How far the unit of ore that they are taking out is, and how many they already have.</summary>
+    private Row Digging(Colonist c, string name) =>
+        new(name, Text.T("MINE_LOAD", Text.Whole(MiningSystem.Progress(c) * 100), MiningSystem.Carried(c), State.Config.Balance.Mining.LoadSize), ThemeFactory.Accent, MiningSystem.Progress(c));
 
     private static Row Need(string key, double value) => new(Text.T(key), $"{Text.Whole(value * 100)} %",
         value < 0.25 ? ThemeFactory.Danger : value < 0.5 ? ThemeFactory.Warm : ThemeFactory.Accent, value);
@@ -384,9 +427,10 @@ public sealed partial class SelectionPanel : PanelContainer
         if (ColonistSystem.IsCamping(c) && !c.OutOfOxygen)
             return Text.T(HealthSystem.NeedsMedic(state, c) ? "CAMPING_WaitingMedic" : "CAMPING_Rest");
         if (c.Job == JobType.Rest)
-            return Text.T(HealthSystem.NeedsMedic(state, c) ? "RESTING_WaitingMedic" : HealthSystem.Bedridden(state, c) ? "RESTING_Recovering" : c.Withdrawn ? "RESTING_Withdrawn"
+            return Text.T(HealthSystem.NeedsMedic(state, c) && HealthSystem.IsPatient(state, c) ? "RESTING_WaitingMedic" : HealthSystem.Bedridden(state, c) ? "RESTING_Recovering" : c.Withdrawn ? "RESTING_Withdrawn"
                 : c.OutOfOxygen ? "RESTING_OutOfOxygen" : c.Tired ? "RESTING_Tired" : "DOING_Rest");
         var target = c.Job is JobType.Operate or JobType.Repair or JobType.Build && state.BuildingById(c.Target) is { } b ? Text.BuildingName(b.Def.Id) : "";
+        if (c is { Job: JobType.Haul, HasDrum: true }) return Text.T("DOING_HaulDrum");
         if (c.Job == JobType.Treat) target = state.ColonistById(c.Target)?.Name ?? "";
         return Text.T("DOING_" + c.Job, target);
     }
@@ -422,6 +466,8 @@ public sealed partial class SelectionPanel : PanelContainer
 
     private void Demolish()
     {
-        if (_session.Sim.Demolish(_session.Selection.Id).Ok) _session.Select(Selection.None);
+        var done = _session.Sim.Demolish(_session.Selection.Id);
+        if (done.Ok) _session.Select(Selection.None);
+        else _session.Hud.Toast(ToolController.Reason(done), "alert");
     }
 }

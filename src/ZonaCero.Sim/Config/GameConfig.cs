@@ -12,6 +12,8 @@ public sealed class GameConfig
         IReadOnlyList<FurnitureDef> furniture,
         IReadOnlyList<SectorDef> sectors,
         IReadOnlyList<ObjectiveDef> objectives,
+        IReadOnlyList<MilestoneDef> milestones,
+        SuppliesConfig supplies,
         IReadOnlyList<string> colonistNames)
     {
         Balance = balance;
@@ -19,7 +21,10 @@ public sealed class GameConfig
         Furniture = furniture;
         Sectors = sectors;
         Objectives = objectives;
+        Milestones = milestones;
+        Supplies = supplies;
         ColonistNames = colonistNames;
+        Mine = buildings.Single(b => b.Mine);
         _buildingsById = buildings.ToDictionary(b => b.Id);
         _furnitureById = furniture.ToDictionary(f => f.Id);
     }
@@ -29,7 +34,12 @@ public sealed class GameConfig
     public IReadOnlyList<FurnitureDef> Furniture { get; }
     public IReadOnlyList<SectorDef> Sectors { get; }
     public IReadOnlyList<ObjectiveDef> Objectives { get; }
+    public IReadOnlyList<MilestoneDef> Milestones { get; }
+    public SuppliesConfig Supplies { get; }
     public IReadOnlyList<string> ColonistNames { get; }
+
+    /// <summary>What a miners' post opens in a mountain.</summary>
+    public BuildingDef Mine { get; }
 
     public BuildingDef Building(string id) => _buildingsById[id];
     public bool HasBuilding(string id) => _buildingsById.ContainsKey(id);
@@ -45,6 +55,9 @@ public sealed record BalanceConfig
     public required SunConfig Sun { get; init; }
     public required TurbineConfig Turbine { get; init; }
     public required CablesConfig Cables { get; init; }
+    public required DistributionConfig Distribution { get; init; }
+    public required BridgesConfig Bridges { get; init; }
+    public required DrumsConfig Drums { get; init; }
     public required RadiationConfig Radiation { get; init; }
     public required DustConfig Dust { get; init; }
     public required WindConfig Wind { get; init; }
@@ -86,6 +99,38 @@ public sealed record TurbineConfig
 {
     public required double StartsAt { get; init; }
     public required double FullAt { get; init; }
+}
+
+/// <summary>What the energy and the water lose on their way.</summary>
+public sealed record DistributionConfig
+{
+    /// <summary>Cells around the place where the expedition landed that need no station.</summary>
+    public required double StartReach { get; init; }
+    /// <summary>Cells around a distribution station with full service.</summary>
+    public required double StationReach { get; init; }
+    /// <summary>Share lost with every cell farther than that.</summary>
+    public required double LossPerCell { get; init; }
+    /// <summary>What always arrives, however far.</summary>
+    public required double MinService { get; init; }
+    /// <summary>Below this service the player is warned.</summary>
+    public required double WarnBelow { get; init; }
+}
+
+public sealed record BridgesConfig
+{
+    /// <summary>Longest one, in cells.</summary>
+    public required int MaxLength { get; init; }
+}
+
+/// <summary>The buried drums, and what it takes to get rid of one.</summary>
+public sealed record DrumsConfig
+{
+    public required double SecondsToUnearth { get; init; }
+    /// <summary>What each one takes up in the waste stores.</summary>
+    public required double Waste { get; init; }
+    /// <summary>What the rain washes out of each one into the ground around it.</summary>
+    public required double RainGroundPerSecond { get; init; }
+    public required double RainRadius { get; init; }
 }
 
 public sealed record CablesConfig
@@ -194,8 +239,20 @@ public sealed record WearConfig
 
 public sealed record MiningConfig
 {
-    public required double LoadSize { get; init; }
-    public required double SecondsPerLoad { get; init; }
+    /// <summary>Whole units carried back to the base on each trip.</summary>
+    public required int LoadSize { get; init; }
+    public required double SecondsPerUnit { get; init; }
+    /// <summary>Cells between a miners' post and the entrance of its mine, at most.</summary>
+    public required double PostReach { get; init; }
+    /// <summary>Cells of mountain between two mines that still have ore, at least.</summary>
+    public required double EntranceGap { get; init; }
+    /// <summary>Cells around the entrance that a vein spreads over, and what each one of mountain adds to it.</summary>
+    public required double VeinRadius { get; init; }
+    public required double OrePerCell { get; init; }
+    /// <summary>Ore of the poorest vein. Thanks to it there is always something left to dig, however old the game.</summary>
+    public required double MinOre { get; init; }
+    /// <summary>Share left at which the player is warned.</summary>
+    public required double WarnBelow { get; init; }
     public required double AccidentPerMinute { get; init; }
 }
 
@@ -223,11 +280,11 @@ public sealed record HealthConfig
     /// <summary>Outdoors, multiplied by the radiation of the body.</summary>
     public required double InfectionPerMinute { get; init; }
 
-    /// <summary>Time from a varied diet to malnutrition without tasting meat.</summary>
-    public required double ProteinSeconds { get; init; }
+    /// <summary>Days in a row without tasting meat after which malnutrition appears, and those after which the player is warned.</summary>
+    public required double MeatlessDays { get; init; }
+    public required double MeatlessWarnDays { get; init; }
+    /// <summary>A whole portion starts the count again.</summary>
     public required double MeatPerMeal { get; init; }
-    public required double ProteinPerMeal { get; init; }
-    public required double ProteinHealedAt { get; init; }
 
     public required double TreatmentSeconds { get; init; }
     public required Dictionary<Illness, IllnessDef> Illnesses { get; init; }
@@ -238,6 +295,8 @@ public sealed record IllnessDef
     /// <summary>Supplies that the cure takes. 0 = a medic is of no use.</summary>
     public int Medicine { get; init; }
     public bool Bedridden { get; init; }
+    /// <summary>They stay on their feet until there is a free bed in an infirmary and supplies for the cure, and then they go there to wait for a medic.</summary>
+    public bool TreatedInBed { get; init; }
     /// <summary>Speed at work, for those who can still work.</summary>
     public double WorkFactor { get; init; } = 1;
     /// <summary>Health lost as soon as it happens.</summary>
@@ -324,6 +383,9 @@ public sealed record ColonistsConfig
     public required double CautionOxygenSeconds { get; init; }
     public required double DangerOxygenSeconds { get; init; }
     public required double RefillSeconds { get; init; }
+    /// <summary>Indoors without any pure oxygen: speed at which the suits are refilled, and how full they get, from 0 to 1.</summary>
+    public required double StuffyRefillFactor { get; init; }
+    public required double StuffyOxygenLimit { get; init; }
     /// <summary>How well they sleep and refill their suits without a bed or a roof, compared with doing it at home.</summary>
     public required double CampFactor { get; init; }
     public required int BuildersPerSite { get; init; }
@@ -331,6 +393,8 @@ public sealed record ColonistsConfig
     public required double HelperEfficiency { get; init; }
     public required double DecisionSeconds { get; init; }
     public required double ReviewSeconds { get; init; }
+    /// <summary>How often whoever has nothing to do goes out for a stroll instead of staying in a room, from 0 to 1.</summary>
+    public required double StrollChance { get; init; }
 
     /// <summary>Average consumption of each person.</summary>
     public double FoodPerMinute => MealFood / ((1 - HungryBelow) * HungerSeconds / 60);
@@ -402,6 +466,10 @@ public sealed record BuildingDef
     /// <summary>What it already has inside when it is finished.</summary>
     public List<StarterDef> Starter { get; init; } = [];
     public bool Buildable { get; init; } = true;
+    /// <summary>Points of the State that its blueprint costs. 0 = everybody knows how to build it.</summary>
+    public int Blueprint { get; init; }
+    /// <summary>Building that this one takes further. If it has a blueprint too, that one comes first.</summary>
+    public string? Improves { get; init; }
     public bool Demolishable { get; init; } = true;
     public Dictionary<ResourceType, double> Cost { get; init; } = [];
     public double CostGrowth { get; init; } = 1;
@@ -411,6 +479,14 @@ public sealed record BuildingDef
     public Role Role { get; init; }
     /// <summary>Natural mine: it comes with the map and needs only to be explored.</summary>
     public bool Mine { get; init; }
+    /// <summary>Miners work the closest mine from here.</summary>
+    public bool MinerPost { get; init; }
+    /// <summary>Keeps up the strength of the energy and the water around it.</summary>
+    public bool Distribution { get; init; }
+    /// <summary>It goes on the bank of a river.</summary>
+    public bool Riverside { get; init; }
+    /// <summary>From one bank to the other, over a river or a swamp. Its cost is per cell of length.</summary>
+    public bool Bridge { get; init; }
     /// <summary>Radiation and rain damage it, and it needs spare parts.</summary>
     public bool Electrical { get; init; }
     public PowerSource PowerSource { get; init; }
@@ -429,6 +505,8 @@ public sealed record BuildingDef
     public double RefillSpeed { get; init; } = 1;
     public int Beds { get; init; }
     public int Seats { get; init; }
+    /// <summary>People who live better thanks to it.</summary>
+    public double Comfort { get; init; }
     /// <summary>Food needed per meal, compared with eating a cold ration.</summary>
     public double MealFactor { get; init; } = 1;
     /// <summary>Stretchers for the sick and injured.</summary>
@@ -461,6 +539,12 @@ public sealed record BuildingDef
     /// <summary>The one by default is the first.</summary>
     public int SizeCount => 1 + Bigger.Count;
     public SizeDef SizeAt(int index) => index <= 0 ? new SizeDef { Width = Width, Height = Height } : Bigger[Math.Min(index, Bigger.Count) - 1];
+
+    /// <summary>What comes one by one can be turned. What is dragged by the dozen is one cell and looks the same from every side.</summary>
+    public bool Turnable => Buildable && !DragPlace && !Riverside;
+    /// <summary>Cells it takes up with one of its sizes, after some quarter turns.</summary>
+    public SizeDef Footprint(int size, int turn) =>
+        SizeAt(size) is var s && turn % 2 == 0 ? s : new SizeDef { Width = s.Height, Height = s.Width };
 }
 
 public enum PowerSource { Constant, Sun, Wind }
@@ -532,7 +616,9 @@ public sealed record SectorDef
     /// <summary>Where the tutorial suggests to put the first buildings.</summary>
     public required SiteDef Site { get; init; }
     public required List<StartBuildingDef> StartBuildings { get; init; }
-    public required List<MountainDef> Mountains { get; init; }
+    public required MountainsDef Mountains { get; init; }
+    public required WatersDef Waters { get; init; }
+    public required DumpsDef Dumps { get; init; }
     public required List<HotspotDef> Hotspots { get; init; }
 }
 
@@ -552,12 +638,76 @@ public sealed record StartBuildingDef
     public required int Dy { get; init; }
 }
 
-/// <summary>The direction is random; the distance to the camp is not.</summary>
-public sealed record MountainDef
+/// <summary>One river that crosses the whole map, and a few swamps. Pairs are a minimum and a maximum.</summary>
+public sealed record WatersDef
 {
-    public required double Distance { get; init; }
+    /// <summary>Of the river, in cells.</summary>
+    public required double[] RiverWidth { get; init; }
+    /// <summary>Cells from the first building site to the closest stretch of the river, more or less.</summary>
+    public required double[] RiverDistance { get; init; }
+    /// <summary>Degrees that it swings to each side of its way.</summary>
+    public required double[] RiverSwing { get; init; }
+    public required int[] Swamps { get; init; }
+    public required double[] SwampRadius { get; init; }
+    /// <summary>Cells around the first building site without swamps.</summary>
+    public required double SwampClear { get; init; }
+    /// <summary>Smaller pieces of land cut off by the water disappear.</summary>
+    public required int MinIsland { get; init; }
+    /// <summary>Share of the land that can be reached from the camp without any bridge, at least.</summary>
+    public required double HomeShare { get; init; }
+    /// <summary>Cells of bank and of foot of a mountain that can be reached without any bridge, closer to the camp than <see cref="NearRadius"/>.</summary>
+    public required int NearBank { get; init; }
+    public required int NearFoot { get; init; }
+    public required double NearRadius { get; init; }
+}
+
+/// <summary>Places where drums were buried. Pairs are a minimum and a maximum.</summary>
+public sealed record DumpsDef
+{
+    public required int[] Count { get; init; }
+    public required int[] Drums { get; init; }
     public required double Radius { get; init; }
-    public required bool Mine { get; init; }
+    public required double[] Strength { get; init; }
+    /// <summary>Cells from the camp to the first one; the others are farther than its minimum.</summary>
+    public required double[] Nearest { get; init; }
+    /// <summary>Cells between two of them.</summary>
+    public required double Gap { get; init; }
+}
+
+/// <summary>What all the maps of a sector have in common. Pairs are a minimum and a maximum, and shares go from 0 to 1.</summary>
+public sealed record MountainsDef
+{
+    /// <summary>Cells around the middle of the first building site that no mountain reaches.</summary>
+    public required double ClearRadius { get; init; }
+    /// <summary>Share of the map that they take up.</summary>
+    public required double[] Share { get; init; }
+    /// <summary>Open share of the cells closer to the camp than <see cref="NearRadius"/>: room to begin with, and something to mine.</summary>
+    public required double[] NearOpen { get; init; }
+    public required double NearRadius { get; init; }
+    public required double[] CragRadius { get; init; }
+    /// <summary>Each game takes one.</summary>
+    public required List<LayoutDef> Layouts { get; init; }
+}
+
+/// <summary>A way of spreading the mountains. What is neither a range nor a massif is a lone crag.</summary>
+public sealed record LayoutDef
+{
+    public required string Id { get; init; }
+    public double Weight { get; init; } = 1;
+    public required double[] Share { get; init; }
+    /// <summary>Odds that each piece is a range or a massif.</summary>
+    public required double Ranges { get; init; }
+    public required double Massifs { get; init; }
+    /// <summary>Of the ranges, in cells. The thickness is half of the real one.</summary>
+    public required double[] Length { get; init; }
+    public required double[] Thickness { get; init; }
+    /// <summary>Degrees that a range may turn at each cell.</summary>
+    public required double Bend { get; init; }
+    public required double[] MassifRadius { get; init; }
+    /// <summary>All the ranges follow the same way, with long valleys between them.</summary>
+    public bool Parallel { get; init; }
+    /// <summary>Almost everything is on one side of the camp.</summary>
+    public bool OneSide { get; init; }
 }
 
 public sealed record HotspotDef
@@ -582,7 +732,9 @@ public enum ObjectiveCondition
     CrateOpened,
     Stability,
     HotspotsRemoved,
-    MinesFound,
+    DrumsRemoved,
+    /// <summary>Mines with their entrance open and their post, or already exhausted.</summary>
+    MinesOpened,
     OreDelivered,
     /// <summary>Percentage of the building site of the sector.</summary>
     SiteMeasured,
@@ -593,6 +745,49 @@ public enum ObjectiveCondition
     ResourceProduced,
     /// <summary>Subject = piece of furniture.</summary>
     Furnished,
+    Day,
+    RaidsRepelled,
+    /// <summary>Whatever the player has built, except what is placed by dragging.</summary>
+    Buildings,
+    /// <summary>Different buildings with a blueprint.</summary>
+    AdvancedBuilt,
+}
+
+/// <summary>Something that the State recognises with its points.</summary>
+public sealed record MilestoneDef
+{
+    public required string Id { get; init; }
+    /// <summary>Part of the game that it belongs to, from 1 to 5.</summary>
+    public required int Stage { get; init; }
+    public required ObjectiveCondition Condition { get; init; }
+    public string? Subject { get; init; }
+    public required double Target { get; init; }
+    public required int Points { get; init; }
+}
+
+public sealed record SuppliesConfig
+{
+    public required double FlightSeconds { get; init; }
+    public required double CooldownSeconds { get; init; }
+    public required int CratesPerFlight { get; init; }
+    /// <summary>Every crate of a flight has the same size.</summary>
+    public required List<SupplySizeDef> Sizes { get; init; }
+    public required List<SupplyCrateDef> Crates { get; init; }
+}
+
+/// <summary>How many times the contents and the price of a small crate.</summary>
+public sealed record SupplySizeDef
+{
+    public required string Id { get; init; }
+    public required double Contents { get; init; }
+    public required int Price { get; init; }
+}
+
+public sealed record SupplyCrateDef
+{
+    public required string Id { get; init; }
+    public required int Price { get; init; }
+    public required Dictionary<ResourceType, double> Contents { get; init; }
 }
 
 public sealed record ObjectiveDef

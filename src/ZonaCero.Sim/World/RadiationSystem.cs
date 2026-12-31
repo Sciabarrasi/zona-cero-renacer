@@ -2,7 +2,7 @@ using ZonaCero.Sim.Colony;
 
 namespace ZonaCero.Sim.World;
 
-public enum DoseSource { Ground, Hotspot, WasteStore, Dust, Shielding }
+public enum DoseSource { Ground, Hotspot, Drum, WasteStore, Dust, Shielding }
 
 /// <summary>One line of the explanation of a dose. Shielding has a negative value.</summary>
 public readonly record struct DoseItem(DoseSource Source, double Value, double DistanceCells);
@@ -102,6 +102,8 @@ public static class RadiationSystem
         foreach (var h in state.Grid.Hotspots)
             if (h.Active)
                 yield return (state.Grid.X(h.Cell), state.Grid.Y(h.Cell), h.Strength, DoseSource.Hotspot);
+
+        foreach (var d in state.Grid.Drums) yield return (state.Grid.X(d.Cell), state.Grid.Y(d.Cell), d.Strength, DoseSource.Drum);
 
         var fill = Math.Min(1.5, state.Economy.Fill(ResourceType.Waste));
         if (fill <= 0) yield break;

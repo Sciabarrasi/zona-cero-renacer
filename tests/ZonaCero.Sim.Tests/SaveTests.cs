@@ -209,6 +209,67 @@ public sealed class SaveTests : IDisposable
     }
 
     [Fact]
+    public void Mines_from_before_they_were_dug_stay_open_with_their_posts()
+    {
+        var sim = TestGame.Clean();
+        var (mine, left) = (sim.WithMine(), sim.WithMine(1));
+        sim.Demolish(MiningSystem.PostOf(sim.State, left)!.Id);
+        sim.State.Colonists[0].Illness = Illness.Malnutrition;
+        foreach (var c in sim.State.Colonists) c.Protein = 0.1;
+        var root = System.Text.Json.Nodes.JsonNode.Parse(Snapshot(sim))!.AsObject();
+        root["format"] = 7;
+        foreach (var b in root["buildings"]!.AsArray())
+        {
+            b!.AsObject().Remove("mine");
+            if ((string)b["def"]! == "mine") b["builtSeconds"] = 0;
+        }
+
+        var loaded = SaveSerializer.Deserialize(root.ToJsonString()).Restore(TestGame.Config);
+        var found = loaded.State.BuildingById(mine.Id)!;
+        Assert.True(found.Completed && loaded.State.BuildingById(left.Id)!.Completed);
+        Assert.NotNull(MiningSystem.PostOf(loaded.State, found));
+        Assert.Null(MiningSystem.PostOf(loaded.State, loaded.State.BuildingById(left.Id)!));
+        Assert.Equal(1, loaded.State.MinesOpened);
+        // Whoever is well starts to count the days without meat again.
+        Assert.Equal(Illness.Malnutrition, loaded.State.Colonists[0].Illness);
+        Assert.All(loaded.State.Colonists.Skip(1), c => Assert.Equal(1, c.Protein));
+        loaded.Run(60);
+        Assert.Equal(loaded.State.Colonists.Count, sim.State.Colonists.Count);
+    }
+
+    [Fact]
+    public void A_map_from_before_the_rivers_stays_as_it_was_and_its_mines_get_a_vein()
+    {
+        var sim = TestGame.Clean();
+        var mine = sim.WithMine();
+        var root = System.Text.Json.Nodes.JsonNode.Parse(Snapshot(sim))!.AsObject();
+        root["format"] = 9;
+        root.Remove("water");
+        root.Remove("drums");
+        foreach (var b in root["buildings"]!.AsArray())
+            foreach (var added in new[] { "oreTotal", "oreLeft" }) b!.AsObject().Remove(added);
+        var loaded = SaveSerializer.Deserialize(root.ToJsonString()).Restore(TestGame.Config);
+        Assert.False(loaded.State.Grid.HasWater);
+        Assert.Empty(loaded.State.Grid.Drums);
+        // Without the nine cells of the entrance, which are already open.
+        Assert.InRange(loaded.State.BuildingById(mine.Id)!.OreLeft, mine.OreTotal - 100, mine.OreTotal);
+        loaded.Run(30);
+    }
+
+    [Fact]
+    public void Rivers_drums_and_what_is_left_of_a_vein_are_saved()
+    {
+        var sim = Simulation.NewGame(TestGame.Config, 7, Difficulty.Easy);
+        sim.State.Grid.Drums[0].Progress = 0.4;
+        sim.State.Colonists[0].HasDrum = true;
+        var loaded = SaveSerializer.Deserialize(Snapshot(sim)).Restore(TestGame.Config).State;
+        Assert.Equal(sim.State.Grid.Water, loaded.Grid.Water);
+        Assert.Equal(sim.State.Grid.Zone, loaded.Grid.Zone);
+        Assert.Equal(sim.State.Grid.Drums.Select(d => (d.Cell, d.Strength, d.Progress)), loaded.Grid.Drums.Select(d => (d.Cell, d.Strength, d.Progress)));
+        Assert.True(loaded.Colonists[0].HasDrum);
+    }
+
+    [Fact]
     public void Slots_are_independent_and_leave_no_temporary_files()
     {
         _store.Write(1, SaveData.Capture(TestGame.New(1).State, DateTime.UnixEpoch));
@@ -217,5 +278,18 @@ public sealed class SaveTests : IDisposable
         _store.Delete(1);
         Assert.Equal(SlotStatus.Empty, _store.Inspect(1).Status);
         Assert.Equal(SlotStatus.Ok, _store.Inspect(3).Status);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_base_that_already_stood_without_a_pump_does_not_go_back_to_the_tutorial(bool stood)
+    {
+        var sim = TestGame.New();
+        foreach (var o in TestGame.Config.Objectives.Where(o => o.Essential && o.Id != "secure_oxygen" && (stood || o.Id != "build_pad"))) sim.State.CompletedObjectives.Add(o.Id);
+        var json = Snapshot(sim).Replace($"\"format\":{SaveData.CurrentFormat}", "\"format\":8");
+        var state = SaveSerializer.Deserialize(json).Restore(TestGame.Config).State;
+        Assert.Equal(stood, ObjectiveSystem.MissionsOpen(state));
+        Assert.Equal(stood, state.CompletedObjectives.Contains("secure_oxygen"));
     }
 }

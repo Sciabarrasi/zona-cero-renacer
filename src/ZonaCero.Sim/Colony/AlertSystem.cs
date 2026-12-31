@@ -2,7 +2,7 @@ using ZonaCero.Sim.World;
 
 namespace ZonaCero.Sim.Colony;
 
-public enum AlertType { NoWater, LowWater, NoFood, LowFood, LowPower, NightReserve, WasteOverflow, WasteHigh, Raid, Ill, NoMedicine, HighRadiation, LowProtein, Rain, Broken, NoSpares, NoWeapons, NoBeds, Disconnected, NoWorkers }
+public enum AlertType { NoWater, LowWater, NoFood, LowFood, LowPower, NightReserve, WasteOverflow, WasteHigh, Raid, Ill, NoMedicine, HighRadiation, LowProtein, Rain, Broken, NoSpares, NoWeapons, NoBeds, NoPureOxygen, Disconnected, WeakService, NoWorkers, NoMinerPost, MineExhausted, MineRunningOut, NoContainers }
 
 public readonly record struct Alert(AlertType Type, bool Critical, int Count = 0);
 
@@ -29,7 +29,7 @@ public static class AlertSystem
         if (ill.Any(c => HealthSystem.DefOf(state, c)!.Medicine > economy.Stock(ResourceType.Medicine))) alerts.Add(new Alert(AlertType.NoMedicine, true));
         var irradiated = state.Colonists.Count(c => c.Radiation >= state.Config.Balance.Health.WarnFrom && c.Illness != Illness.AcuteRadiation);
         if (irradiated > 0) alerts.Add(new Alert(AlertType.HighRadiation, false, irradiated));
-        var weak = state.Colonists.Count(c => c.Protein < 0.2);
+        var weak = state.Colonists.Count(c => c.Illness != Illness.Malnutrition && HealthSystem.DaysWithoutMeat(state, c) >= state.Config.Balance.Health.MeatlessWarnDays);
         if (weak > 0) alerts.Add(new Alert(AlertType.LowProtein, false, weak));
         if (state.GuardsOnDuty > 0 && RaidSystem.ArmedGuards(state) < Math.Min(state.GuardsOnDuty, RaidSystem.GuardsNeeded(state, RaidSystem.SizeFor(state))))
             alerts.Add(new Alert(AlertType.NoWeapons, false));
@@ -38,6 +38,9 @@ public static class AlertSystem
         if (worn > 0) alerts.Add(new Alert(AlertType.Broken, false, worn));
         if (worn > 0 && economy.Stock(ResourceType.Spares) < 1) alerts.Add(new Alert(AlertType.NoSpares, false));
         if (state.Colonists.Count > state.Beds) alerts.Add(new Alert(AlertType.NoBeds, false, state.Colonists.Count - state.Beds));
+        // While they camp they breathe from the bottles they brought.
+        var breathless = (int)Math.Ceiling(state.Colonists.Count * (1 - state.OxygenCoverage) - 0.01);
+        if (breathless > 0 && ColonistSystem.HasRooms(state)) alerts.Add(new Alert(AlertType.NoPureOxygen, state.OxygenCoverage < 0.5, breathless));
         if (waste is > 0.8 and <= 1) alerts.Add(new Alert(AlertType.WasteHigh, false));
 
         if (NightIsShort(state)) alerts.Add(new Alert(AlertType.NightReserve, false));
@@ -45,6 +48,18 @@ public static class AlertSystem
         CountStatus(AlertType.Disconnected, BuildingStatus.Disconnected);
         var idle = state.Buildings.Count(b => b.Status == BuildingStatus.NoWorkers && !b.Def.Mine);
         if (idle > 0) alerts.Add(new Alert(AlertType.NoWorkers, false, idle));
+
+        var weakly = state.Buildings.Count(b => DistributionSystem.IsWeak(state, b));
+        if (weakly > 0) alerts.Add(new Alert(AlertType.WeakService, false, weakly));
+        var useless = state.Buildings.Count(b => MiningSystem.IsUseless(state, b));
+        if (useless > 0) alerts.Add(new Alert(AlertType.MineExhausted, false, useless));
+        var poor = state.Buildings.Count(b => MiningSystem.IsRunningOut(state, b) && MiningSystem.CanBeWorked(state, b));
+        if (poor > 0) alerts.Add(new Alert(AlertType.MineRunningOut, false, poor));
+        // The drums that wait for a container, unless they are being made.
+        var drums = economy.Stock(ResourceType.Container) >= 1 || state.Buildings.Any(b => b.Efficiency > 0 && b.Makes(ResourceType.Container)) ? 0 : state.Grid.Drums.Count(d => state.Grid.Marked[d.Cell]);
+        if (drums > 0) alerts.Add(new Alert(AlertType.NoContainers, false, drums));
+
+        if (MiningSystem.NeedsPost(state)) alerts.Add(new Alert(AlertType.NoMinerPost, false));
 
         alerts.Sort((a, b) => b.Critical.CompareTo(a.Critical) is var c and not 0 ? c : a.Type.CompareTo(b.Type));
         return alerts;

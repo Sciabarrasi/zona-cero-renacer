@@ -24,7 +24,7 @@ public readonly record struct Spot(Vector3 Position, float Yaw, bool Lying = fal
 /// Shape of each building. If there is a final model at res://models/&lt;id&gt;.glb (and &lt;id&gt;_roof.glb) it is used instead:
 /// replacing the provisional art needs no code.
 /// </summary>
-public static class BuildingMeshes
+public static partial class BuildingMeshes
 {
     private const string White = "d9d6cb", Grey = "8d9491", Dark = "4b5455", Orange = "d9803b", Blue = "5b8fa8",
         Green = "6f9a4d", Yellow = "e0b43f", Rust = "9a5a3a", Glass = "a9cfc9", Earth = "77664e", Floor = "a39d8f",
@@ -37,13 +37,13 @@ public static class BuildingMeshes
     private static readonly Door[] FrontDoor = [new(2, 0, true)];
 
     private static readonly HashSet<string> Rooms =
-        ["canteen", "housing", "greenhouse", "workshop", "factory", "infirmary", "airlock", "laboratory", "security_center", "depot"];
+        ["canteen", "housing", "greenhouse", "workshop", "factory", "infirmary", "airlock", "laboratory", "security_center", "depot", "purifier"];
 
     private static readonly Dictionary<string, BuildingShape> Cache = [];
     private static readonly Dictionary<string, Mesh> Ghosts = [];
 
     /// <summary>Whether it is walked into: it has walls with doors, and corridors open into it.</summary>
-    public static bool IsRoom(BuildingDef def) => Rooms.Contains(def.Id);
+    public static bool IsRoom(BuildingDef def) => Rooms.Contains(def.Id) || AdvancedRooms.Contains(def.Id);
 
     public static BuildingShape For(BuildingDef def) => For(def, def.Width, def.Height, FrontDoor);
 
@@ -84,6 +84,18 @@ public static class BuildingMeshes
         return Cache[key] = new BuildingShape(body.Build(), roof.Build());
     }
 
+    /// <summary>With its entrance boarded up, so that it can be told from afar.</summary>
+    public static BuildingShape ExhaustedMine(BuildingDef def)
+    {
+        if (Cache.TryGetValue("exhausted", out var shape)) return shape;
+        LowPoly body = new(), roof = new();
+        Generate(def, def.Width, def.Height, [], body, roof);
+        foreach (var s in new[] { body, roof })
+            s.Beam(new(-1.25f, 0.45f, 2.98f), new(1.25f, 0.95f, 2.98f), 0.26f, "a07c52").Beam(new(-1.25f, 1.05f, 3.0f), new(1.25f, 0.7f, 3.0f), 0.24f, Wood);
+        roof.Beam(new(-1.25f, 1.9f, 2.98f), new(1.25f, 1.45f, 2.98f), 0.26f, "a07c52").Box(0, 1.2f, 3.16f, 0.8f, 0.55f, 0.06f, Yellow).Box(0, 1.42f, 3.2f, 0.55f, 0.1f, 0.03f, Black);
+        return Cache["exhausted"] = new BuildingShape(body.Build(), roof.Build());
+    }
+
     /// <summary>Height of the axis of a wind turbine.</summary>
     public const float HubHeight = 8.6f;
     /// <summary>From the tower to the blades.</summary>
@@ -118,7 +130,7 @@ public static class BuildingMeshes
     }
 
     /// <summary>Where people stand, sit or lie in a building.</summary>
-    public static IReadOnlyList<Spot> Spots(string id, SpotKind kind) => SpotTable.TryGetValue((id, kind), out var spots) ? spots : [];
+    public static IReadOnlyList<Spot> Spots(string id, SpotKind kind) => SpotTable.TryGetValue((id, kind), out var spots) || AdvancedSpots.TryGetValue((id, kind), out spots) ? spots : [];
 
     private static readonly Dictionary<(string, SpotKind), Spot[]> SpotTable = new()
     {
@@ -127,7 +139,6 @@ public static class BuildingMeshes
         [("shelter", SpotKind.Seat)] = [.. Enumerable.Range(0, 5).Select(i => Mathf.Tau * i / 5)
             .Select(a => new Spot(new Vector3(Mathf.Sin(a) * 1.45f, Low, Mathf.Cos(a) * 1.45f), a + Mathf.Pi))],
         [("scrapyard", SpotKind.Work)] = [Standing(0.4f, 0.4f, 30)],
-        [("mine", SpotKind.Work)] = [Standing(-1.3f, -0.7f, 200), Standing(1.3f, -0.7f, 160), Standing(-1.5f, 0.9f, 270), Standing(1.5f, 0.9f, 90)],
     };
 
     private static Spot Standing(float x, float z, float yawDegrees) => new(new Vector3(x, Low, z), Mathf.DegToRad(yawDegrees));
@@ -337,6 +348,7 @@ public static class BuildingMeshes
     private static void Generate(BuildingDef def, int width, int height, IReadOnlyList<Door> doors, LowPoly s, LowPoly roof)
     {
         float w = width * Space.Cell - 0.3f, d = height * Space.Cell - 0.3f;
+        if (GenerateAdvanced(def.Id, w, d, doors, s, roof)) return;
         switch (def.Id)
         {
             case "shelter":
@@ -368,6 +380,25 @@ public static class BuildingMeshes
                 roof.Box(-1.15f, 0, 2.75f, 0.32f, 2.6f, 0.32f, Wood).Box(1.15f, 0, 2.75f, 0.32f, 2.6f, 0.32f, Wood).Box(0, 2.5f, 2.75f, 3.0f, 0.36f, 0.4f, Wood);
                 roof.Box(0, 2.15f, 2.9f, 0.35f, 0.3f, 0.25f, Glass, light: true);
                 break;
+            case "miner_post":
+                // A shed for the tools, with its lamp, open towards a yard where the ore cart waits.
+                s.Box(0, 0, 0, w, 0.12f, d, Earth).Box(-1.35f, 0.12f, 0, 2.9f, 0.1f, 3.4f, Wood);
+                s.Box(-2.7f, 0.2f, 0, 0.16f, 2.2f, 3.3f, Wood).Box(-1.35f, 0.2f, -1.6f, 2.8f, 2.3f, 0.16f, Wood).Box(-1.35f, 0.2f, 1.6f, 2.8f, 1.0f, 0.16f, Wood);
+                foreach (var z in new[] { -1.55f, 1.55f }) s.Box(0.02f, 0.2f, z, 0.2f, 2.35f, 0.2f, Dark);
+                // Lockers, helmets on their pegs and picks against the wall.
+                foreach (var z in new[] { -1.0f, -0.35f, 0.3f }) s.Box(-2.4f, 0.22f, z, 0.42f, 1.3f, 0.56f, Teal).Dome(-2.4f, 1.52f, z, 0.17f, Yellow, 7, 2);
+                s.Box(-1.2f, 0.22f, 0.95f, 1.5f, 0.42f, 0.42f, Orange);
+                foreach (var x in new[] { -1.6f, -1.1f, -0.6f }) s.Beam(new Vector3(x, 0.22f, -1.3f), new Vector3(x + 0.12f, 1.45f, -1.48f), 0.06f, "b08a5c").Beam(new Vector3(x - 0.18f, 1.36f, -1.44f), new Vector3(x + 0.4f, 1.44f, -1.44f), 0.07f, Grey);
+                // Rails and cart.
+                foreach (var z in new[] { -0.35f, 0.35f }) s.Box(1.6f, 0.16f, z, 2.6f, 0.08f, 0.08f, Grey);
+                for (var i = 0; i < 5; i++) s.Box(0.55f + i * 0.53f, 0.12f, 0, 0.18f, 0.06f, 1.0f, Wood);
+                foreach (var (x, z) in new[] { (1.25f, -0.38f), (2.05f, -0.38f), (1.25f, 0.38f), (2.05f, 0.38f) }) s.Box(x, 0.2f, z, 0.26f, 0.24f, 0.08f, Dark);
+                s.Box(1.65f, 0.38f, 0, 1.3f, 0.55f, 0.8f, Rust).Cylinder(1.5f, 0.88f, 0.05f, 0.34f, 0.3f, "c9a06a", 6, 0.5f).Cylinder(1.95f, 0.88f, -0.08f, 0.27f, 0.22f, "e0bd84", 5, 0.5f);
+                // The sign: a lamp on a pole that can be seen from the base.
+                s.Cylinder(2.55f, 0.12f, -1.55f, 0.07f, 3.0f, Dark, 6).Box(2.55f, 3.05f, -1.55f, 0.34f, 0.34f, 0.34f, Glass, light: true).Box(2.55f, 3.39f, -1.55f, 0.46f, 0.07f, 0.46f, Yellow);
+                roof.At(new Vector3(-1.35f, 2.5f, 0), 0, 0, -7).Box(0, 0, 0, 3.3f, 0.12f, 3.8f, Rust).Box(0, 0.12f, -1.0f, 3.3f, 0.06f, 0.3f, Orange).Box(0, 0.12f, 1.0f, 3.3f, 0.06f, 0.3f, Orange).Origin();
+                roof.Box(0.05f, 2.05f, 0, 0.1f, 0.42f, 1.7f, Yellow).Box(0.11f, 2.13f, 0, 0.04f, 0.1f, 0.9f, Dark);
+                break;
             case "waste_store":
                 s.Box(0, 0, 0, w, 0.25f, d, Dark).Walls(w, d, 0.25f, 0.55f, 0.25f, Grey);
                 for (var i = -1; i <= 1; i++)
@@ -387,6 +418,56 @@ public static class BuildingMeshes
                 s.Box(1.6f, 0.25f, 1.2f, 1.9f, 1.6f, 2.2f, White).Box(1.6f, 1.85f, 1.2f, 2.1f, 0.15f, 2.4f, Blue).Box(1.6f, 0.8f, 2.33f, 1.1f, 0.6f, 0.06f, Glass, light: true);
                 s.Box(0.5f, 0.45f, 0.1f, 2.4f, 0.22f, 0.22f, Blue);
                 break;
+            case "distribution_station":
+                // Half of it is a transformer and the other half a pressure pump, on the same slab.
+                s.Box(0, 0, 0, w, 0.22f, d, Dark).Walls(w, d, 0.22f, 0.3f, 0.12f, Yellow);
+                s.Box(-1.25f, 0.22f, -0.3f, 1.9f, 1.75f, 2.5f, Grey).Box(-1.25f, 1.97f, -0.3f, 2.0f, 0.12f, 2.6f, Dark);
+                for (var i = -3; i <= 3; i++) s.Box(-2.32f, 0.5f, -0.3f + i * 0.34f, 0.26f, 1.2f, 0.12f, White);
+                foreach (var z in new[] { -1.1f, -0.3f, 0.5f })
+                {
+                    for (var i = 0; i < 3; i++) s.Cylinder(-1.25f, 2.09f + i * 0.24f, z, 0.24f - i * 0.03f, 0.15f, Rust, 8);
+                    s.Cylinder(-1.25f, 2.09f, z, 0.08f, 1.0f, White, 6).Beam(new(-1.25f, 3.05f, z), new(0.2f, 3.9f, -2.0f), 0.05f, Black);
+                }
+                s.Box(-1.25f, 0.8f, 0.98f, 0.9f, 0.6f, 0.05f, Yellow).Box(-1.25f, 0.95f, 1.02f, 0.14f, 0.34f, 0.02f, Black);
+                // The mast that takes the cables away.
+                s.Cylinder(0.2f, 0.22f, -2.0f, 0.13f, 4.3f, Grey, 6).Box(0.2f, 3.85f, -2.0f, 1.9f, 0.14f, 0.16f, Grey).Box(0.2f, 4.52f, -2.0f, 0.26f, 0.26f, 0.26f, Orange, light: true);
+                s.Cylinder(1.35f, 0.22f, -0.75f, 0.82f, 1.7f, Blue, 12).Dome(1.35f, 1.92f, -0.75f, 0.82f, White, 12, 3, squash: 0.5f).Cylinder(1.35f, 0.95f, -0.75f, 0.86f, 0.16f, White, 12);
+                s.Box(1.35f, 0.22f, 1.35f, 1.5f, 0.75f, 0.9f, Teal).Beam(new(1.35f, 0.62f, 0.95f), new(1.35f, 0.62f, -0.1f), 0.24f, Blue).Beam(new(0.65f, 0.55f, 1.35f), new(-2.3f, 0.55f, 1.9f), 0.2f, Blue);
+                s.Cylinder(1.35f, 0.97f, 1.35f, 0.07f, 0.4f, Grey, 6).At(new Vector3(1.35f, 1.5f, 1.4f), 0, 90).Cylinder(0, 0, 0, 0.26f, 0.08f, White, 10).Cylinder(0, 0.08f, 0, 0.06f, 0.03f, Orange, 6).Origin();
+                break;
+            case "river_intake":
+                // The pump house, with two pipes that go down into the river, which is always in front.
+                s.Box(0, 0, 0, w, 0.22f, d, Dark).Box(-0.75f, 0.22f, -0.9f, 3.6f, 2.0f, 2.9f, White).Box(-0.75f, 2.22f, -0.9f, 3.9f, 0.16f, 3.2f, Blue);
+                s.Box(-0.75f, 1.0f, 0.57f, 2.2f, 0.6f, 0.06f, Glass, light: true).Box(-1.9f, 2.38f, -1.5f, 0.9f, 0.5f, 0.9f, Grey);
+                s.Cylinder(1.85f, 0.22f, -1.2f, 0.68f, 1.5f, Teal, 10).Cylinder(1.85f, 1.72f, -1.2f, 0.72f, 0.14f, White, 10);
+                foreach (var x in new[] { -0.9f, 0.9f })
+                {
+                    s.Cylinder(x, 0.22f, 1.35f, 0.42f, 0.95f, Orange, 8).Beam(new(x, 0.75f, 1.35f), new(x, 0.75f, 0.4f), 0.26f, Blue);
+                    s.Beam(new(x, 0.75f, 1.5f), new(x, 0.45f, 3.4f), 0.34f, Blue).Beam(new(x, 0.5f, 3.3f), new(x, -0.7f, 5.4f), 0.34f, Blue).Box(x, -0.75f, 5.4f, 0.75f, 0.7f, 0.75f, Grey);
+                }
+                s.Box(0, 0.05f, 3.6f, 2.7f, 0.12f, 1.6f, Wood);
+                foreach (var x in new[] { -1.25f, 1.25f }) s.Cylinder(x, -0.9f, 4.2f, 0.1f, 1.9f, Wood, 5).Box(x, 0.8f, 3.5f, 0.07f, 0.07f, 1.7f, Yellow);
+                break;
+            case "purifier":
+                Room(s, roof, w, d, White, Blue, doors, Teal);
+                // Settling basins on the roof and the drop that says what it is for.
+                foreach (var x in Spread(w - 1.4f, 3.6f)) roof.Cylinder(x, High + 0.2f, -d / 4, 1.35f, 0.85f, Teal, 12).Cylinder(x, High + 0.98f, -d / 4, 1.15f, 0.09f, "9fd6ef", 12).Beam(new(x, High + 0.5f, -d / 4 + 1.2f), new(x, High + 0.5f, d / 4), 0.22f, Grey);
+                roof.Box(0, High + 0.38f, d / 4, w - 1.6f, 0.24f, 0.24f, Grey).Cylinder(w / 2 - 1.2f, High + 0.2f, d / 4 + 0.5f, 0.3f, 1.8f, White, 8).Cylinder(w / 2 - 1.2f, High + 1.6f, d / 4 + 0.5f, 0.34f, 0.2f, Orange, 8);
+                break;
+            case "bridge":
+                // From bank to bank along Z. It rests on both of them.
+                {
+                    var length = height * Space.Cell + 1.2f;
+                    s.Box(0, -0.16f, 0, 3.0f, 0.18f, length, "6e5438");
+                    for (var i = 0; i < (int)(length / 0.5f); i++) s.Box(0, 0.02f, (i + 0.5f) * 0.5f - length / 2, 3.1f, 0.035f, 0.44f, i % 3 == 0 ? "9a7650" : i % 3 == 1 ? Wood : "7d603f");
+                    foreach (var x in new[] { -1.45f, 1.45f })
+                    {
+                        s.Box(x, -0.3f, 0, 0.2f, 0.28f, length, Grey).Box(x, 0.95f, 0, 0.1f, 0.1f, length, Orange).Box(x, 0.5f, 0, 0.06f, 0.06f, length, Grey);
+                        foreach (var z in Spread(length, 2)) s.Box(x, 0, z, 0.12f, 1.0f, 0.12f, Dark);
+                        foreach (var z in Spread(Math.Max(1, length - 3), 4)) s.Cylinder(x, -1.2f, z, 0.17f, 1.1f, Dark, 6);
+                    }
+                }
+                break;
             case "water_tank":
                 s.Box(0, 0, 0, w, 0.25f, d, Dark).Cylinder(0, 0.25f, 0, 1.65f, 3.0f, Blue, 14).Cylinder(0, 1.2f, 0, 1.7f, 0.22f, White, 14).Cylinder(0, 2.4f, 0, 1.7f, 0.22f, White, 14);
                 s.Dome(0, 3.25f, 0, 1.65f, White, 14, 3, squash: 0.45f).Box(1.45f, 0.25f, 1.0f, 0.5f, 0.9f, 0.5f, Grey).Box(0, 0.6f, 1.66f, 0.5f, 2.2f, 0.1f, Glass, light: true);
@@ -399,23 +480,7 @@ public static class BuildingMeshes
                 roof.Glass(false);
                 Walls(roof, w - 0.16f, d - 0.16f, DoorHeight, 0.2f, White, []);
                 Doors(s, roof, w, d, doors, Orange);
-                {
-                    // A glass vault with cut corners: each ring is smaller than the previous one, and the ridge follows the long side.
-                    const int rings = 5;
-                    const float rise = 2.6f, foot = DoorHeight + 0.2f;
-                    float halfW = w / 2 - 0.15f, halfD = d / 2 - 0.15f, small = Math.Min(halfW, halfD);
-                    Vector2[] RingAt(float a) => CutCorners(halfW - small * (1 - Mathf.Cos(a)), halfD - small * (1 - Mathf.Cos(a)), small * 0.42f * Mathf.Cos(a));
-                    for (var i = 0; i < rings; i++)
-                    {
-                        float a = Mathf.Pi / 2 * 0.86f * i / rings, b = Mathf.Pi / 2 * 0.86f * (i + 1) / rings;
-                        Vector2[] low = RingAt(a), high = RingAt(b);
-                        float y = foot + rise * Mathf.Sin(a), top = foot + rise * Mathf.Sin(b);
-                        roof.Glass().Loft(low, y, high, top, Glass).Glass(false);
-                        for (var j = 0; j < low.Length; j++) roof.Beam(new(low[j].X, y, low[j].Y), new(high[j].X, top, high[j].Y), 0.1f, White);
-                        if (i < rings - 1) continue;
-                        roof.Slab(high, top, 0.14f, White).Box(0, top + 0.14f, 0, 1.2f, 0.25f, 0.9f, Orange);
-                    }
-                }
+                Vault(roof, w, d, DoorHeight + 0.2f, 2.6f, 5, 0.1f);
                 break;
             case "solar_panel":
                 s.Box(0, 0, 0, w, 0.15f, d, Dark);

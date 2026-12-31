@@ -83,10 +83,16 @@ void fragment() {
 		color = mix(color, grass, 0.55 * smoothstep(0.3, 0.9, state.g));
 	}
 
+	// Under the water, mud.
+	bool wet = world.y < -0.04;
+	if (wet) {
+		color = mix(vec3(0.34, 0.29, 0.21), vec3(0.22, 0.21, 0.16), smoothstep(-0.04, -0.6, world.y)) * mix(0.9, 1.1, fine);
+	}
+
 	vec2 in_cell = fract(cells);
 	float edge = max(step(0.965, in_cell.x) + step(in_cell.x, 0.035), step(0.965, in_cell.y) + step(in_cell.y, 0.035));
 
-	if (inside && !rock) {
+	if (inside && !rock && !wet) {
 		if (heat > 0.0) {
 			vec2 dots = abs(fract(cells * 3.0) - 0.5);
 			vec3 unknown = vec3(0.16, 0.18, 0.19) + 0.14 * step(length(dots), 0.12);

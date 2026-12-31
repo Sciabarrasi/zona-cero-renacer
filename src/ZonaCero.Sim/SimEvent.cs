@@ -17,9 +17,23 @@ public enum SimEventType
     RaidRepelled,
     RaidStole,
     CrateOpened,
+    /// <summary>A mine has given all its ore.</summary>
+    MineExhausted,
+    /// <summary>The measurements have shown a place with buried drums.</summary>
+    DumpFound,
+    DrumUnearthed,
     TutorialStepDone,
     MissionsOpened,
     ObjectiveCompleted,
+    /// <summary>Text = milestone, Amount = points.</summary>
+    MilestoneReached,
+    /// <summary>Amount = seconds.</summary>
+    SuppliesAnnounced,
+    SuppliesArrived,
+    /// <summary>There is nowhere to land. Amount = points given back.</summary>
+    SuppliesCancelled,
+    /// <summary>Text = building.</summary>
+    BlueprintObtained,
     /// <summary>The first security centre is ready.</summary>
     AlarmReady,
     /// <summary>Text = level.</summary>

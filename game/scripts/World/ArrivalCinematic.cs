@@ -107,7 +107,7 @@ public sealed partial class ArrivalCinematic : Node3D
         {
             var left = 1 - time / Approach;
             position = overFoot + new Vector3(-105, 26, -30) * Mathf.Pow(left, 2.2f);
-            pitch = left > 0.35f ? 0.16f : Mathf.Lerp(0, -0.17f, Mathf.Sin(left / 0.35f * Mathf.Pi));
+            pitch = 0.16f * Mathf.SmoothStep(0.4f, 0.8f, left) - 0.14f * Mathf.SmoothStep(0, 0.2f, left) * (1 - Mathf.SmoothStep(0.3f, 0.65f, left));
         }
         else if (time < _leaving)
         {

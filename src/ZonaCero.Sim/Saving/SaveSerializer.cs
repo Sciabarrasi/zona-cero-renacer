@@ -25,7 +25,65 @@ public static class SaveSerializer
         [4] = FromFormat4,
         // Before the tutorial and the alarm. The missions done stay done.
         [5] = root => (root["tutorial"], root["alarm"], root["alarmServed"]) = (false, "none", false),
+        [6] = FromFormat6,
+        [7] = FromFormat7,
+        [8] = FromFormat8,
+        // Those maps stay as they were, without rivers, swamps or buried drums. Their mines get their vein when they are restored.
+        [9] = root => (root["water"], root["drums"]) = (Convert.ToBase64String(new byte[(int)root["width"]! * (int)root["height"]!]), new JsonArray()),
     };
+
+    /// <summary>The oxygen pump used to be a mission. The bases that already stood without it do not go back to the tutorial.</summary>
+    private static void FromFormat8(JsonObject root)
+    {
+        var done = root["completedObjectives"]!.AsArray();
+        string[] essential = ["secure_power", "secure_water", "secure_food", "build_housing", "build_workshop", "build_pad"];
+        var ids = done.Select(o => (string)o!).ToHashSet();
+        if (essential.All(ids.Contains) && !ids.Contains("secure_oxygen")) done.Add("secure_oxygen");
+    }
+
+    /// <summary>
+    /// Mines used to be part of the map, and had to be found. Those of these games stay open where they are, each with its
+    /// post if it had one. Malnutrition used to take 45 minutes without meat: everyone who is well starts to count again.
+    /// </summary>
+    private static void FromFormat7(JsonObject root)
+    {
+        const double reach = 4;
+        const int startX = 58, startY = 62, measured = 1;
+        var buildings = root["buildings"]!.AsArray().OfType<JsonObject>().ToList();
+        var mines = buildings.Where(b => (string)b["def"]! == "mine").ToList();
+        var width = (int)root["width"]!;
+        var flags = Convert.FromBase64String((string)root["flags"]!);
+        foreach (var mine in mines)
+        {
+            var (x, y, side) = ((int)mine["x"]!, (int)mine["y"]!, (int)mine["width"]!);
+            double dx = startX - x - 1, dy = startY - y - 1;
+            mine["builtSeconds"] = 1e6;
+            // They looked at the camp.
+            mine["turn"] = Math.Abs(dx) > Math.Abs(dy) ? dx < 0 ? 1 : 3 : dy < 0 ? 2 : 0;
+            for (var i = 0; i < side * side; i++) flags[(y + i / side) * width + x + i % side] |= measured;
+        }
+        root["flags"] = Convert.ToBase64String(flags);
+        foreach (var post in buildings.Where(b => (string)b["def"]! == "miner_post"))
+            post["mine"] = mines.Where(m => Gap(post, m) <= reach + 0.01).MinBy(m => Gap(post, m)) is { } mine ? (int)mine["id"]! : -1;
+        foreach (var c in root["colonists"]!.AsArray().OfType<JsonObject>())
+            if ((string)c["illness"]! != "malnutrition") c["protein"] = 1;
+
+        static double Gap(JsonObject a, JsonObject b) => Colony.CableSystem.Gap(
+            (int)a["x"]!, (int)a["y"]!, (int)a["width"]!, (int)a["height"]!, (int)b["x"]!, (int)b["y"]!, (int)b["width"]!, (int)b["height"]!);
+    }
+
+    /// <summary>
+    /// Before the State and its points. What was already achieved is recognised as soon as the game goes on. Pads could be
+    /// marked for supplies, but there were none: they all take them now.
+    /// </summary>
+    private static void FromFormat6(JsonObject root)
+    {
+        (root["statePoints"], root["completedMilestones"], root["blueprints"]) = (0, new JsonArray(), new JsonArray());
+        (root["order"], root["orderSize"], root["supplyIn"], root["supplyCooldown"]) = (new JsonObject(), 0, -1, 0);
+        (root["cargo"], root["cargoPrice"]) = (new JsonObject(), 0);
+        root["stats"]!["supplyFlights"] = 0;
+        foreach (var building in root["buildings"]!.AsArray().OfType<JsonObject>()) building["acceptsTrade"] = true;
+    }
 
     /// <summary>
     /// Before the furniture: every building keeps the size it had and gets the basic pieces when the game is restored.

@@ -1,9 +1,10 @@
 using Godot;
 using ZonaCero.Sim;
+using ZonaCero.Sim.World;
 
 namespace ZonaCero.Game.World;
 
-/// <summary>Repeated small things: grass, trees, rubble and buried hotspots. All drawn with MultiMesh,
+/// <summary>Repeated small things: grass, trees, reeds, rubble, buried hotspots and drums. All drawn with MultiMesh,
 /// split into squares so that only what is on screen is drawn and each frame updates just one.</summary>
 public sealed partial class PropsView : Node3D
 {
@@ -15,7 +16,7 @@ public sealed partial class PropsView : Node3D
 
     private GameState _state = null!;
     private readonly List<Chunk> _chunks = [];
-    private MultiMeshInstance3D _hotspots = null!;
+    private MultiMeshInstance3D _hotspots = null!, _drums = null!;
     private int _next;
 
     public void Setup(GameState state)
@@ -46,6 +47,12 @@ public sealed partial class PropsView : Node3D
             .Cylinder(0.75f, 0, 0.75f, 0.04f, 1.7f, "c9c4b6", 4)
             .At(new Vector3(0.75f, 1.45f, 0.79f), 0, 90).Cylinder(0, 0, 0, 0.42f, 0.05f, "e0b43f", 3)
             .At(new Vector3(0.75f, 1.45f, 0.85f), 0, 90).Cylinder(0, 0, 0, 0.17f, 0.03f, "2c2a2b", 3).Build());
+        // It pokes out of the ground, with a mound of earth around it.
+        _drums = Add(new LowPoly()
+            .Cylinder(0, 0, 0, 0.72f, 0.16f, "5a4a38", 8, 0.7f)
+            .At(new Vector3(0, 0.02f, 0), 25, 14, 10).Cylinder(0, -0.5f, 0, 0.36f, 1.05f, "c99a2e", 9).Cylinder(0, 0.1f, 0, 0.39f, 0.08f, "7a5a22", 9).Cylinder(0, 0.42f, 0, 0.39f, 0.07f, "7a5a22", 9).Cylinder(0, 0.55f, 0, 0.3f, 0.03f, "3b3426", 9)
+            .Box(0, 0.2f, 0.35f, 0.24f, 0.18f, 0.04f, "2c2a2b").Box(0, 0.24f, 0.375f, 0.1f, 0.1f, 0.02f, "f0d25a").Build());
+        AddReeds();
         for (var y = 0; y < state.Grid.Height; y += ChunkCells)
             for (var x = 0; x < state.Grid.Width; x += ChunkCells)
                 _chunks.Add(new Chunk(x, y, Add(grass, false), Add(flowers, false), Add(deadTrees), Add(liveTrees), Add(rubble)));
@@ -67,9 +74,34 @@ public sealed partial class PropsView : Node3D
             if (Math.Abs(chunk.X + ChunkCells / 2 - cell.X) <= ChunkCells && Math.Abs(chunk.Y + ChunkCells / 2 - cell.Y) <= ChunkCells) Refresh(chunk);
     }
 
+    /// <summary>At the edge of the water, thick in the swamps and thin along the river. They never change.</summary>
+    private void AddReeds()
+    {
+        var grid = _state.Grid;
+        var reeds = new LowPoly();
+        for (var i = 0; i < 5; i++)
+        {
+            var angle = Mathf.Tau * i / 5;
+            var (x, z) = (Mathf.Cos(angle) * 0.22f, Mathf.Sin(angle) * 0.22f);
+            reeds.At(new Vector3(x, 0, z), 0, z * 40, -x * 40).Cylinder(0, 0, 0, 0.035f, 1.0f + 0.14f * i, i % 2 == 0 ? "6f7d3c" : "84904a", 3, 0.5f);
+            if (i % 2 == 0) reeds.Cylinder(0, 0.85f + 0.14f * i, 0, 0.055f, 0.24f, "6b4a2e", 5);
+        }
+        List<Transform3D> places = [];
+        for (var cell = 0; cell < grid.Count; cell++)
+        {
+            if (grid.Water[cell] == WaterKind.None || WaterView.IsDeep(grid, grid.X(cell), grid.Y(cell)) && WaterView.IsDeep(grid, grid.X(cell) + 1, grid.Y(cell) + 1)) continue;
+            var swamp = grid.Water[cell] == WaterKind.Swamp;
+            for (var i = 0; i < 3; i++)
+                if (Space.Hash(cell, 70 + i) < (swamp ? 0.6f : 0.14f)) places.Add(Placed(cell, 74 + i * 3, 0.8f, 0.75f + 0.5f * Space.Hash(cell, 90 + i)).Translated(Vector3.Down * 0.35f));
+        }
+        Fill(Add(reeds.Build(), false), places);
+    }
+
     private void RefreshHotspots()
     {
         var grid = _state.Grid;
+        // They come up as they are dug.
+        Fill(_drums, [.. grid.Drums.Where(d => grid.Measured[d.Cell]).Select(d => Placed(d.Cell, 80, 0.3f, 1).Translated(Vector3.Up * 0.45f * (float)d.Progress))]);
         Fill(_hotspots, [.. grid.Hotspots.Where(h => h.Active && grid.Measured[h.Cell]).Select(h => new Transform3D(Basis.Identity, Space.ToWorld(grid, h.Cell)))]);
     }
 
@@ -82,7 +114,7 @@ public sealed partial class PropsView : Node3D
             int cellX = chunk.X + i0 % ChunkCells, cellY = chunk.Y + i0 / ChunkCells;
             if (!grid.Contains(cellX, cellY)) continue;
             var cell = grid.Index(cellX, cellY);
-            if (grid.Rock[cell]) continue;
+            if (!grid.IsLand(cell)) continue;
             if (grid.Debris[cell]) rubble.Add(Placed(cell, 1, 0.35f, 0.8f + 0.4f * Space.Hash(cell, 2)));
 
             var green = (float)grid.Vegetation[cell];

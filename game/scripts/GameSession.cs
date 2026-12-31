@@ -25,7 +25,9 @@ public sealed partial class GameSession : Node3D
     private Task _saving = Task.CompletedTask;
     private string? _saveError;
     private AmbientAudio _ambient = null!;
-    private ReinforcementFlight _flight = null!;
+    private PadFlight _people = null!, _supplies = null!;
+    /// <summary>Announcements that wait for the previous one to be closed, and for the moment from which they are due.</summary>
+    private readonly Queue<(double From, Action Show)> _announcements = [];
 
     public Simulation Sim { get; private set; } = null!;
     public Settings Settings { get; private set; } = null!;
@@ -58,6 +60,7 @@ public sealed partial class GameSession : Node3D
 
         Terrain = Add(new TerrainView());
         Terrain.Setup(state);
+        Add(new WaterView()).Setup(state.Grid);
         Props = Add(new PropsView());
         Props.Setup(state);
         BuildingsView = Add(new BuildingsView());
@@ -75,8 +78,10 @@ public sealed partial class GameSession : Node3D
         Add(new RaidView()).Setup(state);
         Add(new SiteView()).Setup(state);
         Add(new AlarmView()).Setup(state);
-        _flight = Add(new ReinforcementFlight());
-        _flight.Setup(this);
+        _people = Add(new PadFlight(supplies: false));
+        _people.Setup(this);
+        _supplies = Add(new PadFlight(supplies: true));
+        _supplies.Setup(this);
         Tools = Add(new ToolController());
         Tools.Setup(this);
         _ambient = Add(new AmbientAudio());
@@ -118,10 +123,15 @@ public sealed partial class GameSession : Node3D
                 Sim.Tick();
             }
         }
-        foreach (var e in Sim.DrainEvents()) Handle(e);
+        // Twice as fast at most: any faster, arms would be a blur.
+        ColonistsView.Pace = Paused ? 0 : Math.Min(_speed, 2);
+        var events = Sim.DrainEvents();
+        foreach (var e in events) Handle(e);
+        Recognise(events.Where(e => e.Type == SimEventType.MilestoneReached).ToList());
+        if (!Interrupted && _announcements.TryPeek(out var next) && next.From <= Sim.State.Seconds) _announcements.Dequeue().Show();
         _ambient.Wind = (float)Sim.State.Wind.Speed;
         _ambient.Rain = Sim.State.Rain.Active;
-        _ambient.Rotor = Math.Max(Intro?.Loudness ?? 0, _flight.Loudness);
+        _ambient.Rotor = Math.Max(Intro?.Loudness ?? 0, Math.Max(_people.Loudness, _supplies.Loudness));
         UpdateSaving(delta);
     }
 
@@ -141,8 +151,10 @@ public sealed partial class GameSession : Node3D
         else if (Is(InputActions.ToolCable)) Tools.Use(Tool.Cable);
         else if (Is(InputActions.Furnish)) ToggleFurnishing();
         else if (Is(InputActions.Turn)) Tools.Turn();
+        else if (Is(InputActions.Rotate)) Tools.Rotate();
         else if (Is(InputActions.Objectives)) Hud.ToggleObjectives();
         else if (Is(InputActions.ToolBuild)) Hud.ToggleBuildMenu();
+        else if (Is(InputActions.State)) Hud.ToggleState();
         else if (Is(InputActions.HeatMap)) ToggleHeatMap();
         else if (Is(InputActions.Roofs)) ToggleRoofs();
         else if (Is(InputActions.Colony)) Hud.ToggleColony();
@@ -364,6 +376,15 @@ public sealed partial class GameSession : Node3D
             case SimEventType.RaidStole:
                 Hud.Toast(Text.T("EVENT_RaidStole", Text.Whole(e.Amount)), "alert");
                 break;
+            case SimEventType.MineExhausted:
+                Hud.Toast(Text.T("EVENT_MineExhausted"), "pick");
+                break;
+            case SimEventType.DumpFound:
+                Hud.Toast(Text.T("EVENT_DumpFound"), "drum");
+                break;
+            case SimEventType.DrumUnearthed:
+                Terrain.RefreshNow();
+                break;
             case SimEventType.CrateOpened:
                 Hud.Toast(Text.T("EVENT_CrateOpened"), "crate");
                 break;
@@ -381,10 +402,10 @@ public sealed partial class GameSession : Node3D
                 Hud.RefreshNow();
                 break;
             case SimEventType.MissionsOpened:
-                Hud.AnnounceMissions();
+                _announcements.Enqueue((0, Hud.AnnounceMissions));
                 break;
             case SimEventType.AlarmReady:
-                Hud.AnnounceAlarm();
+                _announcements.Enqueue((0, Hud.AnnounceAlarm));
                 break;
             case SimEventType.AlarmGiven:
                 _ambient.Sound(Enum.Parse<AlarmLevel>(e.Text));
@@ -397,10 +418,41 @@ public sealed partial class GameSession : Node3D
                 Hud.Toast(Text.T("OBJECTIVE_DONE", Text.T("OBJECTIVE_" + e.Text)), "check");
                 _platform.UnlockAchievement(e.Text);
                 break;
+            case SimEventType.SuppliesAnnounced:
+                Hud.Toast(Text.T("EVENT_SuppliesAnnounced", Text.Whole(e.Amount)), "helicopter");
+                break;
+            case SimEventType.SuppliesArrived:
+                Hud.Toast(Text.T("EVENT_SuppliesArrived"), "crate");
+                break;
+            case SimEventType.SuppliesCancelled:
+                Hud.Toast(Text.T("EVENT_SuppliesCancelled", Text.Whole(e.Amount)), "alert");
+                break;
+            case SimEventType.BlueprintObtained:
+                Hud.Toast(Text.T("EVENT_BlueprintObtained", Text.BuildingName(e.Text)), "blueprint");
+                break;
             case SimEventType.GameLost:
                 Hud.ShowGameOver();
                 break;
         }
+    }
+
+    /// <summary>Closes the announcement in view and those that wait behind it.</summary>
+    public void DismissAnnouncements()
+    {
+        _announcements.Clear();
+        Hud.CloseModal();
+    }
+
+    /// <summary>The first time, what the points are for; after that, a notice for each milestone unless they come all together.</summary>
+    private void Recognise(List<SimEvent> reached)
+    {
+        if (reached.Count == 0) return;
+        foreach (var e in reached) _platform.UnlockAchievement("milestone_" + e.Text);
+        var points = (int)reached.Sum(e => e.Amount);
+        // A few seconds later: the base has just been finished, and that has its own announcement.
+        if (Sim.State.CompletedMilestones.Count == reached.Count) _announcements.Enqueue((Sim.State.Seconds + 12, () => Hud.AnnounceState(reached.Count)));
+        else if (reached.Count > 2) Hud.Toast(Text.T("EVENT_Milestones", reached.Count, points), "medal");
+        else foreach (var e in reached) Hud.Toast(Text.T("EVENT_Milestone", Text.T("MILESTONE_" + e.Text), Text.Whole(e.Amount)), "medal");
     }
 
     /// <summary>What to press, for whoever has the alarm.</summary>

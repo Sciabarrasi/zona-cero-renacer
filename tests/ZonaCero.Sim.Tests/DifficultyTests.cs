@@ -19,6 +19,7 @@ public class DifficultyTests
         Array.Clear(grid.Ground);
         Array.Clear(grid.Debris);
         Array.Clear(grid.Rock);
+        Array.Clear(grid.Water);
         Array.Fill(grid.Measured, true);
         grid.Hotspots.Clear();
         World.RadiationSystem.UpdateDose(sim.State);
@@ -44,7 +45,7 @@ public class DifficultyTests
     public void The_game_starts_with_nothing_but_the_crate(Difficulty difficulty)
     {
         var sim = Simulation.NewGame(TestGame.Config, 7, difficulty);
-        Assert.All(sim.State.Buildings, b => Assert.True(b.Def.Crate || b.Def.Mine));
+        Assert.All(sim.State.Buildings, b => Assert.True(b.Def.Crate));
         Assert.Equal(0, sim.State.Beds);
     }
 

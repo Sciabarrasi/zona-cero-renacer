@@ -165,7 +165,7 @@ public class PowerTests
         sim.RemoveCable(room.Id, shelter.Id);
         Assert.False(room.Connected);
 
-        Assert.Equal(Refusal.NoCableThere, sim.CanLayCable(room.Id, sim.State.Buildings.First(b => b.Def.Mine).Id).Refusal);
+        Assert.Equal(Refusal.NoCableThere, sim.CanLayCable(room.Id, sim.WithMine(2).Id).Refusal);
         var far = sim.Finished("housing", 46, 0);
         Assert.Equal(Refusal.TooFar, sim.CanLayCable(shelter.Id, far.Id).Refusal);
         // In two stretches it does reach.

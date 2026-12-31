@@ -41,7 +41,7 @@ public class ExpeditionTests
     public void The_crate_pays_for_everything_essential_and_little_more()
     {
         var crate = TestGame.Config.Balance.Start.Crate;
-        double Cost(ResourceType type) => new[] { "solar_panel", "well", "greenhouse", "housing", "workshop", "landing_pad" }.Sum(id => TestGame.Config.Building(id).Cost.GetValueOrDefault(type));
+        double Cost(ResourceType type) => new[] { "solar_panel", "well", "oxygen_pump", "greenhouse", "housing", "workshop", "landing_pad" }.Sum(id => TestGame.Config.Building(id).Cost.GetValueOrDefault(type));
         foreach (var type in new[] { ResourceType.Scrap, ResourceType.Zirconium })
             Assert.InRange(crate[type], Cost(type), Cost(type) * 2.5);
         Assert.All(crate, c => Assert.True(c.Value <= TestGame.Config.Building("supply_crate").StorageOf(c.Key)));

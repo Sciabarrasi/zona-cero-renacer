@@ -1,6 +1,6 @@
 namespace ZonaCero.Sim.Colony;
 
-public enum JobType { None, Build, Operate, Repair, Clean, Measure, Mine, Haul, Treat, Eat, Rest, Wander, Shelter }
+public enum JobType { None, Build, Operate, Repair, Clean, Measure, Mine, Haul, Treat, Eat, Rest, Wander, Shelter, Unearth }
 
 public sealed class Colonist
 {
@@ -14,7 +14,7 @@ public sealed class Colonist
 
     public JobType Job { get; set; }
     /// <summary>
-    /// Building id, except for Clean and Wander (cell), Measure (survey id) and Treat (id of the patient).
+    /// Building id, except for Clean, Unearth and Wander (cell), Measure (survey id) and Treat (id of the patient).
     /// </summary>
     public int Target { get; set; } = -1;
     public List<int> Path { get; set; } = [];
@@ -26,7 +26,7 @@ public sealed class Colonist
     public double Hydration { get; set; } = 1;
     /// <summary>1 = just ate, 0 = starving.</summary>
     public double Nutrition { get; set; } = 1;
-    /// <summary>1 = varied diet, 0 = malnourished. Only meat raises it.</summary>
+    /// <summary>1 = just had meat, 0 = too many days in a row without it. See <see cref="HealthSystem.DaysWithoutMeat"/>.</summary>
     public double Protein { get; set; } = 1;
     /// <summary>1 = rested, 0 = exhausted.</summary>
     public double Rest { get; set; } = 1;
@@ -43,8 +43,11 @@ public sealed class Colonist
     /// <summary>Seconds in bed that are left after a serious treatment.</summary>
     public double Convalescence { get; set; }
 
-    /// <summary>Ore on their back.</summary>
+    /// <summary>Units of ore on their back, and as decimals the one that they are digging out.</summary>
     public double Load { get; set; }
+
+    /// <summary>They carry a drum in its container, on the way to the waste stores.</summary>
+    public bool HasDrum { get; set; }
 
     // They stay true until the colonist fully recovers.
     public bool Tired { get; set; }

@@ -51,6 +51,15 @@ public static class Interior
                 yield return (tx, ty);
     }
 
+    /// <summary>Whether somebody can stand in the middle of a cell of the building, counted from its corner, without treading on the furniture.</summary>
+    public static bool IsClear(Building b, int cellX, int cellY)
+    {
+        for (var y = cellY * TilesPerCell - 1; y <= cellY * TilesPerCell; y++)
+            for (var x = cellX * TilesPerCell - 1; x <= cellX * TilesPerCell; x++)
+                if (b.Furniture.Any(f => f.Covers(x, y))) return false;
+        return true;
+    }
+
     /// <summary>None, or why it cannot go there.</summary>
     /// <param name="except">Piece that is being moved, whose own place counts as free.</param>
     public static Refusal Check(Building b, FurnitureDef def, int x, int y, int turn, Furniture? except = null)
@@ -90,9 +99,20 @@ public static class Interior
         return piece;
     }
 
-    /// <summary>What comes with the building. It was already paid for with it.</summary>
+    /// <summary>What comes with the building, turned with it. It was already paid for with it.</summary>
     public static void AddStarter(Building b, GameConfig config)
     {
-        foreach (var s in b.Def.Starter) Add(b, config.FurnitureOf(s.Id), s.X, s.Y, s.Turn, []);
+        foreach (var s in b.Def.Starter)
+        {
+            var def = config.FurnitureOf(s.Id);
+            var (x, y, turn) = (s.X, s.Y, s.Turn);
+            // Depth of the inside before each quarter turn: it alternates, and after the last one it is the width it has now.
+            for (var i = 0; i < b.Turn; i++)
+            {
+                var depth = (b.Turn - i) % 2 == 1 ? Width(b) : Height(b);
+                (x, y, turn) = (depth - y - (turn % 2 == 0 ? def.Height : def.Width), x, (turn + 1) % 4);
+            }
+            Add(b, def, x, y, turn, []);
+        }
     }
 }

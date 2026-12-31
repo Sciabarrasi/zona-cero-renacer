@@ -51,22 +51,46 @@ public class SpecialityTests
     }
 
     [Fact]
-    public void Every_map_has_reachable_mines_and_mountains_that_nobody_crosses()
+    public void The_mountains_take_up_a_good_part_of_every_map_and_leave_passes_between_them()
     {
-        for (ulong seed = 1; seed <= 12; seed++)
+        for (ulong seed = 1; seed <= 20; seed++)
         {
             var sim = TestGame.New(seed);
             var grid = sim.State.Grid;
-            var mines = sim.State.Buildings.Where(b => b.Def.Mine).ToList();
-            Assert.Equal(4, mines.Count);
-            Assert.InRange(grid.Rock.Count(r => r), 300, 2500);
-            foreach (var mine in mines)
+            Assert.DoesNotContain(sim.State.Buildings, b => b.Def.Mine);
+            Assert.InRange(grid.Rock.Count(r => r) / (double)grid.Count, 0.2, 0.42);
+            // Room for a base to begin with, and mountains at hand to mine.
+            var near = grid.CellsWithin(sim.StartCell(), sim.State.Sector.Mountains.NearRadius).ToList();
+            Assert.InRange(near.Count(c => !grid.Rock[c]) / (double)near.Count, 0.6, 0.94);
+            var site = sim.State.Sector.Site;
+            for (var i = 0; i < site.Width * site.Height; i++) Assert.False(grid.Rock[sim.StartCell(site.Dx + i % site.Width, site.Dy + i / site.Width)]);
+            // All of this side of the river can be reached on foot, without crossing them.
+            var home = Enumerable.Range(0, grid.Count).Where(c => grid.Zone[c] == sim.State.HomeZone).ToList();
+            foreach (var goal in grid.Hotspots.Select(h => h.Cell).Where(home.Contains).Append(home[0]).Append(home[^1]))
             {
-                var path = new Pathfinder().Find(sim.State, sim.StartCell(), grid.Index((int)mine.CenterX, (int)mine.CenterY));
+                var path = new Pathfinder().Find(sim.State, sim.StartCell(), goal);
                 Assert.NotEmpty(path);
-                Assert.DoesNotContain(path, cell => grid.Rock[cell]);
+                Assert.DoesNotContain(path, cell => !grid.IsLand(cell));
             }
         }
+    }
+
+    [Fact]
+    public void No_two_games_have_the_same_mountains()
+    {
+        var maps = Enumerable.Range(1, 20).Select(seed => TestGame.New((ulong)seed).State.Grid.Rock).ToList();
+        Assert.Equal(maps[0], TestGame.New(1).State.Grid.Rock);
+        for (var i = 0; i < maps.Count; i++)
+            for (var j = 0; j < i; j++)
+            {
+                // Rock in both, out of the rock in any of them: with chance alone it would be about a fifth.
+                var both = maps[i].Zip(maps[j]).Count(p => p.First && p.Second);
+                var any = maps[i].Zip(maps[j]).Count(p => p.First || p.Second);
+                Assert.True(both < any * 0.45, $"{j + 1} and {i + 1}: {both} of {any}");
+            }
+        // Nor are they a ring around the camp, always at the same distance.
+        var share = maps.Select(m => TestGame.New(1).State.Grid is var g ? g.CellsWithin(g.Index(58, 62), 30).Where(c => g.Distance(c, g.Index(58, 62)) > 22).Average(c => m[c] ? 1.0 : 0) : 0).ToList();
+        Assert.True(share.Max() - share.Min() > 0.2, $"{share.Min():0.00} {share.Max():0.00}");
     }
 
     [Fact]
@@ -74,8 +98,9 @@ public class SpecialityTests
     {
         var sim = TestGame.Clean();
         sim.Finished("workshop", 3, 1);
+        sim.WithMine();
         sim.State.Economy.SetStock(ResourceType.Zirconium, 0);
-        sim.Run(150);
+        sim.Run(180);
         Assert.True(sim.State.Stats.OreDelivered >= 8);
         Assert.True(sim.State.Stats.Produced[ResourceType.Zirconium] > 1);
     }
@@ -101,6 +126,7 @@ public class SpecialityTests
     public void Accidents_happen_only_in_the_mine()
     {
         var sim = TestGame.Clean();
+        foreach (var side in new[] { 0, 1, 2 }) sim.WithMine(side);
         sim.State.Economy.SetStock(ResourceType.Water, 1e6);
         sim.State.Economy.SetStock(ResourceType.Food, 1e6);
         foreach (var c in sim.State.Colonists.Where(c => c.Role != Role.Medic)) c.Role = Role.Miner;

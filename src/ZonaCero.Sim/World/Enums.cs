@@ -3,8 +3,9 @@ namespace ZonaCero.Sim;
 /// <summary>
 /// Ore comes from the mines and becomes zirconium, the metal of the colony. Mycelium is pressed fungus,
 /// its light material. Meat is grown from cells in the laboratory, and herbs in the greenhouse, for the medicine.
+/// Raw water comes from the river and nobody can drink it until it is distilled. Containers are shielded, for the buried drums.
 /// </summary>
-public enum ResourceType { Energy, Water, Food, Meat, Scrap, Ore, Zirconium, Mycelium, Spares, Weapons, Medicine, Waste, Herbs }
+public enum ResourceType { Energy, Water, Food, Meat, Scrap, Ore, Zirconium, Mycelium, Spares, Weapons, Medicine, Waste, Herbs, RawWater, Container }
 
 public enum RadiationLevel { Safe, Caution, Danger, Lethal }
 

@@ -4,6 +4,9 @@
   "sun": { "sunrise": 6, "sunset": 21, "strength": 1.4, "rainFactor": 0.4 },
   "turbine": { "startsAt": 10, "fullAt": 45 },
   "cables": { "scrapPerCell": 0.5, "maxCells": 30 },
+  "distribution": { "startReach": 18, "stationReach": 25, "lossPerCell": 0.02, "minService": 0.4, "warnBelow": 0.9 },
+  "bridges": { "maxLength": 18 },
+  "drums": { "secondsToUnearth": 14, "waste": 6, "rainGroundPerSecond": 0.02, "rainRadius": 1.5 },
   "radiation": {
     "cautionFrom": 2,
     "dangerFrom": 10,
@@ -44,6 +47,7 @@
     "buildersPerSite": 3,
     "decisionSeconds": 1,
     "reviewSeconds": 5,
+    "strollChance": 0.05,
     "hungerSeconds": 400,
     "hungryBelow": 0.4,
     "mealFood": 2,
@@ -54,6 +58,8 @@
     "cautionOxygenSeconds": 240,
     "dangerOxygenSeconds": 60,
     "refillSeconds": 25,
+    "stuffyRefillFactor": 0.2,
+    "stuffyOxygenLimit": 0.25,
     "campFactor": 0.5
   },
   "arrivals": {
@@ -73,7 +79,7 @@
       "hard": { "technician": 1, "dosimetrist": 1, "decontaminator": 1, "botanist": 1, "miner": 1, "medic": 1 }
     },
     "resources": { "energy": 60, "water": 10, "food": 9 },
-    "crate": { "water": 40, "food": 36, "scrap": 200, "zirconium": 80, "mycelium": 30, "spares": 4, "medicine": 10 }
+    "crate": { "water": 40, "food": 36, "scrap": 225, "zirconium": 90, "mycelium": 30, "spares": 4, "medicine": 10 }
   },
   "tutorial": { "measuredRadius": 3, "rainAfterSeconds": 900 },
   "missions": { "shortAtOnce": 3 },
@@ -97,7 +103,7 @@
     "repairSeconds": 18,
     "essentialMinimum": 0.4
   },
-  "mining": { "loadSize": 8, "secondsPerLoad": 20, "accidentPerMinute": 0.05 },
+  "mining": { "loadSize": 8, "secondsPerUnit": 4, "postReach": 4, "entranceGap": 8, "veinRadius": 9, "orePerCell": 10, "minOre": 150, "warnBelow": 0.2, "accidentPerMinute": 0.05 },
   "health": {
     "radiationPerMicrosievertSecond": 0.000075,
     "airPerMinute": 0.008,
@@ -113,16 +119,15 @@
     "sprainPerMinute": 0.003,
     "infectionFrom": 0.4,
     "infectionPerMinute": 0.03,
-    "proteinSeconds": 2700,
+    "meatlessDays": 30,
+    "meatlessWarnDays": 25,
     "meatPerMeal": 0.4,
-    "proteinPerMeal": 0.25,
-    "proteinHealedAt": 0.4,
     "treatmentSeconds": 24,
     "illnesses": {
       "cold": { "workFactor": 0.7, "healSeconds": 300 },
       "sprain": { "bedridden": true, "healthAtOnce": 5, "healSeconds": 300 },
       "fracture": { "medicine": 1, "bedridden": true, "healthAtOnce": 30, "healthPerMinute": 3 },
-      "malnutrition": { "workFactor": 0.6, "healthPerMinute": 3, "minHealth": 30 },
+      "malnutrition": { "medicine": 1, "treatedInBed": true, "workFactor": 0.6, "healthPerMinute": 3, "minHealth": 30 },
       "lungInfection": { "medicine": 1, "bedridden": true, "healthPerMinute": 3, "healSeconds": 600, "healNeedsPureOxygen": true },
       "skinInfection": {
         "medicine": 1,

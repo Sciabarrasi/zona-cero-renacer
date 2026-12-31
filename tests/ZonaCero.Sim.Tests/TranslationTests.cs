@@ -27,6 +27,11 @@ public partial class TranslationTests
     {
         AssertTranslated(TestGame.Config.Buildings.Select(b => "BUILDING_" + b.Id.ToUpperInvariant()).SelectMany(k => new[] { k, k + "_DESC" }));
         AssertTranslated(TestGame.Config.Objectives.Select(o => "OBJECTIVE_" + o.Id).SelectMany(k => new[] { k, k + "_HINT" }));
+        AssertTranslated(TestGame.Config.Milestones.Select(m => "MILESTONE_" + m.Id).SelectMany(k => new[] { k, k + "_HINT" }));
+        AssertTranslated(TestGame.Config.Milestones.Select(m => "STAGE_" + m.Stage));
+        AssertTranslated(TestGame.Config.Supplies.Crates.Select(c => "SUPPLY_" + c.Id));
+        AssertTranslated(TestGame.Config.Supplies.Sizes.Select(s => "SUPPLY_SIZE_" + s.Id));
+        AssertTranslated(TestGame.Config.Buildings.Select(b => $"CATEGORY_{b.Category}_HINT").Where(k => k != "CATEGORY_HINT"));
     }
 
     [Fact]
